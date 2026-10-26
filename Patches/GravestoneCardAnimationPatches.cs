@@ -3,7 +3,7 @@
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(GravestoneCardAnimationController))]
-internal class GravestoneCardAnimationPatches
+internal static class GravestoneCardAnimationPatches
 {
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
     private static bool Prefix(GravestoneCardAnimationController __instance)
