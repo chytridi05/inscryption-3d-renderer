@@ -13,7 +13,7 @@ internal static class CardSingleChoicesPatches
     {
         foreach (var code in instructions)
         {
-            if (code.opcode == OpCodes.Isinst && Equals(code.operand, typeof(GravestoneCardAnimationController)))
+            if (code.Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
                 code.opcode = OpCodes.Call;
                 code.operand = AccessTools.Method(typeof(CardSingleChoicesPatches),nameof(DisableGlitch));

@@ -1,32 +1,26 @@
-﻿using HarmonyLib;
-using Pixelplacement;
+﻿using Pixelplacement;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
-[HarmonyPatch(typeof(FishHookGrab))]
-internal static class FishHookGrabPatches
+public static class CardAnimationExtension
 {
-    [HarmonyPrefix, HarmonyPatch(nameof(FishHookGrab.SetHookTargetSlot))]
-    private static bool SetHookTargetSlot(FishHookGrab __instance, CardSlot slot)
+    public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
-        if ((__instance.hookTargetCard == null || __instance.hookTargetCard.Anim is PaperCardAnimationController) &&
-            (slot?.Card == null || slot.Card.Anim is PaperCardAnimationController))
+        if (anim is PaperCardAnimationController paperCardAnim)
         {
-            return true;
+            paperCardAnim.PlayBloodCostParticles();
+            return;
         }
-        if (__instance.hookTargetCard != null)
+        GameObject bloodCostParticles = anim.cardRenderer.transform.Find("BloodCostParticles")?.gameObject;
+        if (bloodCostParticles == null)
         {
-            __instance.hookTargetCard.Anim.SetMarkedForFishHook(marked: false);
+            GameObject original = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<PaperCardAnimationController>().bloodCostParticles.gameObject;
+            bloodCostParticles = UnityEngine.Object.Instantiate(original, anim.cardRenderer.transform, false);
+            bloodCostParticles.name = "BloodCostParticles";
         }
-        __instance.hookTargetSlot = slot;
-        __instance.hookTargetCard = null;
-        if (__instance.hookTargetSlot != null && __instance.hookTargetSlot.Card != null)
-        {
-            __instance.hookTargetCard = __instance.hookTargetSlot.Card;
-            __instance.hookTargetCard.Anim.SetMarkedForFishHook(marked: true);
-        }
-        return false;
+        bloodCostParticles.gameObject.SetActive(value: false);
+        bloodCostParticles.gameObject.SetActive(value: true);
     }
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
