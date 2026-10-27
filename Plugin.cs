@@ -2,6 +2,8 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using System.Reflection;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace DiskCardGame;
 
@@ -13,12 +15,57 @@ public class Plugin : BaseUnityPlugin
     public const string GUID = "chytridi05.inscryption.3drenderer";
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.1";
+    public CardRenderCamera CardRenderCamera { get; private set; }
+    public CardRenderCamera CardRenderCamera_Grimora { get; private set; }
+    public CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
+    public CardRenderCamera CardRenderCamera_Part3 { get; private set; }
     internal static ManualLogSource Log;
     private void Awake() 
     {
         Log = Logger;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
+        SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
+    }
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (Singleton<CardRenderCamera>.Instance != null)
+        {
+            CardRenderCamera_Part3 = CardRenderCamera_Magnificus = CardRenderCamera_Grimora = CardRenderCamera = Singleton<CardRenderCamera>.Instance;
+            Transform parent = Singleton<CardRenderCamera>.Instance.transform.parent;
+            string name = Singleton<CardRenderCamera>.Instance.gameObject.name;
+            bool flag1 = name.ToLowerInvariant().Contains("grimora");
+            bool flag2 = name.ToLowerInvariant().Contains("magnificus");
+            bool flag3 = name.ToLowerInvariant().Contains("part3");
+            if (flag1 || flag2 || flag3)
+            {
+                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera"), parent);
+                obj.name = "CardRenderCamera";
+                obj.transform.localPosition += Vector3.left * 20f;
+                CardRenderCamera = obj.GetComponent<CardRenderCamera>();
+            }
+            if (!flag1)
+            {
+                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora"), parent);
+                obj.name = "CardRenderCamera_Grimora";
+                obj.transform.localPosition += Vector3.left * 40f;
+                CardRenderCamera_Grimora = obj.GetComponent<CardRenderCamera>();
+            }
+            if (!flag2)
+            {
+                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus"), parent);
+                obj.name = "CardRenderCamera_Magnificus";
+                obj.transform.localPosition += Vector3.left * 60f;
+                CardRenderCamera_Magnificus = obj.GetComponent<CardRenderCamera>();
+            }
+            if (!flag3)
+            {
+                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3"), parent);
+                obj.name = "CardRenderCamera_Part3";
+                obj.transform.localPosition += Vector3.left * 80f;
+                CardRenderCamera_Part3 = obj.GetComponent<CardRenderCamera>();
+            }
+        }
     }
     private static readonly Harmony harmony = new(GUID);
 }
