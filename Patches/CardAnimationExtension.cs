@@ -78,6 +78,7 @@ public static class CardAnimationExtension
     {
         yield return AccessTools.Method(typeof(FishHookGrab), nameof(FishHookGrab.SetHookTargetSlot));
         yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
     }
     [HarmonyTranspiler]
