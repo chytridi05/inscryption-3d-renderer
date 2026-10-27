@@ -15,10 +15,10 @@ public class Plugin : BaseUnityPlugin
     public const string GUID = "chytridi05.inscryption.3drenderer";
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.1";
-    public CardRenderCamera CardRenderCamera { get; private set; }
-    public CardRenderCamera CardRenderCamera_Grimora { get; private set; }
-    public CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
-    public CardRenderCamera CardRenderCamera_Part3 { get; private set; }
+    public static CardRenderCamera CardRenderCamera { get; private set; }
+    public static CardRenderCamera CardRenderCamera_Grimora { get; private set; }
+    public static CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
+    public static CardRenderCamera CardRenderCamera_Part3 { get; private set; }
     internal static ManualLogSource Log;
     private void Awake() 
     {
