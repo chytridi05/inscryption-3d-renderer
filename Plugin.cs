@@ -22,7 +22,7 @@ public class Plugin : BaseUnityPlugin
     public static CardRenderCamera CardRenderCamera_Part3 { get; private set; }
     internal static ManualLogSource Log;
     private void Awake() 
-    {1
+    {
         Log = Logger;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         CardRenderCamera[] renderCameras = new[]

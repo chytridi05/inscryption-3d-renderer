@@ -38,6 +38,7 @@ public static class CardPatches
     }
     public static CardTemple GetPrefabTemple(this Card card)
     {
+        // TODO: possibly remove this and rely on card info temple
         CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().FirstOrDefault(static x => x.enabled = true);
         if (anim is PaperCardAnimationController)
         {
@@ -62,5 +63,51 @@ public static class CardPatches
         transform.SetParent(originalRoot, true);
         transform.SetParent(newRoot, false);
         transform.SetParent(parent, true);
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
+    private static void Anim(Card __instance, ref CardAnimationController __result)
+    {
+        if (__instance.GetComponent<CardAnimationController3D>() == null)
+        {
+            return;
+        }
+        switch (__instance.Info.temple)
+        {
+            case CardTemple.Nature:
+                __result = __instance.GetComponent<PaperCardAnimationController>();
+                break;
+            case CardTemple.Undead:
+                __result = __instance.GetComponent<GravestoneCardAnimationController>();
+                break;
+            case CardTemple.Tech:
+                __result = __instance.GetComponent<DiskCardAnimationController>();
+                break;
+            case CardTemple.Wizard:
+                __result = __instance.GetComponent<WizardCardAnimationController>();
+                break;
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(Card.StatsLayer), MethodType.Getter)]
+    private static void StatsLayer(Card __instance, ref RenderStatsLayer __result)
+    {
+        if (__instance.GetComponent<CardAnimationController3D>() == null)
+        {
+            return;
+        }
+        switch (__instance.Info.temple)
+        {
+            case CardTemple.Nature:
+                __result = __instance.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
+                break;
+            case CardTemple.Undead:
+                __result = __instance.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+                break;
+            case CardTemple.Tech:
+                __result = __instance.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+                break;
+            case CardTemple.Wizard:
+                __result = __instance.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+                break;
+        }
     }
 }

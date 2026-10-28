@@ -43,6 +43,9 @@ public static class PaperCardAnimationExtension
         card.statIcons = card.GetComponentInChildren<CardStatIcons>();
         card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
         card.GetComponent<Animator>()?.runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        Transform quad = card.transform.Find("Quad");
+        Transform cardBase = quad.Find("CardBase");
+        anim.cardRenderer = cardBase.GetComponent<MeshRenderer>();
         card.OnAwake(anim);
         return true;
     }
