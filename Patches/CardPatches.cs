@@ -113,4 +113,9 @@ public static class CardPatches
                 break;
         }
     }
+    [HarmonyPostfix, HarmonyPatch(nameof(Card.SetInfo))]
+    private static void SetInfo(Card __instance)
+    {
+        __instance.SnycTemple();
+    }
 }
