@@ -18,7 +18,7 @@ public static class PaperCardAnimationExtension
         abilityIcons.latchIcon.transform.SetParentRel(abilityIcons.transform, prefab_part3.transform, card.transform);
         return true;
     }
-    public static bool OnEnable(this Card card, WizardCardAnimationController anim)
+    public static bool OnEnable(this Card card, PaperCardAnimationController anim)
     {
         if (anim == null)
         {
