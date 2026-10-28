@@ -6,13 +6,13 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
-    public static void SetPrefabTemple(this Card card, CardTemple temple)
+    public static void SnycTemple(this Card card)
     {
         foreach (CardAnimationController3D anim in card.GetComponents<CardAnimationController3D>())
         {
             anim.enabled = false;
         }
-        switch (temple)
+        switch (card.Info.temple)
         {
             case CardTemple.Nature:
                 PaperCardAnimationController paperCardAnim = card.GetComponent<PaperCardAnimationController>();
@@ -36,10 +36,13 @@ public static class CardPatches
                 break;
         }
     }
-    public static CardTemple GetPrefabTemple(this Card card)
+    public static CardTemple GetCurrentTemple(this Card card)
     {
-        // TODO: possibly remove this and rely on card info temple
-        CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().FirstOrDefault(static x => x.enabled = true);
+        if (card.Info != null)
+        {
+            return card.Info.temple;
+        }
+        CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().FirstOrDefault(static x => x.enabled == true);
         if (anim is PaperCardAnimationController)
         {
             return CardTemple.Nature;
@@ -71,19 +74,19 @@ public static class CardPatches
         {
             return;
         }
-        switch (__instance.Info.temple)
+        switch (__instance.GetCurrentTemple())
         {
             case CardTemple.Nature:
-                __result = __instance.GetComponent<PaperCardAnimationController>();
+                __result = __instance.GetComponent<PaperCardAnimationController>() ?? __result;
                 break;
             case CardTemple.Undead:
-                __result = __instance.GetComponent<GravestoneCardAnimationController>();
+                __result = __instance.GetComponent<GravestoneCardAnimationController>() ?? __result;
                 break;
             case CardTemple.Tech:
-                __result = __instance.GetComponent<DiskCardAnimationController>();
+                __result = __instance.GetComponent<DiskCardAnimationController>() ?? __result;
                 break;
             case CardTemple.Wizard:
-                __result = __instance.GetComponent<WizardCardAnimationController>();
+                __result = __instance.GetComponent<WizardCardAnimationController>() ?? __result;
                 break;
         }
     }
@@ -94,19 +97,19 @@ public static class CardPatches
         {
             return;
         }
-        switch (__instance.Info.temple)
+        switch (__instance.GetCurrentTemple())
         {
             case CardTemple.Nature:
-                __result = __instance.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
+                __result = __instance.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(static x => x is not CanvasRenderStatsLayer) ?? __result;
                 break;
             case CardTemple.Undead:
-                __result = __instance.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+                __result = __instance.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true) ?? __result;
                 break;
             case CardTemple.Tech:
-                __result = __instance.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+                __result = __instance.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true) ?? __result;
                 break;
             case CardTemple.Wizard:
-                __result = __instance.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+                __result = __instance.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true) ?? __result;
                 break;
         }
     }
