@@ -25,4 +25,32 @@ public static class WizardCardAnimationExtension
         anim.sacrificeHoveringMarker.transform.SetParentRel(parent, prefab.transform, card.transform);
         return true;
     }
+    public static bool OnEnable(this Card card, WizardCardAnimationController anim)
+    {
+        if (anim == null)
+        {
+            return false;
+        }
+        for (int i = 0; i < card.transform.childCount; i++)
+        {
+            card.transform.GetChild(i).gameObject.SetActive(value: false);
+        }
+        Card prefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<Card>();
+        for (int i = 0; i < prefab.transform.childCount; i++)
+        {
+            Transform original = prefab.transform.GetChild(i);
+            Transform child = card.transform.Find(original.gameObject.name);
+            if (child == null)
+            {
+                child = UnityEngine.Object.Instantiate(original, card.transform);
+            }
+            child.gameObject.SetActive(value: true);
+        }
+        card.abilityIcons = card.GetComponentInChildren<CardAbilityIcons>();
+        card.statIcons = card.GetComponentInChildren<CardStatIcons>();
+        card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
+        card.GetComponent<Animator>()?.runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        card.OnAwake(anim);
+        return true;
+    }
 }
