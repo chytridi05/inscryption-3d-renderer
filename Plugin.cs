@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Logging;
+using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
@@ -21,7 +22,7 @@ public class Plugin : BaseUnityPlugin
     public static CardRenderCamera CardRenderCamera_Part3 { get; private set; }
     internal static ManualLogSource Log;
     private void Awake() 
-    {
+    {1
         Log = Logger;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         CardRenderCamera[] renderCameras = new[]
@@ -59,64 +60,34 @@ public class Plugin : BaseUnityPlugin
         foreach (Card card in cards)
         {
             card.gameObject.SetActive(value: false);
-            PaperCardAnimationController paperCardAnim = card.GetComponent<PaperCardAnimationController>();
-            GravestoneCardAnimationController gravestoneCardAnim = card.GetComponent<GravestoneCardAnimationController>();
-            DiskCardAnimationController diskCardAnim = card.GetComponent<DiskCardAnimationController>();
-            WizardCardAnimationController wizardCardAnim = card.GetComponent<WizardCardAnimationController>();
-            bool flag1 = paperCardAnim != null;
-            bool flag2 = gravestoneCardAnim != null;
-            bool flag3 = diskCardAnim != null;
-            bool flag4 = wizardCardAnim != null;
-            Renderer cardRenderer = flag1 ? paperCardAnim.cardRenderer : flag2 ? gravestoneCardAnim.cardRenderer : flag3 ? diskCardAnim.cardRenderer : flag4 ? wizardCardAnim.cardRenderer : null;
-            if (cardRenderer == null)
+            CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().FirstOrDefault(static x => x.cardRenderer != null);
+            if (anim == null)
             {
                 continue;
             }
-            Transform parent = flag2 ? cardRenderer.transform.parent : cardRenderer.transform;
-            GameObject sacrificeMarker = null;
-            LerpAlpha sacrificeHoveringMarker = null;
-            if (!flag1)
+            if (!card.OnAwake(card.GetComponent<PaperCardAnimationController>()))
             {
-                Card original = cards[0];
-                sacrificeMarker = Instantiate(original.GetComponent<PaperCardAnimationController>().sacrificeMarker, parent);
-                sacrificeHoveringMarker = Instantiate(original.GetComponent<PaperCardAnimationController>().sacrificeHoveringMarker, parent);
-            }
-            else
-            {
-                sacrificeMarker = paperCardAnim.sacrificeMarker;
-                sacrificeHoveringMarker = paperCardAnim.sacrificeHoveringMarker;
-            }
-            if (!flag1)
-            {
-                paperCardAnim = card.gameObject.AddComponent<PaperCardAnimationController>();
+                PaperCardAnimationController paperCardAnim = card.gameObject.AddComponent<PaperCardAnimationController>();
                 paperCardAnim.enabled = false;
-                paperCardAnim.cardRenderer = cardRenderer;
-                paperCardAnim.sacrificeMarker = sacrificeMarker;
-                paperCardAnim.sacrificeHoveringMarker = sacrificeHoveringMarker;
+                paperCardAnim.cardRenderer = anim.cardRenderer;
             }
-            if (!flag2)
+            if (!card.OnAwake(card.GetComponent<GravestoneCardAnimationController>()))
             {
-                gravestoneCardAnim = card.gameObject.AddComponent<GravestoneCardAnimationController>();
+                GravestoneCardAnimationController gravestoneCardAnim = card.gameObject.AddComponent<GravestoneCardAnimationController>();
                 gravestoneCardAnim.enabled = false;
-                gravestoneCardAnim.cardRenderer = cardRenderer;
-                gravestoneCardAnim.sacrificeMarker = sacrificeMarker;
-                gravestoneCardAnim.sacrificeHoveringMarker = sacrificeHoveringMarker;
+                gravestoneCardAnim.cardRenderer = anim.cardRenderer;
             }
-            if (!flag3)
+            if (!card.OnAwake(card.GetComponent<DiskCardAnimationController>()))
             {
-                diskCardAnim = card.gameObject.AddComponent<DiskCardAnimationController>();
+                DiskCardAnimationController diskCardAnim = card.gameObject.AddComponent<DiskCardAnimationController>();
                 diskCardAnim.enabled = false;
-                diskCardAnim.cardRenderer = cardRenderer;
-                diskCardAnim.sacrificeMarker = sacrificeMarker;
-                diskCardAnim.sacrificeHoveringMarker = sacrificeHoveringMarker;
+                diskCardAnim.cardRenderer = anim.cardRenderer;
             }
-            if (!flag4)
+            if (!card.OnAwake(card.GetComponent<WizardCardAnimationController>()))
             {
-                wizardCardAnim = card.gameObject.AddComponent<WizardCardAnimationController>();
+                WizardCardAnimationController wizardCardAnim = card.gameObject.AddComponent<WizardCardAnimationController>();
                 wizardCardAnim.enabled = false;
-                wizardCardAnim.cardRenderer = cardRenderer;
-                wizardCardAnim.sacrificeMarker = sacrificeMarker;
-                wizardCardAnim.sacrificeHoveringMarker = sacrificeHoveringMarker;
+                wizardCardAnim.cardRenderer = anim.cardRenderer;
             }
             card.gameObject.SetActive(value: true);
         }
