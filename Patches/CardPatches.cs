@@ -6,23 +6,25 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
-    public static void OnEnable(this Card card, CardAnimationController anim)
+    public static void Enable(this Card card, CardAnimationController anim)
     {
         if (anim == null)
         {
             return;
         }
+        anim.enabled = true;
         card.OnEnable(anim as WizardCardAnimationController);
         card.OnEnable(anim as PaperCardAnimationController);
         card.OnEnable(anim as DiskCardAnimationController);
         card.OnEnable(anim as GravestoneCardAnimationController);
     }
-    public static void OnDisable(this Card card, CardAnimationController anim)
+    public static void Disable(this Card card, CardAnimationController anim)
     {
         if (anim == null)
         {
             return;
         }
+        anim.enabled = false;
         card.OnDisable(anim as WizardCardAnimationController);
         card.OnDisable(anim as PaperCardAnimationController);
         card.OnDisable(anim as DiskCardAnimationController);
@@ -35,12 +37,8 @@ public static class CardPatches
         {
             return;
         }
-        CardAnimationController anim = card.GetCurrentAnim();
-        anim.enabled = false;
-        card.OnDisable(anim);
-        anim = card.GetComponents<CardAnimationController3D>().First(x => x.GetCurrentTemple() == temple);
-        anim.enabled = true;
-        card.OnEnable(anim);
+        card.Disable(card.GetCurrentAnim());
+        card.Enable(card.GetComponents<CardAnimationController3D>().First(x => x.GetCurrentTemple() == temple));
     }
     public static CardAnimationController GetCurrentAnim(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled == true);
     public static RenderStatsLayer GetCurrentStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == card.GetCurrentTemple());

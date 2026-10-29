@@ -5,12 +5,6 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-using static DiskCardGame.Patches.CardPatches;
-using static DiskCardGame.Patches.DiskCardAnimationExtension;
-using static DiskCardGame.Patches.GravestoneCardAnimationExtension;
-using static DiskCardGame.Patches.PaperCardAnimationExtension;
-using static DiskCardGame.Patches.WizardCardAnimationExtension;
-
 namespace DiskCardGame;
 
 [BepInPlugin(GUID, NAME, VERSION)]
@@ -55,107 +49,7 @@ public class Plugin : BaseUnityPlugin
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        Card[] cards = new[]
-        {
-            Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<Card>(),
-            Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<Card>(),
-            Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<Card>(),
-            Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<Card>(),
-        };
-        Card[] original = cards.Select(x => UnityEngine.Object.Instantiate(x)).ToArray();
-        for (int i = 0; i < cards.Length; i++)
-        {
-            cards[i].gameObject.SetActive(value: false);
-            if (i != 0)
-            {
-                PaperCardAnimationController clone = UnityEngine.Object.Instantiate(original[0]).GetComponent<PaperCardAnimationController>();
-                clone.GetComponent<Card>().OnDisable(clone);
-                PaperCardAnimationController anim = cards[i].gameObject.AddComponent<PaperCardAnimationController>();
-                anim.enabled = false;
-                if (i != 2)
-                {
-                    while (clone.transform.childCount > 0)
-                    {
-                        Transform child = clone.transform.GetChild(0);
-                        child.SetParent(cards[i].transform, false);
-                    }
-                }
-                else
-                {
-                    WizardCardAnimationController wizardCardAnim = cards[i].GetComponent<WizardCardAnimationController>();
-                    while (clone.cardRenderer.transform.childCount > 0)
-                    {
-                        Transform child = clone.cardRenderer.transform.GetChild(0);
-                        Transform tarnsform = wizardCardAnim.cardRenderer.transform.Find(child.gameObject.name);
-                        if (tarnsform != null)
-                        {
-                            UnityEngine.Object.Destroy(transform.gameObject);
-                        }
-                        child.SetParent(wizardCardAnim.cardRenderer.transform, false);
-                    }
-                    clone.cardRenderer = wizardCardAnim.cardRenderer;
-                }
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(clone), anim);
-                UnityEngine.Object.Destroy(clone.gameObject);
-            }
-            if (i != 2)
-            {
-                WizardCardAnimationController anim = cards[i].gameObject.AddComponent<WizardCardAnimationController>();
-                anim.enabled = false;
-                anim.cardRenderer = cards[i].GetComponent<PaperCardAnimationController>().cardRenderer;
-                PaperRenderStatsLayer paperStatsLayer = anim.cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
-                CanvasRenderStatsLayer canvasStatsLayer = paperStatsLayer.gameObject.AddComponent<CanvasRenderStatsLayer>();
-                canvasStatsLayer.enabled = false;
-                canvasStatsLayer.bendableCardRenderer = paperStatsLayer.bendableCardRenderer;
-            }
-            else
-            {
-                WizardCardAnimationController anim = cards[i].GetComponent<WizardCardAnimationController>();
-                CanvasRenderStatsLayer canvasStatsLayer = anim.cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
-                PaperRenderStatsLayer paperStatsLayer = canvasStatsLayer.gameObject.AddComponent<PaperRenderStatsLayer>();
-                paperStatsLayer.enabled = false;
-                paperStatsLayer.bendableCardRenderer = canvasStatsLayer.bendableCardRenderer;
-            }
-            if (i != 1)
-            {
-                GravestoneCardAnimationController clone = UnityEngine.Object.Instantiate(original[1]).GetComponent<GravestoneCardAnimationController>();
-                clone.GetComponent<Card>().OnDisable(clone);
-                GravestoneCardAnimationController anim = cards[i].gameObject.AddComponent<GravestoneCardAnimationController>();
-                anim.enabled = false;
-                while (clone.transform.childCount > 0)
-                {
-                    Transform child = clone.transform.GetChild(0);
-                    child.SetParent(cards[i].transform, false);
-                }
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(clone), anim);
-                UnityEngine.Object.Destroy(clone.gameObject);
-            }
-            if (i != 3)
-            {
-                DiskCardAnimationController clone = UnityEngine.Object.Instantiate(original[3]).GetComponent<DiskCardAnimationController>();
-                clone.GetComponent<Card>().OnDisable(clone);
-                clone.GetComponent<Card>().GetComponentInChildren<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = cards[i] as PlayableCard;
-                DiskCardAnimationController anim = cards[i].gameObject.AddComponent<DiskCardAnimationController>();
-                anim.enabled = false;
-                while (clone.transform.childCount > 0)
-                {
-                    Transform child = clone.transform.GetChild(0);
-                    child.SetParent(cards[i].transform, false);
-                }
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(clone), anim);
-                UnityEngine.Object.Destroy(clone.gameObject);
-            }
-            else
-            {
-                Animator animator = cards[i].gameObject.AddComponent<Animator>();
-                animator.enabled = false;
-            }
-            cards[i].gameObject.SetActive(value: true);
-        }
-        foreach (Card card in original)
-        {
-            UnityEngine.Object.Destroy(card.gameObject);
-        }
+        Patches.CardManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }
