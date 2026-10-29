@@ -4,7 +4,6 @@
     "website_url": "https://github.com/chytridi05/inscryption-3d-renderer",
     "dependencies":
     [
-        "BepInEx-BepInExPack_Inscryption-5.4.2305",
-        "API_dev-API-2.24.1"
+        "BepInEx-BepInExPack_Inscryption-5.4.2305"
     ]
 }

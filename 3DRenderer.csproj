@@ -20,13 +20,4 @@
         <PackageReference Include="UnityEngine.Modules" Version="2019.4.24" IncludeAssets="compile" />
     </ItemGroup>
 
-    <ItemGroup>
-        <Reference Include="InscryptionAPI">
-            <HintPath>lib\InscryptionAPI.dll</HintPath>
-        </Reference>
-        <Reference Include="InscryptionCommunityPatch">
-            <HintPath>lib\InscryptionCommunityPatch.dll</HintPath>
-        </Reference>
-    </ItemGroup>
-
 </Project>
