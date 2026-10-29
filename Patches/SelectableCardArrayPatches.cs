@@ -9,15 +9,15 @@ internal static class SelectableCardArrayPatches
     [HarmonyPrefix, HarmonyPatch(nameof(SelectableCardArray.CreateAndPlaceCard))]
     private static void CreateAndPlaceCard(SelectableCardArray __instance, CardInfo info)
     {
-        __instance.selectableCardPrefab = info.GetSelectableCardPrefab();
+        __instance.selectableCardPrefab = info.temple.GetSelectableCardPrefab();
     }
-    private static GameObject GetSelectableCardPrefab(this CardInfo info)
+    private static GameObject GetSelectableCardPrefab(this CardTemple temple)
     {
-        if (info.temple == CardTemple.Undead)
+        if (temple == CardTemple.Undead)
         {
             return Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora");
         }
-        else if (info.temple == CardTemple.Tech)
+        else if (temple == CardTemple.Tech)
         {
             return Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3");
         }
