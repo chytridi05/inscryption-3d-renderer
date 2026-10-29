@@ -18,11 +18,11 @@ public static class PaperCardAnimationExtension
         abilityIcons.latchIcon.transform.SetParentRel(abilityIcons.transform, prefab_part3.transform, card.transform);
         return true;
     }
-    public static bool OnEnable(this Card card, PaperCardAnimationController anim)
+    public static void OnEnable(this Card card, PaperCardAnimationController anim)
     {
         if (anim == null)
         {
-            return false;
+            return;
         }
         for (int i = 0; i < card.transform.childCount; i++)
         {
@@ -47,6 +47,5 @@ public static class PaperCardAnimationExtension
         Transform cardBase = quad.Find("CardBase");
         anim.cardRenderer = cardBase.GetComponent<MeshRenderer>();
         card.OnAwake(anim);
-        return true;
     }
 }

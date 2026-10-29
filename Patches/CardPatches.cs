@@ -6,60 +6,97 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
+    public static void OnEnable(this CardAnimationController anim)
+    {
+        if (anim == null || anim.cardRenderer == null)
+        {
+            return;
+        }
+        Renderer cardRenderer = anim.cardRenderer;
+        cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == anim.GetCurrentTemple()).enabled = true;
+        foreach (Renderer renderer in cardRenderer.GetComponentsInChildren<Renderer>())
+        {
+            renderer.forceRenderingOff = false;
+        }
+    }
+    public static void OnDisable(this CardAnimationController anim)
+    {
+        if (anim == null || anim.cardRenderer == null)
+        {
+            return;
+        }
+        Renderer cardRenderer = anim.cardRenderer;
+        cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == anim.GetCurrentTemple()).enabled = false;
+        foreach (Renderer renderer in cardRenderer.GetComponentsInChildren<Renderer>())
+        {
+            renderer.forceRenderingOff = true;
+        }
+    }
     public static void SnycTemple(this Card card)
     {
-        foreach (CardAnimationController3D anim in card.GetComponents<CardAnimationController3D>())
+        if (card.GetComponent<CardAnimationController3D>() == null)
         {
-            anim.enabled = false;
+            return;
         }
+        CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().First(x => x.enabled == true);
+        anim.enabled = false;
+        anim.OnDisable();
         switch (card.Info.temple)
         {
+            case CardTemple.Wizard:
+                WizardCardAnimationController wizardCardAnim = card.GetComponent<WizardCardAnimationController>();
+                wizardCardAnim.enabled = true;
+                wizardCardAnim.OnEnable();
+                break;
             case CardTemple.Nature:
                 PaperCardAnimationController paperCardAnim = card.GetComponent<PaperCardAnimationController>();
                 paperCardAnim.enabled = true;
-                card.OnEnable(paperCardAnim);
+                paperCardAnim.OnEnable();
                 break;
             case CardTemple.Undead:
                 GravestoneCardAnimationController gravestoneCardAnim = card.GetComponent<GravestoneCardAnimationController>();
                 gravestoneCardAnim.enabled = true;
-                card.OnEnable(gravestoneCardAnim);
+                gravestoneCardAnim.OnEnable();
                 break;
             case CardTemple.Tech:
                 DiskCardAnimationController diskCardAnim = card.GetComponent<DiskCardAnimationController>();
                 diskCardAnim.enabled = true;
-                card.OnEnable(diskCardAnim);
-                break;
-            case CardTemple.Wizard:
-                WizardCardAnimationController wizardCardAnim = card.GetComponent<WizardCardAnimationController>();
-                wizardCardAnim.enabled = true;
-                card.OnEnable(wizardCardAnim);
+                diskCardAnim.OnEnable();
                 break;
         }
     }
-    public static CardTemple GetCurrentTemple(this Card card)
+    public static CardTemple GetCurrentTemple(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled == true).GetCurrentTemple();
+    public static CardTemple GetCurrentTemple(this CardAnimationController anim)
     {
-        if (card.Info != null)
+        if (anim is WizardCardAnimationController)
         {
-            return card.Info.temple;
+            return CardTemple.Wizard;
         }
-        CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().FirstOrDefault(static x => x.enabled == true);
-        if (anim is PaperCardAnimationController)
+        else if (anim is PaperCardAnimationController)
         {
             return CardTemple.Nature;
-        }
-        else if (anim is GravestoneCardAnimationController)
-        {
-            return CardTemple.Undead;
         }
         else if (anim is DiskCardAnimationController)
         {
             return CardTemple.Tech;
         }
-        else if (anim is WizardCardAnimationController)
+        return CardTemple.Undead;
+    }
+    public static CardTemple GetCurrentTemple(this RenderStatsLayer layer)
+    {
+        if (layer is CanvasRenderStatsLayer)
         {
             return CardTemple.Wizard;
         }
-        return CardTemple.NUM_TEMPLES;
+        else if (layer is PaperRenderStatsLayer)
+        {
+            return CardTemple.Nature;
+        }
+        else if (layer is DiskRenderStatsLayer)
+        {
+            return CardTemple.Tech;
+        }
+        return CardTemple.Undead;
     }
     public static void SetParentRel(this Transform transform, Transform parent, Transform originalRoot, Transform newRoot)
     {
