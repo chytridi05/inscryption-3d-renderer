@@ -6,46 +6,37 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(PaperCardAnimationController))]
 public static class PaperCardAnimationExtension
 {
-    public static bool OnAwake(this Card card, PaperCardAnimationController anim)
+    public static void OnEnable(this Card card, PaperCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return false;
+            return;
         }
-        Card prefab_part3 = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<Card>();
-        CardAbilityIcons abilityIcons = card.abilityIcons;
-        abilityIcons.latchIcon = UnityEngine.Object.Instantiate(prefab_part3.abilityIcons.latchIcon);
-        abilityIcons.latchIcon.transform.SetParentRel(abilityIcons.transform, prefab_part3.transform, card.transform);
-        return true;
+        Renderer cardRenderer = anim.cardRenderer;
+        PaperRenderStatsLayer layer = (PaperRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Nature);
+        layer.enabled = true;
+        foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
+        {
+            renderer.forceRenderingOff = false;
+        }
+        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
+        card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
+        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        card.GetComponent<Animator>().enabled = true;
     }
-    public static void OnEnable(this Card card, PaperCardAnimationController anim)
+    public static void OnDisable(this Card card, PaperCardAnimationController anim)
     {
-        if (anim == null)
+        if (anim == null || anim.cardRenderer == null)
         {
             return;
         }
-        for (int i = 0; i < card.transform.childCount; i++)
+        Renderer cardRenderer = anim.cardRenderer;
+        PaperRenderStatsLayer layer = (PaperRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Nature);
+        layer.enabled = false;
+        foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
-            card.transform.GetChild(i).gameObject.SetActive(value: false);
+            renderer.forceRenderingOff = true;
         }
-        Card prefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<Card>();
-        for (int i = 0; i < prefab.transform.childCount; i++)
-        {
-            Transform original = prefab.transform.GetChild(i);
-            Transform child = card.transform.Find(original.gameObject.name);
-            if (child == null)
-            {
-                child = UnityEngine.Object.Instantiate(original, card.transform);
-            }
-            child.gameObject.SetActive(value: true);
-        }
-        card.abilityIcons = card.GetComponentInChildren<CardAbilityIcons>();
-        card.statIcons = card.GetComponentInChildren<CardStatIcons>();
-        card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
-        card.GetComponent<Animator>()?.runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
-        Transform quad = card.transform.Find("Quad");
-        Transform cardBase = quad.Find("CardBase");
-        anim.cardRenderer = cardBase.GetComponent<MeshRenderer>();
-        card.OnAwake(anim);
     }
 }

@@ -6,51 +6,37 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardCardAnimationController))]
 public static class WizardCardAnimationExtension
 {
-    public static bool OnAwake(this Card card, WizardCardAnimationController anim)
+    public static void OnEnable(this Card card, WizardCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return false;
+            return;
         }
-        Card prefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<Card>();
-        Card prefab_part3 = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<Card>();
-        CardAbilityIcons abilityIcons = card.abilityIcons;
-        abilityIcons.latchIcon = UnityEngine.Object.Instantiate(prefab_part3.abilityIcons.latchIcon);
-        abilityIcons.latchIcon.transform.SetParentRel(abilityIcons.transform, prefab_part3.transform, card.transform);
-        PaperCardAnimationController paperCardAnim = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<PaperCardAnimationController>();
-        Transform parent = anim.cardRenderer.transform.parent;
-        anim.sacrificeMarker = UnityEngine.Object.Instantiate(paperCardAnim.sacrificeMarker);
-        anim.sacrificeMarker.transform.SetParentRel(parent, prefab.transform, card.transform);
-        anim.sacrificeHoveringMarker = UnityEngine.Object.Instantiate(paperCardAnim.sacrificeHoveringMarker);
-        anim.sacrificeHoveringMarker.transform.SetParentRel(parent, prefab.transform, card.transform);
-        return true;
-    }
-    public static bool OnEnable(this Card card, WizardCardAnimationController anim)
-    {
-        if (anim == null)
+        Renderer cardRenderer = anim.cardRenderer;
+        CanvasRenderStatsLayer layer = (CanvasRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Wizard);
+        layer.enabled = true;
+        foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
-            return false;
+            renderer.forceRenderingOff = false;
         }
-        for (int i = 0; i < card.transform.childCount; i++)
-        {
-            card.transform.GetChild(i).gameObject.SetActive(value: false);
-        }
-        Card prefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<Card>();
-        for (int i = 0; i < prefab.transform.childCount; i++)
-        {
-            Transform original = prefab.transform.GetChild(i);
-            Transform child = card.transform.Find(original.gameObject.name);
-            if (child == null)
-            {
-                child = UnityEngine.Object.Instantiate(original, card.transform);
-            }
-            child.gameObject.SetActive(value: true);
-        }
-        card.abilityIcons = card.GetComponentInChildren<CardAbilityIcons>();
-        card.statIcons = card.GetComponentInChildren<CardStatIcons>();
+        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
         card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
-        card.GetComponent<Animator>()?.runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
-        card.OnAwake(anim);
-        return true;
+        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        card.GetComponent<Animator>().enabled = true;
+    }
+    public static void OnDisable(this Card card, WizardCardAnimationController anim)
+    {
+        if (anim == null || anim.cardRenderer == null)
+        {
+            return;
+        }
+        Renderer cardRenderer = anim.cardRenderer;
+        CanvasRenderStatsLayer layer = (CanvasRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Wizard);
+        layer.enabled = false;
+        foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
+        {
+            renderer.forceRenderingOff = true;
+        }
     }
 }

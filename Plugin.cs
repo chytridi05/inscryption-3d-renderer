@@ -63,6 +63,7 @@ public class Plugin : BaseUnityPlugin
         Card[] original = cards.Select(x => UnityEngine.Object.Instantiate(x)).ToArray();
         for (int i = 0; i < cards.Length; i++)
         {
+            cards[i].gameObject.SetActive(value: false);
             if (i != 0)
             {
                 PaperCardAnimationController clone = UnityEngine.Object.Instantiate(original[0]).GetComponent<PaperCardAnimationController>();
@@ -155,6 +156,12 @@ public class Plugin : BaseUnityPlugin
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(clone), anim);
                 UnityEngine.Object.Destroy(clone.gameObject);
             }
+            else
+            {
+                Animator animator = cards[i].gameObject.AddComponent<Animator>();
+                animator.enabled = false;
+            }
+            cards[i].gameObject.SetActive(value: true);
         }
         foreach (Card card in original)
         {
