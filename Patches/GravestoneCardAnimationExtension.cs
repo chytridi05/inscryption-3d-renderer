@@ -19,7 +19,7 @@ public static class GravestoneCardAnimationExtension
         {
             renderer.forceRenderingOff = false;
         }
-        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        card.abilityIcons = cardRenderer.transform.parent.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
         card.statIcons = null;
         card.defaultCardback = null;
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
