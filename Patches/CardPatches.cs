@@ -32,7 +32,8 @@ public static class CardPatches
             renderer.forceRenderingOff = true;
         }
     }
-    public static void SnycTemple(this Card card)
+    public static void SyncTemple(this Card card) => card.SetCurrentTemple(card.Info.temple);
+    public static void SetCurrentTemple(this Card card, CardTemple temple)
     {
         if (card.GetComponent<CardAnimationController3D>() == null)
         {
@@ -41,7 +42,7 @@ public static class CardPatches
         CardAnimationController3D anim = card.GetComponents<CardAnimationController3D>().First(x => x.enabled == true);
         anim.enabled = false;
         anim.OnDisable();
-        switch (card.Info.temple)
+        switch (temple)
         {
             case CardTemple.Wizard:
                 WizardCardAnimationController wizardCardAnim = card.GetComponent<WizardCardAnimationController>();
@@ -150,9 +151,9 @@ public static class CardPatches
                 break;
         }
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(Card.SetInfo))]
-    private static void SetInfo(Card __instance)
+    [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
+    private static void SetInfo(Card __instance, CardInfo info)
     {
-        __instance.SnycTemple();
+        __instance.SetCurrentTemple(info.temple);
     }
 }
