@@ -33,7 +33,18 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard")).GetComponent<SelectableCard>();
+        foreach (string path in new[]
+        {
+            "Prefabs/Cards/PlayableCard_Grimora_Giant",
+            "Prefabs/Cards/PlayableCard_Magnificus_Giant",
+            "Prefabs/Cards/PlayableCard_Part3_Giant"
+        })
+        {
+            PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>());
+            card.SetRenderTemple(card.GetTemple(), true);
+            Add("Prefabs/Cards/PlayableCard_Grimora_Giant", card);
+        }
+        SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>());
         selectableCard_Magnificus.SetRenderTemple(CardTemple.Wizard, false);
         Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus);
         if (Plugin.Config.ConstructOnAwake)

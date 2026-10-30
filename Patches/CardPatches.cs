@@ -18,17 +18,19 @@ public static class CardPatches
             {
                 case CardTemple.Nature:
                     card.OnEnable(anim as GiantCardAnimationController);
-                    return;
+                    break;
                 case CardTemple.Undead:
                     card.OnEnable(anim as GravestoneCardAnimationController);
-                    return;
+                    break;
                 case CardTemple.Tech:
                     card.OnEnable(anim as DiskCardAnimationController);
-                    return;
+                    break;
                 case CardTemple.Wizard:
                     card.OnEnable(anim as WizardCardAnimationController);
-                    return;
+                    break;
             }
+            card.AddTableAnimationKeyframeEvents().enabled = true;
+            return;
         }
         anim.cardRenderer.transform.localPosition = Vector3.zero;
         anim.cardRenderer.transform.localScale = Vector3.one;
@@ -60,6 +62,7 @@ public static class CardPatches
         card.OnDisable(anim as DiskCardAnimationController);
         card.OnDisable(anim as WizardCardAnimationController);
         card.OnDisable(anim as GiantCardAnimationController);
+        card.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
     }
     public static void SyncRender(this Card card) => card.SetRenderTemple(card.Info.temple, card.Info.HasTrait(Trait.Giant));
     public static void SetRenderTemple(this Card card, CardTemple temple, bool giant = false)
