@@ -13,8 +13,8 @@ public static class CardManager
             Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus"),
             Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3"),
         };
-        instances = prefabs.Select(x => UnityEngine.Object.Instantiate(x)).ToArray();
-        foreach (GameObject obj in instances)
+        original = prefabs.Select(x => UnityEngine.Object.Instantiate(x)).ToArray();
+        foreach (GameObject obj in original)
         {
             obj.SetActive(value: false);
         }
@@ -23,31 +23,30 @@ public static class CardManager
             prefabs[i].SetActive(value: false);
             PlayableCard card = prefabs[i].GetComponent<PlayableCard>();
             CardTemple temple = card.GetCurrentTemple();
-            if (temple == CardTemple.Wizard)
+            if (i == 3)
             {
-                UnityEngine.Object.Destroy(card.GetComponent<WizardCardAnimationController>());
                 for (int j = 0; j < card.transform.childCount; j++)
                 {
                     UnityEngine.Object.Destroy(card.transform.GetChild(j).gameObject);
                 }
             }
-            card.AddAnimator();
-            card.AddAudioKeyframeEvents();
             card.AddAnimationController<PaperCardAnimationController>();
             card.AddAnimationController<GravestoneCardAnimationController>();
             card.AddAnimationController<DiskCardAnimationController>();
-            card.AddAnimationController<WizardCardAnimationController>();
+            card.AddWizardAnimationController();
+            card.AddAnimator();
+            card.AddAudioKeyframeEvents();
             card.RecoverConduitReference();
             card.DisableAll();
             card.Enable(card.GetComponents<CardAnimationController3D>().First(x => x.GetCurrentTemple() == temple));
             prefabs[i].SetActive(value: true);
         }
-        foreach (GameObject obj in instances)
+        foreach (GameObject obj in original)
         {
             UnityEngine.Object.Destroy(obj);
         }
     }
-    private static GameObject[] instances;
+    private static GameObject[] original;
     private static T AddAnimationController<T>(this Card card) where T : CardAnimationController
     {
         T anim = card.GetComponent<T>();
@@ -56,18 +55,6 @@ public static class CardManager
             return anim;
         }
         anim = card.gameObject.AddComponent<T>();
-        if (anim is WizardCardAnimationController wizardCardAnim)
-        {
-            wizardCardAnim.cardRenderer = card.AddAnimationController<PaperCardAnimationController>().cardRenderer;
-            PaperRenderStatsLayer paperStatsLayer = wizardCardAnim.cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
-            CanvasRenderStatsLayer canvasStatsLayer = paperStatsLayer.GetComponent<CanvasRenderStatsLayer>();
-            if (canvasStatsLayer == null)
-            {
-                canvasStatsLayer = paperStatsLayer.gameObject.AddComponent<CanvasRenderStatsLayer>();
-            }
-            canvasStatsLayer.bendableCardRenderer = paperStatsLayer.bendableCardRenderer;
-            return anim;
-        }
         T tmp = UnityEngine.Object.Instantiate(GetAnimationController<T>());
         while (tmp.transform.childCount > 0)
         {
@@ -78,6 +65,23 @@ public static class CardManager
         UnityEngine.Object.Destroy(tmp.gameObject);
         return anim;
     }
+    private static WizardCardAnimationController AddWizardAnimationController(this Card card)
+    {
+        WizardCardAnimationController anim = card.GetComponent<WizardCardAnimationController>();
+        if (anim == null)
+        {
+            anim = card.gameObject.AddComponent<WizardCardAnimationController>();
+        }
+        anim.cardRenderer = card.AddAnimationController<PaperCardAnimationController>().cardRenderer;
+        PaperRenderStatsLayer paperStatsLayer = anim.cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
+        CanvasRenderStatsLayer canvasStatsLayer = paperStatsLayer.GetComponent<CanvasRenderStatsLayer>();
+        if (canvasStatsLayer == null)
+        {
+            canvasStatsLayer = paperStatsLayer.gameObject.AddComponent<CanvasRenderStatsLayer>();
+        }
+        canvasStatsLayer.bendableCardRenderer = paperStatsLayer.bendableCardRenderer;
+        return anim;
+    }
     private static Animator AddAnimator(this Card card)
     {
         Animator animator = card.GetComponent<Animator>();
@@ -86,7 +90,7 @@ public static class CardManager
             return animator;
         }
         animator = card.gameObject.AddComponent<Animator>();
-        animator.runtimeAnimatorController = instances[0].GetComponent<Animator>().runtimeAnimatorController;
+        animator.runtimeAnimatorController = original[0].GetComponent<Animator>().runtimeAnimatorController;
         return animator;
     }
     private static AudioKeyframeEvents AddAudioKeyframeEvents(this Card card)
@@ -97,7 +101,7 @@ public static class CardManager
             return events;
         }
         events = card.gameObject.AddComponent<AudioKeyframeEvents>();
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(instances[0].GetComponent<AudioKeyframeEvents>()), events);
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original[0].GetComponent<AudioKeyframeEvents>()), events);
         return events;
     }
     private static void RecoverConduitReference(this PlayableCard card)
@@ -109,16 +113,16 @@ public static class CardManager
     {
         if (typeof(T) == typeof(PaperCardAnimationController))
         {
-            return instances[0].GetComponent<T>();
+            return original[0].GetComponent<T>();
         }
         else if(typeof(T) == typeof(GravestoneCardAnimationController))
         {
-            return instances[1].GetComponent<T>();
+            return original[1].GetComponent<T>();
         }
         else if(typeof(T) == typeof(WizardCardAnimationController))
         {
-            return instances[2].GetComponent<T>();
+            return original[2].GetComponent<T>();
         }
-        return instances[3].GetComponent<T>();
+        return original[3].GetComponent<T>();
     }
 }
