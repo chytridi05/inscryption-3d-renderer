@@ -6,14 +6,23 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardCardAnimationController))]
 public static class WizardCardAnimationExtension
 {
-    public static void OnEnable(this Card card, WizardCardAnimationController anim)
+    public static WizardCardAnimationController OnAwake(this Card card, WizardCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            CardAnimationController original = card.OnAwake(card.GetComponent<PaperCardAnimationController>());
+            anim = card.gameObject.AddComponent<WizardCardAnimationController>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
+            return card.OnDisable(anim);
         }
+        card.AddCanvasStatsLayer(anim);
+        return anim;
+    }
+    public static WizardCardAnimationController OnEnable(this Card card, WizardCardAnimationController anim)
+    {
+        anim = card.OnAwake(anim);
         Renderer cardRenderer = anim.cardRenderer;
-        CanvasRenderStatsLayer layer = (CanvasRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Wizard);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
@@ -24,19 +33,45 @@ public static class WizardCardAnimationExtension
         card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
         card.GetComponent<Animator>().enabled = true;
+        return anim;
     }
-    public static void OnDisable(this Card card, WizardCardAnimationController anim)
+    public static WizardCardAnimationController OnDisable(this Card card, WizardCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            return anim;
         }
         Renderer cardRenderer = anim.cardRenderer;
-        CanvasRenderStatsLayer layer = (CanvasRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Wizard);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
             renderer.forceRenderingOff = true;
         }
+        return anim;
+    }
+    public static WizardCardAnimationController ClearBranch(this Card card, WizardCardAnimationController anim)
+    {
+        if (anim == null || anim.cardRenderer == null)
+        {
+            return anim;
+        }
+        Renderer cardRenderer = anim.cardRenderer;
+        Transform child = cardRenderer.transform.parent;
+        child.SetParent(null);
+        UnityEngine.Object.Destroy(child);
+        return anim;
+    }
+    public static RenderStatsLayer AddCanvasStatsLayer(this Card card, WizardCardAnimationController anim)
+    {
+        Renderer cardRenderer = anim.cardRenderer;
+        RenderStatsLayer layer1 = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
+        RenderStatsLayer layer2 = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+        if (layer2 == null && layer1 != null)
+        {
+            layer2 = layer1.gameObject.AddComponent<CanvasRenderStatsLayer>();
+        }
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
+        return layer2;
     }
 }

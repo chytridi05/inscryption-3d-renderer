@@ -1,56 +1,87 @@
 ﻿using HarmonyLib;
-using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
-    public static void Enable(this Card card, CardAnimationController anim)
+    public static void Enable(this Card card, CardTemple temple)
     {
+        CardAnimationController3D anim = card.GetAnim(temple);
         if (anim == null)
         {
             return;
         }
         anim.enabled = true;
-        card.OnEnable(anim as WizardCardAnimationController);
-        card.OnEnable(anim as PaperCardAnimationController);
-        card.OnEnable(anim as DiskCardAnimationController);
-        card.OnEnable(anim as GravestoneCardAnimationController);
+        switch (temple)
+        {
+            case CardTemple.Nature:
+                card.OnEnable(anim as PaperCardAnimationController);
+                break;
+            case CardTemple.Undead:
+                card.OnEnable(anim as GravestoneCardAnimationController);
+                break;
+            case CardTemple.Tech:
+                card.OnEnable(anim as DiskCardAnimationController);
+                break;
+            case CardTemple.Wizard:
+                card.OnEnable(anim as WizardCardAnimationController);
+                break;
+        }
     }
-    public static void Disable(this Card card, CardAnimationController anim)
+    public static void Disable(this Card card)
     {
+        CardAnimationController3D anim = card.GetAnim();
         if (anim == null)
         {
             return;
         }
         anim.enabled = false;
-        card.OnDisable(anim as WizardCardAnimationController);
         card.OnDisable(anim as PaperCardAnimationController);
-        card.OnDisable(anim as DiskCardAnimationController);
         card.OnDisable(anim as GravestoneCardAnimationController);
-    }
-    public static void DisableAll(this Card card)
-    {
-        foreach (CardAnimationController anim in card.GetComponents<CardAnimationController3D>())
-        {
-            card.Disable(anim);
-        }
+        card.OnDisable(anim as DiskCardAnimationController);
+        card.OnDisable(anim as WizardCardAnimationController);
     }
     public static void SyncTemple(this Card card) => card.SetCurrentTemple(card.Info.temple);
     public static void SetCurrentTemple(this Card card, CardTemple temple)
     {
-        if (card.GetComponent<CardAnimationController3D>() == null)
-        {
-            return;
-        }
-        card.Disable(card.GetCurrentAnim());
-        card.Enable(card.GetComponents<CardAnimationController3D>().First(x => x.GetCurrentTemple() == temple));
+        card.Disable();
+        card.Enable(temple);
     }
-    public static CardAnimationController GetCurrentAnim(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled == true);
-    public static RenderStatsLayer GetCurrentStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == card.GetCurrentTemple());
-    public static CardTemple GetCurrentTemple(this Card card) => card.GetCurrentAnim().GetCurrentTemple();
-    public static CardTemple GetCurrentTemple(this CardAnimationController anim)
+    public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled);
+    public static CardAnimationController3D GetAnim(this Card card, CardTemple temple)
+    {
+        switch (temple)
+        {
+            case CardTemple.Nature:
+                return card.GetComponent<PaperCardAnimationController>();
+            case CardTemple.Undead:
+                return card.GetComponent<GravestoneCardAnimationController>();
+            case CardTemple.Tech:
+                return card.GetComponent<DiskCardAnimationController>();
+            case CardTemple.Wizard:
+                return card.GetComponent<WizardCardAnimationController>();
+        }
+        return null;
+    }
+    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.enabled);
+    public static RenderStatsLayer GetStatsLayer(this Card card, CardTemple temple)
+    {
+        switch (temple)
+        {
+            case CardTemple.Nature:
+                return card.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
+            case CardTemple.Undead:
+                return card.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+            case CardTemple.Tech:
+                return card.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+            case CardTemple.Wizard:
+                return card.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+        }
+        return null;
+    }
+    public static CardTemple GetCurrentTemple(this Card card) => card.GetAnim().GetCurrentTemple();
+    public static CardTemple GetCurrentTemple(this CardAnimationController3D anim)
     {
         if (anim is WizardCardAnimationController)
         {
@@ -89,7 +120,7 @@ public static class CardPatches
         {
             return;
         }
-        __result = __instance.GetCurrentAnim();
+        __result = __instance.GetAnim();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.StatsLayer), MethodType.Getter)]
     private static void StatsLayer(Card __instance, ref RenderStatsLayer __result)
@@ -98,7 +129,7 @@ public static class CardPatches
         {
             return;
         }
-        __result = __instance.GetCurrentStatsLayer();
+        __result = __instance.GetStatsLayer();
     }
     [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
     private static void SetInfo(Card __instance, CardInfo info)

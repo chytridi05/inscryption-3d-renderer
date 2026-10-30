@@ -6,14 +6,30 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(GravestoneCardAnimationController))]
 public static class GravestoneCardAnimationExtension
 {
-    public static void OnEnable(this Card card, GravestoneCardAnimationController anim)
+    public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            CardAnimationController original = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<GravestoneCardAnimationController>());
+            original.gameObject.SetActive(value: false);
+            while (original.transform.childCount > 0)
+            {
+                Transform child = original.transform.GetChild(0);
+                child.SetParent(card.transform, false);
+            }
+            anim = card.gameObject.AddComponent<GravestoneCardAnimationController>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
+            UnityEngine.Object.Destroy(original.gameObject);
+            return card.OnDisable(anim);
         }
+        card.AddAnimator(card.GetComponent<Animator>());
+        return anim;
+    }
+    public static GravestoneCardAnimationController OnEnable(this Card card, GravestoneCardAnimationController anim)
+    {
+        anim = card.OnAwake(anim);
         Renderer cardRenderer = anim.cardRenderer;
-        GravestoneRenderStatsLayer layer = (GravestoneRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Undead);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
@@ -24,20 +40,22 @@ public static class GravestoneCardAnimationExtension
         card.defaultCardback = null;
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
         card.GetComponent<Animator>().enabled = true;
+        return anim;
     }
-    public static void OnDisable(this Card card, GravestoneCardAnimationController anim)
+    public static GravestoneCardAnimationController OnDisable(this Card card, GravestoneCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            return anim;
         }
         Renderer cardRenderer = anim.cardRenderer;
-        GravestoneRenderStatsLayer layer = (GravestoneRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Undead);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
             renderer.forceRenderingOff = true;
         }
+        return anim;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
     private static bool Prefix(GravestoneCardAnimationController __instance)

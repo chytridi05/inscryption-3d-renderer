@@ -12,6 +12,9 @@ public static class CardManager
             Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora"),
             Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus"),
             Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3"),
+            Resources.Load<GameObject>("Prefabs/Cards/SelectableCard"),
+            Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora"),
+            Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3"),
         };
         original = prefabs.Select(x => UnityEngine.Object.Instantiate(x)).ToArray();
         foreach (GameObject obj in original)
@@ -37,9 +40,12 @@ public static class CardManager
             card.AddAnimator();
             card.AddAudioKeyframeEvents();
             card.RecoverConduitReference();
-            card.DisableAll();
+            card.Disable();
             card.Enable(card.GetComponents<CardAnimationController3D>().First(x => x.GetCurrentTemple() == temple));
             prefabs[i].SetActive(value: true);
+        }
+        for (int i = 4; i < 7; i++)
+        {
         }
         foreach (GameObject obj in original)
         {
@@ -55,7 +61,7 @@ public static class CardManager
             return anim;
         }
         anim = card.gameObject.AddComponent<T>();
-        T tmp = UnityEngine.Object.Instantiate(GetAnimationController<T>());
+        T tmp = UnityEngine.Object.Instantiate(GetPlayableAnimationController<T>());
         while (tmp.transform.childCount > 0)
         {
             Transform child = tmp.transform.GetChild(0);
@@ -109,7 +115,7 @@ public static class CardManager
         DiskCardAnimationController anim = card.AddAnimationController<DiskCardAnimationController>();
         anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = card;
     }
-    private static T GetAnimationController<T>() where T : CardAnimationController
+    private static T GetPlayableAnimationController<T>() where T : CardAnimationController
     {
         if (typeof(T) == typeof(PaperCardAnimationController))
         {
@@ -124,5 +130,17 @@ public static class CardManager
             return original[2].GetComponent<T>();
         }
         return original[3].GetComponent<T>();
+    }
+    private static T GetSelectableAnimationController<T>() where T : CardAnimationController
+    {
+        if (typeof(T) == typeof(PaperCardAnimationController))
+        {
+            return original[4].GetComponent<T>();
+        }
+        else if (typeof(T) == typeof(GravestoneCardAnimationController))
+        {
+            return original[5].GetComponent<T>();
+        }
+        return original[6].GetComponent<T>();
     }
 }

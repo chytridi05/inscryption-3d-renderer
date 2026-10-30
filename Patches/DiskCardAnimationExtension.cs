@@ -6,14 +6,30 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(DiskCardAnimationController))]
 public static class DiskCardAnimationExtension
 {
-    public static void OnEnable(this Card card, DiskCardAnimationController anim)
+    public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            CardAnimationController original = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<DiskCardAnimationController>());
+            original.gameObject.SetActive(value: false);
+            while (original.transform.childCount > 0)
+            {
+                Transform child = original.transform.GetChild(0);
+                child.SetParent(card.transform, false);
+            }
+            anim = card.gameObject.AddComponent<DiskCardAnimationController>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
+            UnityEngine.Object.Destroy(original.gameObject);
+            return card.OnDisable(anim);
         }
+        card.RecoverConduitReference(anim);
+        return anim;
+    }
+    public static DiskCardAnimationController OnEnable(this Card card, DiskCardAnimationController anim)
+    {
+        anim = card.OnAwake(anim);
         Renderer cardRenderer = anim.cardRenderer;
-        DiskRenderStatsLayer layer = (DiskRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Tech);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
         for (int i = 0; i < layer.transform.childCount; i++)
         {
@@ -30,15 +46,16 @@ public static class DiskCardAnimationExtension
         card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
         card.defaultCardback = null;
         card.GetComponent<Animator>().enabled = false;
+        return anim;
     }
-    public static void OnDisable(this Card card, DiskCardAnimationController anim)
+    public static DiskCardAnimationController OnDisable(this Card card, DiskCardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            return;
+            return anim;
         }
         Renderer cardRenderer = anim.cardRenderer;
-        DiskRenderStatsLayer layer = (DiskRenderStatsLayer)cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.GetCurrentTemple() == CardTemple.Tech);
+        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
         for (int i = 0; i < layer.transform.childCount; i++)
         {
@@ -51,5 +68,10 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
+        return anim;
+    }
+    private static void RecoverConduitReference(this Card card, DiskCardAnimationController anim)
+    {
+        anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = card as PlayableCard;
     }
 }
