@@ -12,9 +12,6 @@ public static class WizardCardAnimationExtension
         if (anim == null || anim.cardRenderer == null)
         {
             anim = card.gameObject.AddComponent<WizardCardAnimationController>();
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-            card.AddCanvasStatsLayer(anim);
-            return card.OnDisable(anim);
         }
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
         card.AddCanvasStatsLayer(anim);
@@ -71,16 +68,25 @@ public static class WizardCardAnimationExtension
         card.GetComponent<AudioKeyframeEvents>().enabled = false;
         return anim;
     }
-    public static WizardCardAnimationController ClearBranch(this Card card, WizardCardAnimationController anim)
+    public static CardAnimationController ClearBranch(this Card card, CardAnimationController anim)
     {
         if (anim == null || anim.cardRenderer == null)
         {
             return anim;
         }
         Renderer cardRenderer = anim.cardRenderer;
-        Transform child = cardRenderer.transform.parent;
-        child.SetParent(null);
-        UnityEngine.Object.Destroy(child);
+        Transform quad = cardRenderer.transform.parent;
+        quad.SetParent(null);
+        UnityEngine.Object.Destroy(quad.gameObject);
+        for (int i = 0; i < card.transform.childCount; i++)
+        {
+            Transform child = card.transform.GetChild(i);
+            if (child.childCount == 0 && child.GetComponents<Component>().Count() == 1)
+            {
+                child.SetParent(null);
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+        }
         return anim;
     }
     public static RenderStatsLayer AddCanvasStatsLayer(this Card card, WizardCardAnimationController anim)

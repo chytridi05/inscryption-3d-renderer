@@ -8,14 +8,13 @@ internal static class ModdedResourceManager
 {
     public static void OnAwake()
     {
-        string[] paths = new[]
+        foreach (string path in new[]
         {
             "Prefabs/Cards/CardRenderCamera",
             "Prefabs/Cards/CardRenderCamera_Grimora",
             "Prefabs/Cards/CardRenderCamera_Magnificus",
             "Prefabs/Cards/CardRenderCamera_Part3"
-        };
-        foreach (string path in paths)
+        })
         {
             CardRenderCamera renderCamera = Resources.Load<GameObject>(path).GetComponent<CardRenderCamera>();
             RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
@@ -35,7 +34,7 @@ internal static class ModdedResourceManager
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
         SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard")).GetComponent<SelectableCard>();
-        selectableCard_Magnificus.SetCurrentTemple(CardTemple.Wizard);
+        selectableCard_Magnificus.SetRenderTemple(CardTemple.Wizard, false);
         Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus);
         if (Plugin.Config.ConstructOnAwake)
         {
@@ -49,14 +48,13 @@ internal static class ModdedResourceManager
                 Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora"),
                 Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3"),
             };
-            paths = new[]
+            foreach (string path in new[]
             {
                 "Prefabs/Cards/PlayableCard",
                 "Prefabs/Cards/PlayableCard_Grimora",
                 "Prefabs/Cards/PlayableCard_Magnificus",
                 "Prefabs/Cards/PlayableCard_Part3"
-            };
-            foreach (string path in paths)
+            })
             {
                 PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
                 card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[0]);
@@ -65,14 +63,13 @@ internal static class ModdedResourceManager
                 card.OnAwake(card.GetComponent<WizardCardAnimationController>());
                 Add(path, card.gameObject);
             }
-            paths = new[]
+            foreach (string path in new[]
             {
                 "Prefabs/Cards/SelectableCard",
                 "Prefabs/Cards/SelectableCard_Grimora",
                 "Prefabs/Cards/SelectableCard_Magnificus",
                 "Prefabs/Cards/SelectableCard_Part3"
-            };
-            foreach (string path in paths)
+            })
             {
                 PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
                 card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[4]);

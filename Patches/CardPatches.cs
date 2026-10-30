@@ -1,47 +1,71 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
-    public static void Enable(this Card card, CardTemple temple)
+    public static void Enable(this Card card, CardTemple temple, bool giant)
     {
         CardAnimationController3D anim = card.GetAnim(temple);
+        if (giant)
+        {
+            anim.transform.localPosition = Vector3.up * 0.03f;
+            anim.cardRenderer.transform.localPosition = Vector3.left * 1.67f + Vector3.down * 0.52f;
+            anim.cardRenderer.transform.localScale = Vector3.right * 4.4f + Vector3.up * 2.1f;
+            switch (temple)
+            {
+                case CardTemple.Nature:
+                    card.OnEnable(anim as GiantCardAnimationController);
+                    return;
+                case CardTemple.Undead:
+                    card.OnEnable(anim as GravestoneCardAnimationController);
+                    return;
+                case CardTemple.Tech:
+                    card.OnEnable(anim as DiskCardAnimationController);
+                    return;
+                case CardTemple.Wizard:
+                    card.OnEnable(anim as WizardCardAnimationController);
+                    return;
+            }
+        }
+        anim.cardRenderer.transform.localPosition = Vector3.zero;
+        anim.cardRenderer.transform.localScale = Vector3.one;
         switch (temple)
         {
             case CardTemple.Nature:
+                anim.transform.localPosition = Vector3.left * 1.24f + Vector3.up * 5.014f + Vector3.back * 1.05f;
                 card.OnEnable(anim as PaperCardAnimationController);
-                break;
+                return;
             case CardTemple.Undead:
+                anim.transform.localPosition = Vector3.zero;
                 card.OnEnable(anim as GravestoneCardAnimationController);
-                break;
+                return;
             case CardTemple.Tech:
+                anim.transform.localPosition = Vector3.up * 5.5f;
                 card.OnEnable(anim as DiskCardAnimationController);
-                break;
+                return;
             case CardTemple.Wizard:
+                anim.transform.localPosition = Vector3.left * 1.24f + Vector3.up * 5.014f + Vector3.back * 1.05f;
                 card.OnEnable(anim as WizardCardAnimationController);
-                break;
+                return;
         }
     }
     public static void Disable(this Card card)
     {
         CardAnimationController3D anim = card.GetAnim();
-        if (anim == null)
-        {
-            return;
-        }
-        anim.enabled = false;
         card.OnDisable(anim as PaperCardAnimationController);
         card.OnDisable(anim as GravestoneCardAnimationController);
         card.OnDisable(anim as DiskCardAnimationController);
         card.OnDisable(anim as WizardCardAnimationController);
+        card.OnDisable(anim as GiantCardAnimationController);
     }
-    public static void SyncTemple(this Card card) => card.SetCurrentTemple(card.Info.temple);
-    public static void SetCurrentTemple(this Card card, CardTemple temple)
+    public static void SyncRender(this Card card) => card.SetRenderTemple(card.Info.temple, card.Info.HasTrait(Trait.Giant));
+    public static void SetRenderTemple(this Card card, CardTemple temple, bool giant = false)
     {
         card.Disable();
-        card.Enable(temple);
+        card.Enable(temple, giant);
     }
     public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled);
     public static CardAnimationController3D GetAnim(this Card card, CardTemple temple)
@@ -75,8 +99,8 @@ public static class CardPatches
         }
         return null;
     }
-    public static CardTemple GetCurrentTemple(this Card card) => card.GetAnim().GetCurrentTemple();
-    public static CardTemple GetCurrentTemple(this CardAnimationController3D anim)
+    public static CardTemple GetTemple(this Card card) => card.GetAnim().GetTemple();
+    public static CardTemple GetTemple(this CardAnimationController3D anim)
     {
         if (anim is WizardCardAnimationController)
         {
@@ -92,7 +116,7 @@ public static class CardPatches
         }
         return CardTemple.Undead;
     }
-    public static CardTemple GetCurrentTemple(this RenderStatsLayer layer)
+    public static CardTemple GetTemple(this RenderStatsLayer layer)
     {
         if (layer is CanvasRenderStatsLayer)
         {
@@ -133,6 +157,6 @@ public static class CardPatches
         {
             return;
         }
-        __instance.SetCurrentTemple(info.temple);
+        __instance.SetRenderTemple(info.temple, info.HasTrait(Trait.Giant));
     }
 }
