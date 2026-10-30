@@ -8,6 +8,10 @@ public static class GravestoneCardAnimationExtension
 {
     public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim, GameObject prefab = null)
     {
+        if (card is SelectableCard)
+        {
+            prefab ??= Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora");
+        }
         if (anim == null || anim.cardRenderer == null)
         {
             CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora")).GetComponent<GravestoneCardAnimationController>());
@@ -41,6 +45,12 @@ public static class GravestoneCardAnimationExtension
         card.defaultCardback = null;
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
         card.GetComponent<Animator>().enabled = true;
+        if (card is SelectableCard selectableCard)
+        {
+            selectableCard.animationParent = anim.cardRenderer.transform.parent.parent;
+            selectableCard.localRotationOffset = Vector3.zero;
+            selectableCard.dustParticles = null;
+        }
         return anim;
     }
     public static GravestoneCardAnimationController OnDisable(this Card card, GravestoneCardAnimationController anim)

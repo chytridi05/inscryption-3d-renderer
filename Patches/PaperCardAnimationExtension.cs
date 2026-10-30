@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using EasyFeedback.APIs;
+using HarmonyLib;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -8,6 +9,10 @@ public static class PaperCardAnimationExtension
 {
     public static PaperCardAnimationController OnAwake(this Card card, PaperCardAnimationController anim, GameObject prefab = null)
     {
+        if (card is SelectableCard)
+        {
+            prefab ??= Resources.Load<GameObject>("Prefabs/Cards/SelectableCard");
+        }
         if (anim == null || anim.cardRenderer == null)
         {
             card.ClearBranch(card.GetComponent<WizardCardAnimationController>());
@@ -44,6 +49,20 @@ public static class PaperCardAnimationExtension
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
         card.GetComponent<Animator>().enabled = true;
         card.GetComponent<AudioKeyframeEvents>().enabled = true;
+        if (card is SelectableCard selectableCard)
+        {
+            selectableCard.animationParent = anim.cardRenderer.transform;
+            selectableCard.localRotationOffset = Vector3.zero;
+            for (int i = 0; i < card.transform.childCount; i++)
+            {
+                Transform child = card.transform.GetChild(i);
+                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
+                if (selectableCard.dustParticles != null)
+                {
+                    break;
+                }
+            }
+        }
         return anim;
     }
     public static PaperCardAnimationController OnDisable(this Card card, PaperCardAnimationController anim)

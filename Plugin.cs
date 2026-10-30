@@ -29,8 +29,8 @@ public class Plugin : BaseUnityPlugin
     {
         Log = Logger;
         Config.ConstructOnAwake = base.Config.Bind("Card", "Construct On Awake", false, "Toggle whether to construct objects on awake or on switch temple").Value;
-        ModdedResourceManager.OnAwake();
         harmony.PatchAll(Assembly.GetExecutingAssembly());
+        ModdedResourceManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }
@@ -40,9 +40,9 @@ public class Plugin : BaseUnityPlugin
         {
             return;
         }
+        CardRenderCamera_Part3 = CardRenderCamera_Magnificus = CardRenderCamera_Grimora = CardRenderCamera = Singleton<CardRenderCamera>.Instance;
         if (Singleton<CardRenderCamera>.Instance != null)
         {
-            CardRenderCamera_Part3 = CardRenderCamera_Magnificus = CardRenderCamera_Grimora = CardRenderCamera = Singleton<CardRenderCamera>.Instance;
             Transform parent = Singleton<CardRenderCamera>.Instance.transform.parent;
             string name = Singleton<CardRenderCamera>.Instance.gameObject.name;
             bool flag1 = name.ToLowerInvariant().Contains("grimora");

@@ -36,6 +36,21 @@ public static class WizardCardAnimationExtension
         card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
         card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
         card.GetComponent<Animator>().enabled = true;
+        card.GetComponent<AudioKeyframeEvents>().enabled = true;
+        if (card is SelectableCard selectableCard)
+        {
+            selectableCard.animationParent = anim.cardRenderer.transform;
+            selectableCard.localRotationOffset = Vector3.zero;
+            for (int i = 0; i < card.transform.childCount; i++)
+            {
+                Transform child = card.transform.GetChild(i);
+                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
+                if (selectableCard.dustParticles != null)
+                {
+                    break;
+                }
+            }
+        }
         return anim;
     }
     public static WizardCardAnimationController OnDisable(this Card card, WizardCardAnimationController anim)
@@ -52,6 +67,8 @@ public static class WizardCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
+        card.GetComponent<Animator>().enabled = false;
+        card.GetComponent<AudioKeyframeEvents>().enabled = false;
         return anim;
     }
     public static WizardCardAnimationController ClearBranch(this Card card, WizardCardAnimationController anim)

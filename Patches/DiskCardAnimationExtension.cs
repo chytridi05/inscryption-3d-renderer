@@ -8,6 +8,10 @@ public static class DiskCardAnimationExtension
 {
     public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim, GameObject prefab = null)
     {
+        if (card is SelectableCard)
+        {
+            prefab ??= Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora");
+        }
         if (anim == null || anim.cardRenderer == null)
         {
             CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3")).GetComponent<DiskCardAnimationController>());
@@ -46,6 +50,12 @@ public static class DiskCardAnimationExtension
         card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
         card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
         card.defaultCardback = null;
+        if (card is SelectableCard selectableCard)
+        {
+            selectableCard.animationParent = anim.cardRenderer.transform;
+            selectableCard.localRotationOffset = Vector3.down * 180f + Vector3.forward * 90f;
+            selectableCard.dustParticles = null;
+        }
         return anim;
     }
     public static DiskCardAnimationController OnDisable(this Card card, DiskCardAnimationController anim)

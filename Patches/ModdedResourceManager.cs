@@ -34,15 +34,11 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
+        SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard")).GetComponent<SelectableCard>();
+        selectableCard_Magnificus.SetCurrentTemple(CardTemple.Wizard);
+        Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus);
         if (Plugin.Config.ConstructOnAwake)
         {
-            paths = new[]
-            {
-                "Prefabs/Cards/PlayableCard",
-                "Prefabs/Cards/PlayableCard_Grimora",
-                "Prefabs/Cards/PlayableCard_Magnificus",
-                "Prefabs/Cards/PlayableCard_Part3"
-            };
             GameObject[] prefabs = new[]
             {
                 Resources.Load<GameObject>("Prefabs/Cards/PlayableCard"),
@@ -53,12 +49,35 @@ internal static class ModdedResourceManager
                 Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora"),
                 Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3"),
             };
+            paths = new[]
+            {
+                "Prefabs/Cards/PlayableCard",
+                "Prefabs/Cards/PlayableCard_Grimora",
+                "Prefabs/Cards/PlayableCard_Magnificus",
+                "Prefabs/Cards/PlayableCard_Part3"
+            };
             foreach (string path in paths)
             {
                 PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
                 card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[0]);
                 card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[1]);
                 card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[3]);
+                card.OnAwake(card.GetComponent<WizardCardAnimationController>());
+                Add(path, card.gameObject);
+            }
+            paths = new[]
+            {
+                "Prefabs/Cards/SelectableCard",
+                "Prefabs/Cards/SelectableCard_Grimora",
+                "Prefabs/Cards/SelectableCard_Magnificus",
+                "Prefabs/Cards/SelectableCard_Part3"
+            };
+            foreach (string path in paths)
+            {
+                PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
+                card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[4]);
+                card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[5]);
+                card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[6]);
                 card.OnAwake(card.GetComponent<WizardCardAnimationController>());
                 Add(path, card.gameObject);
             }
