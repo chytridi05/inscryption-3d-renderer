@@ -8,10 +8,6 @@ public static class CardPatches
     public static void Enable(this Card card, CardTemple temple)
     {
         CardAnimationController3D anim = card.GetAnim(temple);
-        if (anim == null)
-        {
-            return;
-        }
         switch (temple)
         {
             case CardTemple.Nature:
@@ -53,13 +49,13 @@ public static class CardPatches
         switch (temple)
         {
             case CardTemple.Nature:
-                return card.GetComponent<PaperCardAnimationController>();
+                return card.OnAwake(card.GetComponent<PaperCardAnimationController>());
             case CardTemple.Undead:
-                return card.GetComponent<GravestoneCardAnimationController>();
+                return card.OnAwake(card.GetComponent<GravestoneCardAnimationController>());
             case CardTemple.Tech:
-                return card.GetComponent<DiskCardAnimationController>();
+                return card.OnAwake(card.GetComponent<DiskCardAnimationController>());
             case CardTemple.Wizard:
-                return card.GetComponent<WizardCardAnimationController>();
+                return card.OnAwake(card.GetComponent<WizardCardAnimationController>());
         }
         return null;
     }
@@ -69,13 +65,13 @@ public static class CardPatches
         switch (temple)
         {
             case CardTemple.Nature:
-                return card.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
+                return card.GetAnim(temple).GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
             case CardTemple.Undead:
-                return card.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple).GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
             case CardTemple.Tech:
-                return card.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple).GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
             case CardTemple.Wizard:
-                return card.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple).GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         }
         return null;
     }

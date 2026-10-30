@@ -8,13 +8,15 @@ public static class WizardCardAnimationExtension
 {
     public static WizardCardAnimationController OnAwake(this Card card, WizardCardAnimationController anim)
     {
+        CardAnimationController original = card.OnAwake(card.GetComponent<PaperCardAnimationController>());
         if (anim == null || anim.cardRenderer == null)
         {
-            CardAnimationController original = card.OnAwake(card.GetComponent<PaperCardAnimationController>());
             anim = card.gameObject.AddComponent<WizardCardAnimationController>();
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
+            card.AddCanvasStatsLayer(anim);
             return card.OnDisable(anim);
         }
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
         card.AddCanvasStatsLayer(anim);
         return anim;
     }
