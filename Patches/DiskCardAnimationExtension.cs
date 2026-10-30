@@ -6,11 +6,12 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(DiskCardAnimationController))]
 public static class DiskCardAnimationExtension
 {
-    public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim)
+    public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim, GameObject prefab = null)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            CardAnimationController original = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<DiskCardAnimationController>());
+            card.gameObject.SetActive(value: false);
+            CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3")).GetComponent<DiskCardAnimationController>());
             original.gameObject.SetActive(value: false);
             while (original.transform.childCount > 0)
             {
@@ -45,7 +46,6 @@ public static class DiskCardAnimationExtension
         card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
         card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
         card.defaultCardback = null;
-        card.GetComponent<Animator>().enabled = false;
         return anim;
     }
     public static DiskCardAnimationController OnDisable(this Card card, DiskCardAnimationController anim)
@@ -67,6 +67,10 @@ public static class DiskCardAnimationExtension
                     renderer.forceRenderingOff = true;
                 }
             }
+        }
+        if (!card.gameObject.activeSelf)
+        {
+            card.gameObject.SetActive(value: false);
         }
         return anim;
     }

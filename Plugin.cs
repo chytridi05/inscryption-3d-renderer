@@ -21,9 +21,14 @@ public class Plugin : BaseUnityPlugin
     public static CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
     public static CardRenderCamera CardRenderCamera_Part3 { get; private set; }
     internal static ManualLogSource Log;
+    internal static new class Config
+    {
+        internal static bool ConstructOnAwake;
+    }
     private void Awake() 
     {
         Log = Logger;
+        Config.ConstructOnAwake = base.Config.Bind("Card", "Construct On Awake", false, "Toggle whether to construct objects on awake or on switch temple").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         CardRenderCamera[] renderCameras = new[]
         {
@@ -50,7 +55,10 @@ public class Plugin : BaseUnityPlugin
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        CardManager.OnAwake();
+        if (Config.ConstructOnAwake)
+        {
+            CardManager.OnAwake();
+        }
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }

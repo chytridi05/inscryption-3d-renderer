@@ -6,12 +6,13 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(PaperCardAnimationController))]
 public static class PaperCardAnimationExtension
 {
-    public static PaperCardAnimationController OnAwake(this Card card, PaperCardAnimationController anim)
+    public static PaperCardAnimationController OnAwake(this Card card, PaperCardAnimationController anim, GameObject prefab = null)
     {
         if (anim == null || anim.cardRenderer == null)
         {
+            card.gameObject.SetActive(value: false); // not sure whether we should do this
             card.ClearBranch(card.GetComponent<WizardCardAnimationController>());
-            CardAnimationController original = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<PaperCardAnimationController>());
+            CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard")).GetComponent<PaperCardAnimationController>());
             original.gameObject.SetActive(value: false);
             while (original.transform.childCount > 0)
             {
@@ -60,6 +61,10 @@ public static class PaperCardAnimationExtension
         }
         card.GetComponent<Animator>().enabled = false;
         card.GetComponent<AudioKeyframeEvents>().enabled = false;
+        if (!card.gameObject.activeSelf)
+        {
+            card.gameObject.SetActive(value: false);
+        }
         return anim;
     }
     public static Animator AddAnimator(this Card card, Animator animator)

@@ -6,11 +6,12 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(GravestoneCardAnimationController))]
 public static class GravestoneCardAnimationExtension
 {
-    public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim)
+    public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim, GameObject prefab = null)
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            CardAnimationController original = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<GravestoneCardAnimationController>());
+            card.gameObject.SetActive(value: false);
+            CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora")).GetComponent<GravestoneCardAnimationController>());
             original.gameObject.SetActive(value: false);
             while (original.transform.childCount > 0)
             {
@@ -54,6 +55,11 @@ public static class GravestoneCardAnimationExtension
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
             renderer.forceRenderingOff = true;
+        }
+        card.GetComponent<Animator>().enabled = false;
+        if (!card.gameObject.activeSelf)
+        {
+            card.gameObject.SetActive(value: false);
         }
         return anim;
     }
