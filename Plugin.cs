@@ -29,36 +29,8 @@ public class Plugin : BaseUnityPlugin
     {
         Log = Logger;
         Config.ConstructOnAwake = base.Config.Bind("Card", "Construct On Awake", false, "Toggle whether to construct objects on awake or on switch temple").Value;
+        ModdedResourceManager.OnAwake();
         harmony.PatchAll(Assembly.GetExecutingAssembly());
-        CardRenderCamera[] renderCameras = new[]
-        {
-            Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(),
-            Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(),
-            Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(),
-            Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>()
-        };
-        foreach (CardRenderCamera renderCamera in renderCameras)
-        {
-            RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
-            RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
-            foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>())
-            {
-                if (camera.targetTexture == renderCamera.snapshotRenderTexture)
-                {
-                    camera.targetTexture = renderTexture;
-                }
-                else if (camera.targetTexture == renderCamera.snapshotEmissionRenderTexture)
-                {
-                    camera.targetTexture = emissionRenderTexture;
-                }
-            }
-            renderCamera.snapshotRenderTexture = renderTexture;
-            renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
-        }
-        if (Config.ConstructOnAwake)
-        {
-            CardManager.OnAwake();
-        }
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }
