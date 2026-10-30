@@ -12,7 +12,6 @@ public static class CardPatches
         {
             return;
         }
-        anim.enabled = true;
         switch (temple)
         {
             case CardTemple.Nature:
@@ -134,6 +133,10 @@ public static class CardPatches
     [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
     private static void SetInfo(Card __instance, CardInfo info)
     {
+        if (__instance.GetComponent<CardAnimationController3D>() == null)
+        {
+            return;
+        }
         __instance.SetCurrentTemple(info.temple);
     }
 }

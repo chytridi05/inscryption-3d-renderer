@@ -21,6 +21,7 @@ public static class WizardCardAnimationExtension
     public static WizardCardAnimationController OnEnable(this Card card, WizardCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
+        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -41,6 +42,7 @@ public static class WizardCardAnimationExtension
         {
             return anim;
         }
+        anim.enabled = false;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;

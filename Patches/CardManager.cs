@@ -22,7 +22,7 @@ public static class CardManager
             PlayableCard card = prefabs[i].GetComponent<PlayableCard>();
             card.OnAwake(card.GetComponent<PaperCardAnimationController>(), original[0]);
             card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), original[1]);
-            card.OnAwake(card.GetComponent<DiskCardAnimationController>(), original[2]);
+            card.OnAwake(card.GetComponent<DiskCardAnimationController>(), original[3]);
             card.OnAwake(card.GetComponent<WizardCardAnimationController>());
         }
         foreach (GameObject obj in original)

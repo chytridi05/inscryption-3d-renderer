@@ -10,7 +10,6 @@ public static class DiskCardAnimationExtension
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            card.gameObject.SetActive(value: false);
             CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3")).GetComponent<DiskCardAnimationController>());
             original.gameObject.SetActive(value: false);
             while (original.transform.childCount > 0)
@@ -29,6 +28,7 @@ public static class DiskCardAnimationExtension
     public static DiskCardAnimationController OnEnable(this Card card, DiskCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
+        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -54,6 +54,7 @@ public static class DiskCardAnimationExtension
         {
             return anim;
         }
+        anim.enabled = false;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
@@ -67,10 +68,6 @@ public static class DiskCardAnimationExtension
                     renderer.forceRenderingOff = true;
                 }
             }
-        }
-        if (!card.gameObject.activeSelf)
-        {
-            card.gameObject.SetActive(value: false);
         }
         return anim;
     }

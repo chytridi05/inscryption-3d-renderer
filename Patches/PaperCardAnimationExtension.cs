@@ -10,7 +10,6 @@ public static class PaperCardAnimationExtension
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            card.gameObject.SetActive(value: false); // not sure whether we should do this
             card.ClearBranch(card.GetComponent<WizardCardAnimationController>());
             CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard")).GetComponent<PaperCardAnimationController>());
             original.gameObject.SetActive(value: false);
@@ -31,6 +30,7 @@ public static class PaperCardAnimationExtension
     public static PaperCardAnimationController OnEnable(this Card card, PaperCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
+        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
         layer.enabled = true;
@@ -52,6 +52,7 @@ public static class PaperCardAnimationExtension
         {
             return anim;
         }
+        anim.enabled = false;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
         layer.enabled = false;
@@ -61,10 +62,6 @@ public static class PaperCardAnimationExtension
         }
         card.GetComponent<Animator>().enabled = false;
         card.GetComponent<AudioKeyframeEvents>().enabled = false;
-        if (!card.gameObject.activeSelf)
-        {
-            card.gameObject.SetActive(value: false);
-        }
         return anim;
     }
     public static Animator AddAnimator(this Card card, Animator animator)

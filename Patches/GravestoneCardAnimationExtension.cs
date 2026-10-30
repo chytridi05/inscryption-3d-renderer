@@ -10,7 +10,6 @@ public static class GravestoneCardAnimationExtension
     {
         if (anim == null || anim.cardRenderer == null)
         {
-            card.gameObject.SetActive(value: false);
             CardAnimationController original = UnityEngine.Object.Instantiate((prefab ?? Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora")).GetComponent<GravestoneCardAnimationController>());
             original.gameObject.SetActive(value: false);
             while (original.transform.childCount > 0)
@@ -29,6 +28,7 @@ public static class GravestoneCardAnimationExtension
     public static GravestoneCardAnimationController OnEnable(this Card card, GravestoneCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
+        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -49,6 +49,7 @@ public static class GravestoneCardAnimationExtension
         {
             return anim;
         }
+        anim.enabled = false;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
@@ -57,10 +58,6 @@ public static class GravestoneCardAnimationExtension
             renderer.forceRenderingOff = true;
         }
         card.GetComponent<Animator>().enabled = false;
-        if (!card.gameObject.activeSelf)
-        {
-            card.gameObject.SetActive(value: false);
-        }
         return anim;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
