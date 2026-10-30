@@ -57,10 +57,12 @@ internal static class ModdedResourceManager
             })
             {
                 PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
-                card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[0]);
-                card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[1]);
-                card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[3]);
-                card.OnAwake(card.GetComponent<WizardCardAnimationController>());
+                CardAnimationController3D anim = card.GetAnim();
+                card.OnDisable(card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[0]));
+                card.OnDisable(card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[1]));
+                card.OnDisable(card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[3]));
+                card.OnDisable(card.OnAwake(card.GetComponent<WizardCardAnimationController>()));
+                card.SetRenderTemple(anim.GetTemple());
                 Add(path, card.gameObject);
             }
             foreach (string path in new[]
@@ -72,10 +74,12 @@ internal static class ModdedResourceManager
             })
             {
                 PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
-                card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[4]);
-                card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[5]);
-                card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[6]);
-                card.OnAwake(card.GetComponent<WizardCardAnimationController>());
+                CardAnimationController3D anim = card.GetAnim();
+                card.OnDisable(card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[4]));
+                card.OnDisable(card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[5]));
+                card.OnDisable(card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[6]));
+                card.OnDisable(card.OnAwake(card.GetComponent<WizardCardAnimationController>()));
+                card.SetRenderTemple(anim.GetTemple());
                 Add(path, card.gameObject);
             }
         }

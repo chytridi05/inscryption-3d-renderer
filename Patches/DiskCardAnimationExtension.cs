@@ -21,7 +21,6 @@ public static class DiskCardAnimationExtension
             anim = card.gameObject.AddComponent<DiskCardAnimationController>();
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
             UnityEngine.Object.Destroy(original.gameObject);
-            return card.OnDisable(anim);
         }
         card.RecoverConduitReference(anim);
         return anim;

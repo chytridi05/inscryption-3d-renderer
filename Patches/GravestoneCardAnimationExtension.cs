@@ -21,7 +21,6 @@ public static class GravestoneCardAnimationExtension
             anim = card.gameObject.AddComponent<GravestoneCardAnimationController>();
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
             UnityEngine.Object.Destroy(original.gameObject);
-            return card.OnDisable(anim);
         }
         card.AddAnimator();
         return anim;
