@@ -30,6 +30,13 @@ public static class CardPatches
         card.OnDisable(anim as DiskCardAnimationController);
         card.OnDisable(anim as GravestoneCardAnimationController);
     }
+    public static void DisableAll(this Card card)
+    {
+        foreach (CardAnimationController anim in card.GetComponents<CardAnimationController3D>())
+        {
+            card.Disable(anim);
+        }
+    }
     public static void SyncTemple(this Card card) => card.SetCurrentTemple(card.Info.temple);
     public static void SetCurrentTemple(this Card card, CardTemple temple)
     {
@@ -74,12 +81,6 @@ public static class CardPatches
             return CardTemple.Tech;
         }
         return CardTemple.Undead;
-    }
-    public static void SetParentRel(this Transform transform, Transform parent, Transform originalRoot, Transform newRoot)
-    {
-        transform.SetParent(originalRoot, true);
-        transform.SetParent(newRoot, false);
-        transform.SetParent(parent, true);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
     private static void Anim(Card __instance, ref CardAnimationController __result)

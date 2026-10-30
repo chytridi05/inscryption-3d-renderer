@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Logging;
+using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
@@ -49,7 +50,7 @@ public class Plugin : BaseUnityPlugin
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        Patches.CardManager.OnAwake();
+        CardManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }
