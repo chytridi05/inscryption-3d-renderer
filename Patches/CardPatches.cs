@@ -6,26 +6,28 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(Card))]
 public static class CardPatches
 {
-    public static void Enable(this Card card, CardTemple temple, bool giant)
+    public static void Enable(this Card card, CardTemple temple, bool giant = false)
     {
         CardAnimationController3D anim = card.GetAnim(temple);
         if (giant)
         {
-            anim.transform.localPosition = Vector3.up * 0.03f;
-            anim.cardRenderer.transform.localPosition = Vector3.left * 1.67f + Vector3.down * 0.52f;
-            anim.cardRenderer.transform.localScale = Vector3.right * 4.4f + Vector3.up * 2.1f;
+            anim.cardRenderer.transform.localPosition = new(-1.67f, -0.52f, 0f);
             switch (temple)
             {
                 case CardTemple.Nature:
+                    anim.cardRenderer.transform.localScale = new(4.4f, 2.1f, 1f);
                     card.OnEnable(anim as GiantCardAnimationController);
                     break;
                 case CardTemple.Undead:
+                    anim.cardRenderer.transform.localScale = new(4.4f * 0.635f, 2.1f * 0.6350002f, 0.2000001f);
                     card.OnEnable(anim as GravestoneCardAnimationController);
                     break;
                 case CardTemple.Tech:
+                    anim.cardRenderer.transform.localScale = new(4.4f * 0.5263159f, 2.1f * 0.8000001f, 1f);
                     card.OnEnable(anim as DiskCardAnimationController);
                     break;
                 case CardTemple.Wizard:
+                    anim.cardRenderer.transform.localScale = new(4.4f, 2.1f, 1f);
                     card.OnEnable(anim as WizardCardAnimationController);
                     break;
             }
@@ -33,23 +35,22 @@ public static class CardPatches
             return;
         }
         anim.cardRenderer.transform.localPosition = Vector3.zero;
-        anim.cardRenderer.transform.localScale = Vector3.one;
         switch (temple)
         {
             case CardTemple.Nature:
-                anim.transform.localPosition = Vector3.left * 1.24f + Vector3.up * 5.014f + Vector3.back * 1.05f;
+                anim.cardRenderer.transform.localScale = Vector3.one;
                 card.OnEnable(anim as PaperCardAnimationController);
                 return;
             case CardTemple.Undead:
-                anim.transform.localPosition = Vector3.zero;
+                anim.cardRenderer.transform.localScale = new(0.635f, 0.6350002f, 0.2000001f);
                 card.OnEnable(anim as GravestoneCardAnimationController);
                 return;
             case CardTemple.Tech:
-                anim.transform.localPosition = Vector3.up * 5.5f;
+                anim.cardRenderer.transform.localScale = new(0.5263159f, 0.8000001f, 1f);
                 card.OnEnable(anim as DiskCardAnimationController);
                 return;
             case CardTemple.Wizard:
-                anim.transform.localPosition = Vector3.left * 1.24f + Vector3.up * 5.014f + Vector3.back * 1.05f;
+                anim.cardRenderer.transform.localScale = Vector3.one;
                 card.OnEnable(anim as WizardCardAnimationController);
                 return;
         }
@@ -70,7 +71,7 @@ public static class CardPatches
         card.Disable();
         card.Enable(temple, giant);
     }
-    public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().First(x => x.enabled);
+    public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
     public static CardAnimationController3D GetAnim(this Card card, CardTemple temple)
     {
         switch (temple)
@@ -86,7 +87,7 @@ public static class CardPatches
         }
         return null;
     }
-    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).First(x => x.enabled);
+    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x.enabled);
     public static RenderStatsLayer GetStatsLayer(this Card card, CardTemple temple)
     {
         switch (temple)

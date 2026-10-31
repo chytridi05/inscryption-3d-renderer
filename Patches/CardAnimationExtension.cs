@@ -9,25 +9,35 @@ public static class CardAnimationExtension
 {
     public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
-        if (anim is PaperCardAnimationController paperCardAnim)
+        if (anim is PaperCardAnimationController)
         {
-            paperCardAnim.PlayGlitchOutAnimation();
+            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
             return;
         }
-        if (anim is GravestoneCardAnimationController gravestoneCardAnim)
+        if (anim is GravestoneCardAnimationController)
         {
-            gravestoneCardAnim.PlayGlitchOutAnimation();
+            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
             return;
         }
         GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
     }
     public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
-        anim.Card.GetAnim(CardTemple.Nature).PlayBloodCostParticles();
+        if (anim is PaperCardAnimationController)
+        {
+            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
+            return;
+        }
+        anim.Card.OnDisable(anim.Card.OnAwake(anim as PaperCardAnimationController)).PlayBloodCostParticles();
     }
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
-        anim.Card.GetAnim(CardTemple.Nature).SetMarkedForFishHook(marked);
+        if (anim is PaperCardAnimationController)
+        {
+            (anim as PaperCardAnimationController).SetMarkedForFishHook(marked);
+            return;
+        }
+        anim.Card.OnDisable(anim.Card.OnAwake(anim as PaperCardAnimationController)).SetMarkedForFishHook(marked);
     }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()

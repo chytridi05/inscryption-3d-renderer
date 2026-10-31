@@ -8,7 +8,7 @@ public static class GravestoneCardAnimationExtension
 {
     public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim, GameObject prefab = null)
     {
-        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard");
+        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora");
         if (anim == null || anim.cardRenderer == null)
         {
             CardAnimationController original = UnityEngine.Object.Instantiate(prefab.GetComponent<GravestoneCardAnimationController>());

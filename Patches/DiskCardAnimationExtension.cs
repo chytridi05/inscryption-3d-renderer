@@ -8,7 +8,7 @@ public static class DiskCardAnimationExtension
 {
     public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim, GameObject prefab = null)
     {
-        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard");
+        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3");
         if (anim == null || anim.cardRenderer == null)
         {
             CardAnimationController original = UnityEngine.Object.Instantiate(prefab.GetComponent<DiskCardAnimationController>());

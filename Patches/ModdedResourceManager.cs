@@ -40,13 +40,13 @@ internal static class ModdedResourceManager
             "Prefabs/Cards/PlayableCard_Part3_Giant"
         })
         {
-            PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>());
+            PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path).GetComponent<PlayableCard>());
             card.SetRenderTemple(card.GetTemple(), true);
-            Add("Prefabs/Cards/PlayableCard_Grimora_Giant", card);
+            Add(path + "_Giant", card.gameObject);
         }
         SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>());
         selectableCard_Magnificus.SetRenderTemple(CardTemple.Wizard, false);
-        Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus);
+        Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus.gameObject);
         if (Plugin.Config.ConstructOnAwake)
         {
             GameObject[] prefabs = new[]
@@ -73,7 +73,7 @@ internal static class ModdedResourceManager
                 card.OnDisable(card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[1]));
                 card.OnDisable(card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[3]));
                 card.OnDisable(card.OnAwake(card.GetComponent<WizardCardAnimationController>()));
-                card.SetRenderTemple(anim.GetTemple());
+                card.Enable(anim.GetTemple());
                 Add(path, card.gameObject);
             }
             foreach (string path in new[]
@@ -84,25 +84,33 @@ internal static class ModdedResourceManager
                 "Prefabs/Cards/SelectableCard_Part3"
             })
             {
-                PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<PlayableCard>();
+                SelectableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path)).GetComponent<SelectableCard>();
                 CardAnimationController3D anim = card.GetAnim();
                 card.OnDisable(card.OnAwake(card.GetComponent<PaperCardAnimationController>(), prefabs[4]));
                 card.OnDisable(card.OnAwake(card.GetComponent<GravestoneCardAnimationController>(), prefabs[5]));
                 card.OnDisable(card.OnAwake(card.GetComponent<DiskCardAnimationController>(), prefabs[6]));
                 card.OnDisable(card.OnAwake(card.GetComponent<WizardCardAnimationController>()));
-                card.SetRenderTemple(anim.GetTemple());
+                card.Enable(anim.GetTemple());
                 Add(path, card.gameObject);
             }
         }
     }
-    internal static void Add(string path, UnityEngine.Object resource)
+    internal static void Add(string path, GameObject resource)
     {
-        if (!resources.ContainsKey(path))
+        if (resources.ContainsKey(path))
         {
-            resources.Add(path, resource);
+            return;
         }
+        if (resourcesRoot == null)
+        {
+            resourcesRoot = new(Plugin.GUID);
+            UnityEngine.Object.DontDestroyOnLoad(resourcesRoot);
+        }
+        resource.transform.SetParent(resourcesRoot.transform);
+        resources.Add(path, resource);
     }
-    private static Dictionary<string, UnityEngine.Object> resources = new();
+    private static GameObject resourcesRoot;
+    private static Dictionary<string, GameObject> resources = new();
     [HarmonyPostfix, HarmonyPatch(nameof(Resources.Load), new[] { typeof(string), typeof(Type) })]
     private static void Load(string path, ref UnityEngine.Object __result)
     {
