@@ -4,8 +4,29 @@ using UnityEngine;
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(Card))]
-public static class CardPatches
+public static class CardExtensions
 {
+    /// <summary>
+    /// Add a 3d card animation controller component to the card with independent children objects, instantiated from corresponding card prefabs.
+    /// </summary>
+    public static T AddAnim<T>(this Card card) where T : CardAnimationController3D => card.AddAnim(typeof(T)) as T;
+    /// <summary>
+    /// Add a component to the card with independent children objects, instantiated from corresponding card prefabs.
+    /// </summary>
+    public static Component AddAnim(this Card card, Type type)
+    {
+        Component anim = UnityEngine.Object.Instantiate(card.GetType().GetCardPrefab(type.GetTemple()).GetComponent(type));
+        anim.gameObject.SetActive(value: false);
+        while (anim.transform.childCount > 0)
+        {
+            Transform child = anim.transform.GetChild(0);
+            child.SetParent(card.transform, false);
+        }
+        anim = card.gameObject.AddComponent(type);
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), anim);
+        UnityEngine.Object.Destroy(anim.gameObject);
+        return anim;
+    }
     public static void Enable(this Card card, CardTemple temple, bool giant = false)
     {
         CardAnimationController3D anim = card.GetAnim(temple);
@@ -68,9 +89,16 @@ public static class CardPatches
     public static void SyncRender(this Card card) => card.SetRenderTemple(card.Info.temple, card.Info.HasTrait(Trait.Giant));
     public static void SetRenderTemple(this Card card, CardTemple temple, bool giant = false)
     {
+        if (card.Info.temple == temple && card.Info.HasTrait(Trait.Giant) == giant)
+        {
+            return;
+        }
         card.Disable();
         card.Enable(temple, giant);
     }
+    /// <summary>
+    /// Get enabled 3d card animation controller component from the card, or null if no enabled component exists.
+    /// </summary>
     public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
     public static CardAnimationController3D GetAnim(this Card card, CardTemple temple)
     {
@@ -87,6 +115,9 @@ public static class CardPatches
         }
         return null;
     }
+    /// <summary>
+    /// Get enabled render stats layer component from the card, or null if no enabled component exists.
+    /// </summary>
     public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x.enabled);
     public static RenderStatsLayer GetStatsLayer(this Card card, CardTemple temple)
     {
@@ -103,38 +134,73 @@ public static class CardPatches
         }
         return null;
     }
-    public static CardTemple GetTemple(this Card card) => card.GetAnim().GetTemple();
-    public static CardTemple GetTemple(this CardAnimationController3D anim)
+    public static CardTemple GetTemple(this Card card) => card.GetAnim().GetType().GetTemple();
+    /// <summary>
+    /// Get the temple of a 3d card animation controller or render stats layer type, or default if the type is not a subclass of either.
+    /// </summary>
+    public static CardTemple GetTemple<T>() where T : ManagedBehaviour => typeof(T).GetTemple();
+    /// <summary>
+    /// Get the temple of a 3d card animation controller or render stats layer type, or default if the type is not a subclass of either.
+    /// </summary>
+    public static CardTemple GetTemple(this Type type)
     {
-        if (anim is WizardCardAnimationController)
+        if (type.IsSubclassOf(typeof(CardAnimationController3D)))
         {
-            return CardTemple.Wizard;
-        }
-        else if (anim is PaperCardAnimationController)
-        {
-            return CardTemple.Nature;
-        }
-        else if (anim is DiskCardAnimationController)
-        {
+            if (type == typeof(PaperCardAnimationController))
+            {
+                return CardTemple.Nature;
+            }
+            else if (type == typeof(GravestoneCardAnimationController))
+            {
+                return CardTemple.Undead;
+            }
+            else if (type == typeof(WizardCardAnimationController))
+            {
+                return CardTemple.Wizard;
+            }
             return CardTemple.Tech;
         }
-        return CardTemple.Undead;
+        if (type.IsSubclassOf(typeof(RenderStatsLayer)))
+        {
+            if (type == typeof(PaperRenderStatsLayer))
+            {
+                return CardTemple.Nature;
+            }
+            else if (type == typeof(GravestoneRenderStatsLayer))
+            {
+                return CardTemple.Undead;
+            }
+            else if (type == typeof(CanvasRenderStatsLayer))
+            {
+                return CardTemple.Wizard;
+            }
+            return CardTemple.Tech;
+        }
+        return default;
     }
-    public static CardTemple GetTemple(this RenderStatsLayer layer)
+    /// <summary>
+    /// Get the card prefab from resources of given card type and temple.
+    /// </summary>
+    /// <typeparam name="T">The card type</typeparam>
+    /// <param name="temple">The card temple</param>
+    /// <returns>The card component on the prefab of given type and temple</returns>
+    public static T GetCardPrefab<T>(CardTemple temple = CardTemple.Nature) where T : Card => typeof(T).GetCardPrefab(temple) as T;
+    public static Component GetCardPrefab(this Type type, CardTemple temple = CardTemple.Nature)
     {
-        if (layer is CanvasRenderStatsLayer)
+        string path = "Prefabs/Cards/" + type.Name;
+        switch (temple)
         {
-            return CardTemple.Wizard;
+            case CardTemple.Undead:
+                path += "_Grimora";
+                break;
+            case CardTemple.Wizard:
+                path += "_Magnificus";
+                break;
+            case CardTemple.Tech:
+                path += "_Part3";
+                break;
         }
-        else if (layer is PaperRenderStatsLayer)
-        {
-            return CardTemple.Nature;
-        }
-        else if (layer is DiskRenderStatsLayer)
-        {
-            return CardTemple.Tech;
-        }
-        return CardTemple.Undead;
+        return Resources.Load<GameObject>(path).GetComponent(type);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
     private static void Anim(Card __instance, ref CardAnimationController __result)
