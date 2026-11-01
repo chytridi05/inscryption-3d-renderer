@@ -22,10 +22,12 @@ public static class DiskCardAnimationExtension
     {
         OnAwake(anim as DiskCardAnimationController);
     }
-    public static DiskCardAnimationController OnEnable(this Card card, DiskCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the disk card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled disk card animation controller component.</param>
+    public static void OnEnable(this DiskCardAnimationController anim)
     {
-        anim = card.OnAwake(anim);
-        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -40,24 +42,33 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
-        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
-        card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
-        card.defaultCardback = null;
-        if (card is SelectableCard selectableCard)
+        anim.Card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        anim.Card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
+        anim.Card.defaultCardback = null;
+        SelectableCard selectableCard = anim.Card as SelectableCard;
+        if (selectableCard != null)
         {
             selectableCard.animationParent = anim.cardRenderer.transform;
             selectableCard.localRotationOffset = Vector3.down * 180f + Vector3.forward * 90f;
             selectableCard.dustParticles = null;
         }
-        return anim;
     }
-    public static DiskCardAnimationController OnDisable(this Card card, DiskCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant disk card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled giant disk card animation controller component.</param>
+    public static void OnEnable(this GiantDiskCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        anim.enabled = false;
+        OnEnable(anim as DiskCardAnimationController);
+        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+    }
+    /// <summary>
+    /// The callback method when the disk card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled disk card animation controller component.</param>
+    public static void OnDisable(this DiskCardAnimationController anim)
+    {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
@@ -72,11 +83,16 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
-        return anim;
     }
-    private static void RecoverConduitReference(this Card card, DiskCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant disk card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled giant disk card animation controller component.</param>
+    public static void OnDisable(this GiantDiskCardAnimationController anim)
     {
-        anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = card as PlayableCard;
+        OnDisable(anim as DiskCardAnimationController);
+        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }
 }
 

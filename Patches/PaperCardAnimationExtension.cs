@@ -33,10 +33,12 @@ public static class PaperCardAnimationExtension
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
     }
-    public static PaperCardAnimationController OnEnable(this Card card, PaperCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the paper card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled paper card animation controller component.</param>
+    public static void OnEnable(this PaperCardAnimationController anim)
     {
-        anim = card.OnAwake((anim as GiantCardAnimationController) ?? anim);
-        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
         layer.enabled = true;
@@ -44,42 +46,44 @@ public static class PaperCardAnimationExtension
         {
             renderer.forceRenderingOff = false;
         }
-        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
-        card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
-        card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
-        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
-        card.GetComponent<Animator>().enabled = true;
-        card.GetComponent<AudioKeyframeEvents>().enabled = true;
-        if (card is SelectableCard selectableCard)
+        anim.Card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        anim.Card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
+        anim.Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
+        anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        anim.GetComponent<Animator>().enabled = true;
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
+        SelectableCard selectableCard = anim.Card as SelectableCard;
+        if (selectableCard != null)
         {
             selectableCard.animationParent = anim.cardRenderer.transform;
             selectableCard.localRotationOffset = Vector3.zero;
-            for (int i = 0; i < card.transform.childCount; i++)
+            for (int i = 0; i < selectableCard.transform.childCount; i++)
             {
-                Transform child = card.transform.GetChild(i);
-                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
                 if (selectableCard.dustParticles != null)
                 {
                     break;
                 }
+                Transform child = selectableCard.transform.GetChild(i);
+                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
             }
         }
-        return anim;
     }
-    public static GiantCardAnimationController OnEnable(this Card card, GiantCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled giant paper card animation controller component.</param>
+    public static void OnEnable(this GiantCardAnimationController anim)
     {
-        anim = (GiantCardAnimationController)card.OnEnable((PaperCardAnimationController)anim);
-        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card_Giant");
-        card.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
-        return anim;
+        OnEnable(anim as PaperCardAnimationController);
+        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
     }
-    public static PaperCardAnimationController OnDisable(this Card card, PaperCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the paper card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled paper card animation controller component.</param>
+    public static void OnDisable(this PaperCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        anim.enabled = false;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
         layer.enabled = false;
@@ -87,18 +91,17 @@ public static class PaperCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-        card.GetComponent<Animator>().enabled = false;
-        card.GetComponent<AudioKeyframeEvents>().enabled = false;
-        return anim;
+        anim.Card.GetComponent<Animator>().enabled = false;
+        anim.Card.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
-    public static GiantCardAnimationController OnDisable(this Card card, GiantCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled giant paper card animation controller component.</param>
+    public static void OnDisable(this GiantCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        anim = (GiantCardAnimationController)card.OnDisable((PaperCardAnimationController)anim);
-        card.GetComponent<TableAnimationKeyframeEvents>().enabled = false;
-        return anim;
+        OnDisable(anim as PaperCardAnimationController);
+        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }
 }

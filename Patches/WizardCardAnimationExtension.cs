@@ -21,10 +21,12 @@ public static class WizardCardAnimationExtension
     {
         OnAwake(anim as WizardCardAnimationController);
     }
-    public static WizardCardAnimationController OnEnable(this Card card, WizardCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the wizard card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled wizard card animation controller component.</param>
+    public static void OnEnable(this WizardCardAnimationController anim)
     {
-        anim = card.OnAwake(anim);
-        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -32,35 +34,44 @@ public static class WizardCardAnimationExtension
         {
             renderer.forceRenderingOff = false;
         }
-        card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
-        card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
-        card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
-        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
-        card.GetComponent<Animator>().enabled = true;
-        card.GetComponent<AudioKeyframeEvents>().enabled = true;
-        if (card is SelectableCard selectableCard)
+        anim.Card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        anim.Card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
+        anim.Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
+        anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
+        anim.GetComponent<Animator>().enabled = true;
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
+        SelectableCard selectableCard = anim.Card as SelectableCard;
+        if (selectableCard != null)
         {
             selectableCard.animationParent = anim.cardRenderer.transform;
             selectableCard.localRotationOffset = Vector3.zero;
-            for (int i = 0; i < card.transform.childCount; i++)
+            for (int i = 0; i < selectableCard.transform.childCount; i++)
             {
-                Transform child = card.transform.GetChild(i);
-                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
                 if (selectableCard.dustParticles != null)
                 {
                     break;
                 }
+                Transform child = selectableCard.transform.GetChild(i);
+                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
             }
         }
-        return anim;
     }
-    public static WizardCardAnimationController OnDisable(this Card card, WizardCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant wizard card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled giant wizard card animation controller component.</param>
+    public static void OnEnable(this GiantWizardCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        anim.enabled = false;
+        OnEnable(anim as WizardCardAnimationController);
+        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+    }
+    /// <summary>
+    /// The callback method when the wizard card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled wizard card animation controller component.</param>
+    public static void OnDisable(this WizardCardAnimationController anim)
+    {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
@@ -68,42 +79,18 @@ public static class WizardCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-        card.GetComponent<Animator>().enabled = false;
-        card.GetComponent<AudioKeyframeEvents>().enabled = false;
-        return anim;
+        anim.Card.GetComponent<Animator>().enabled = false;
+        anim.Card.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
-    public static CardAnimationController ClearBranch(this Card card, CardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant wizard card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled giant wizard card animation controller component.</param>
+    public static void OnDisable(this GiantWizardCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        Renderer cardRenderer = anim.cardRenderer;
-        Transform quad = cardRenderer.transform.parent;
-        quad.SetParent(null);
-        UnityEngine.Object.Destroy(quad.gameObject);
-        for (int i = 0; i < card.transform.childCount; i++)
-        {
-            Transform child = card.transform.GetChild(i);
-            if (child.childCount == 0 && child.GetComponents<Component>().Count() == 1)
-            {
-                child.SetParent(null);
-                UnityEngine.Object.Destroy(child.gameObject);
-            }
-        }
-        return anim;
-    }
-    public static RenderStatsLayer AddCanvasStatsLayer(this Card card, WizardCardAnimationController anim)
-    {
-        Renderer cardRenderer = anim.cardRenderer;
-        RenderStatsLayer layer1 = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
-        RenderStatsLayer layer2 = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
-        if (layer2 == null && layer1 != null)
-        {
-            layer2 = layer1.gameObject.AddComponent<CanvasRenderStatsLayer>();
-        }
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
-        return layer2;
+        OnDisable(anim as WizardCardAnimationController);
+        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }
 }
 

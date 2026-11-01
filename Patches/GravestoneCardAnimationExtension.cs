@@ -29,10 +29,12 @@ public static class GravestoneCardAnimationExtension
     {
         OnAwake(anim as GravestoneCardAnimationController);
     }
-    public static GravestoneCardAnimationController OnEnable(this Card card, GravestoneCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the gravestone card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled gravestone card animation controller component.</param>
+    public static void OnEnable(this GravestoneCardAnimationController anim)
     {
-        anim = card.OnAwake(anim);
-        anim.enabled = true;
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
@@ -40,26 +42,35 @@ public static class GravestoneCardAnimationExtension
         {
             renderer.forceRenderingOff = false;
         }
-        card.abilityIcons = cardRenderer.transform.parent.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
-        card.statIcons = null;
-        card.defaultCardback = null;
-        card.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
-        card.GetComponent<Animator>().enabled = true;
-        if (card is SelectableCard selectableCard)
+        anim.Card.abilityIcons = cardRenderer.transform.parent.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
+        anim.Card.statIcons = null;
+        anim.Card.defaultCardback = null;
+        anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
+        anim.GetComponent<Animator>().enabled = true;
+        SelectableCard selectableCard = anim.Card as SelectableCard;
+        if (selectableCard != null)
         {
             selectableCard.animationParent = anim.cardRenderer.transform.parent.parent;
             selectableCard.localRotationOffset = Vector3.zero;
             selectableCard.dustParticles = null;
         }
-        return anim;
     }
-    public static GravestoneCardAnimationController OnDisable(this Card card, GravestoneCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the giant gravestone card animation controller is enabled.
+    /// </summary>
+    /// <param name="anim">The enabled giant gravestone card animation controller component.</param>
+    public static void OnEnable(this GiantGravestoneCardAnimationController anim)
     {
-        if (anim == null || anim.cardRenderer == null)
-        {
-            return anim;
-        }
-        anim.enabled = false;
+        OnEnable(anim as GravestoneCardAnimationController);
+        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+    }
+    /// <summary>
+    /// The callback method when the gravestone card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The disabled gravestone card animation controller component.</param>
+    public static void OnDisable(this GravestoneCardAnimationController anim)
+    {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = false;
@@ -67,8 +78,17 @@ public static class GravestoneCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-        card.GetComponent<Animator>().enabled = false;
-        return anim;
+        anim.GetComponent<Animator>().enabled = false;
+    }
+    /// <summary>
+    /// The callback method when the giant gravestone card animation controller is disabled.
+    /// </summary>
+    /// <param name="anim">The enabled disabled gravestone card animation controller component.</param>
+    public static void OnDisable(this GiantGravestoneCardAnimationController anim)
+    {
+        OnDisable(anim as GravestoneCardAnimationController);
+        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
+        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
     private static bool Prefix(GravestoneCardAnimationController __instance)
