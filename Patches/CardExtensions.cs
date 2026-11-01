@@ -12,25 +12,26 @@ public static class CardExtensions
     /// <typeparam name="T">The type of component to add, supporting only 3d card animation controllers.</typeparam>
     /// <param name="card">The card to add the comnoent on.</param>
     /// <returns>The added 3d card animation controller component.</returns>
-    public static T AddAnim<T>(this Card card) where T : CardAnimationController3D => card.AddAnim(typeof(T)) as T;
+    public static T AddAnim<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.AddAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     /// <summary>
     /// Add a 3d card animation controller component to the card with independent children objects, instantiated from corresponding card prefabs.
     /// </summary>
     /// <param name="card">The card to add the comnoent on.</param>
     /// <param name="type">The type of component to add, supporting only 3d card animation controllers.</param>
     /// <returns>The added 3d card animation controller component.</returns>
-    public static Component AddAnim(this Card card, Type type)
+    public static Component AddAnim(this Card card, Type type, Action<Component> action = null)
     {
-        Component anim = UnityEngine.Object.Instantiate(card.GetType().GetCardPrefab(type.GetTemple()).GetComponent(type));
-        anim.gameObject.SetActive(value: false);
-        while (anim.transform.childCount > 0)
+        Component comp = UnityEngine.Object.Instantiate(card.GetType().GetCardPrefab(type.GetTemple()).GetComponent(type));
+        comp.gameObject.SetActive(value: false);
+        while (comp.transform.childCount > 0)
         {
-            Transform child = anim.transform.GetChild(0);
+            Transform child = comp.transform.GetChild(0);
             child.SetParent(card.transform, false);
         }
-        anim = card.gameObject.AddComponent(type);
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), anim);
-        UnityEngine.Object.Destroy(anim.gameObject);
+        Component anim = card.gameObject.AddComponent(type);
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
+        UnityEngine.Object.Destroy(comp.gameObject);
+        action?.Invoke(anim);
         return anim;
     }
     public static void Enable(this Card card, CardTemple temple, bool giant = false)

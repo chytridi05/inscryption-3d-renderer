@@ -6,24 +6,20 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(GravestoneCardAnimationController))]
 public static class GravestoneCardAnimationExtension
 {
-    public static GravestoneCardAnimationController OnAwake(this Card card, GravestoneCardAnimationController anim, GameObject prefab = null)
+    /// <summary>
+    /// The callback method when the gravestone card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added gravestone card animation controller component.</param>
+    public static void OnAwake(this GravestoneCardAnimationController anim)
     {
-        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora");
-        if (anim == null || anim.cardRenderer == null)
+        if (anim.GetComponent<Animator>() == null)
         {
-            CardAnimationController original = UnityEngine.Object.Instantiate(prefab.GetComponent<GravestoneCardAnimationController>());
-            original.gameObject.SetActive(value: false);
-            while (original.transform.childCount > 0)
-            {
-                Transform child = original.transform.GetChild(0);
-                child.SetParent(card.transform, false);
-            }
-            anim = card.gameObject.AddComponent<GravestoneCardAnimationController>();
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-            UnityEngine.Object.Destroy(original.gameObject);
+            anim.gameObject.AddComponent<Animator>();
         }
-        card.AddAnimator();
-        return anim;
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     public static GravestoneCardAnimationController OnEnable(this Card card, GravestoneCardAnimationController anim)
     {

@@ -6,26 +6,20 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(PaperCardAnimationController))]
 public static class PaperCardAnimationExtension
 {
-    public static PaperCardAnimationController OnAwake(this Card card, PaperCardAnimationController anim, GameObject prefab = null)
+    /// <summary>
+    /// The callback method when the paper card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added paper card animation controller component.</param>
+    public static void OnAwake(this PaperCardAnimationController anim)
     {
-        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard");
-        if (anim == null || anim.cardRenderer == null)
+        if (anim.GetComponent<Animator>() == null)
         {
-            card.ClearBranch(card.GetComponent<WizardCardAnimationController>());
-            CardAnimationController original = UnityEngine.Object.Instantiate(prefab.GetComponent<PaperCardAnimationController>());
-            original.gameObject.SetActive(value: false);
-            while (original.transform.childCount > 0)
-            {
-                Transform child = original.transform.GetChild(0);
-                child.SetParent(card.transform, false);
-            }
-            anim = card.gameObject.AddComponent<PaperCardAnimationController>();
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-            UnityEngine.Object.Destroy(original.gameObject);
+            anim.gameObject.AddComponent<Animator>();
         }
-        card.AddAnimator();
-        card.AddAudioKeyframeEvents();
-        return anim;
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     public static GiantCardAnimationController OnAwake(this Card card, GiantCardAnimationController anim, GameObject prefab = null)
     {

@@ -6,24 +6,13 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(DiskCardAnimationController))]
 public static class DiskCardAnimationExtension
 {
-    public static DiskCardAnimationController OnAwake(this Card card, DiskCardAnimationController anim, GameObject prefab = null)
+    /// <summary>
+    /// The callback method when the disk card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added disk card animation controller component.</param>
+    public static void OnAwake(this DiskCardAnimationController anim)
     {
-        prefab ??= card is SelectableCard ? Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3") : Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3");
-        if (anim == null || anim.cardRenderer == null)
-        {
-            CardAnimationController original = UnityEngine.Object.Instantiate(prefab.GetComponent<DiskCardAnimationController>());
-            original.gameObject.SetActive(value: false);
-            while (original.transform.childCount > 0)
-            {
-                Transform child = original.transform.GetChild(0);
-                child.SetParent(card.transform, false);
-            }
-            anim = card.gameObject.AddComponent<DiskCardAnimationController>();
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-            UnityEngine.Object.Destroy(original.gameObject);
-        }
-        card.RecoverConduitReference(anim);
-        return anim;
+        anim?.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
     }
     public static DiskCardAnimationController OnEnable(this Card card, DiskCardAnimationController anim)
     {
