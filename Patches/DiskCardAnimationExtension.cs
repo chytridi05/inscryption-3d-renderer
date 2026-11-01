@@ -14,6 +14,14 @@ public static class DiskCardAnimationExtension
     {
         anim?.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
     }
+    /// <summary>
+    /// The callback method when the giant disk card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added giant disk card animation controller component.</param>
+    public static void OnAwake(this GiantDiskCardAnimationController anim)
+    {
+        OnAwake(anim as DiskCardAnimationController);
+    }
     public static DiskCardAnimationController OnEnable(this Card card, DiskCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
@@ -70,4 +78,8 @@ public static class DiskCardAnimationExtension
     {
         anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = card as PlayableCard;
     }
+}
+
+public class GiantDiskCardAnimationController : DiskCardAnimationController
+{
 }

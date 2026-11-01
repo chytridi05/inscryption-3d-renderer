@@ -6,16 +6,20 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardCardAnimationController))]
 public static class WizardCardAnimationExtension
 {
-    public static WizardCardAnimationController OnAwake(this Card card, WizardCardAnimationController anim)
+    /// <summary>
+    /// The callback method when the wizard card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added wizard card animation controller component.</param>
+    public static void OnAwake(this WizardCardAnimationController anim)
     {
-        CardAnimationController original = card.OnAwake(card.GetComponent<PaperCardAnimationController>());
-        if (anim == null || anim.cardRenderer == null)
-        {
-            anim = card.gameObject.AddComponent<WizardCardAnimationController>();
-        }
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-        card.AddCanvasStatsLayer(anim);
-        return anim;
+    }
+    /// <summary>
+    /// The callback method when the giant wizard card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added giant wizard card animation controller component.</param>
+    public static void OnAwake(this GiantWizardCardAnimationController anim)
+    {
+        OnAwake(anim as WizardCardAnimationController);
     }
     public static WizardCardAnimationController OnEnable(this Card card, WizardCardAnimationController anim)
     {
@@ -101,4 +105,8 @@ public static class WizardCardAnimationExtension
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
         return layer2;
     }
+}
+
+public class GiantWizardCardAnimationController : WizardCardAnimationController
+{
 }

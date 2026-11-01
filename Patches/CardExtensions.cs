@@ -107,21 +107,10 @@ public static class CardExtensions
     /// Get enabled 3d card animation controller component from the card, or null if no enabled component exists.
     /// </summary>
     public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
-    public static CardAnimationController3D GetAnim(this Card card, CardTemple temple)
-    {
-        switch (temple)
-        {
-            case CardTemple.Nature:
-                return card.OnAwake(card.GetComponent<PaperCardAnimationController>());
-            case CardTemple.Undead:
-                return card.OnAwake(card.GetComponent<GravestoneCardAnimationController>());
-            case CardTemple.Tech:
-                return card.OnAwake(card.GetComponent<DiskCardAnimationController>());
-            case CardTemple.Wizard:
-                return card.OnAwake(card.GetComponent<WizardCardAnimationController>());
-        }
-        return null;
-    }
+    /// <summary>
+    /// Get enabled 3d card animation controller component from the card, or null if no enabled component exists.
+    /// </summary>
+    public static CardAnimationController3D GetAnim(this Card card, CardTemple temple) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.GetType().GetTemple() == temple);
     /// <summary>
     /// Get enabled render stats layer component from the card, or null if no enabled component exists.
     /// </summary>
@@ -197,8 +186,8 @@ public static class CardExtensions
     /// <typeparam name="T">The card type</typeparam>
     /// <param name="temple">The card temple</param>
     /// <returns>The card component on the prefab of given type and temple</returns>
-    public static T GetCardPrefab<T>(CardTemple temple = CardTemple.Nature) where T : Card => typeof(T).GetCardPrefab(temple) as T;
-    public static Component GetCardPrefab(this Type type, CardTemple temple = CardTemple.Nature)
+    public static T GetCardPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetCardPrefab(temple, giant) as T;
+    public static Component GetCardPrefab(this Type type, CardTemple temple = CardTemple.Nature, bool giant = false)
     {
         string path = "Prefabs/Cards/" + type.Name;
         switch (temple)
@@ -212,6 +201,10 @@ public static class CardExtensions
             case CardTemple.Tech:
                 path += "_Part3";
                 break;
+        }
+        if (giant)
+        {
+            path += "_Giant";
         }
         return Resources.Load<GameObject>(path).GetComponent(type);
     }

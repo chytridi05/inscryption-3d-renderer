@@ -21,6 +21,14 @@ public static class GravestoneCardAnimationExtension
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
     }
+    /// <summary>
+    /// The callback method when the giant gravestone card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added giant gravestone card animation controller component.</param>
+    public static void OnAwake(this GiantGravestoneCardAnimationController anim)
+    {
+        OnAwake(anim as GravestoneCardAnimationController);
+    }
     public static GravestoneCardAnimationController OnEnable(this Card card, GravestoneCardAnimationController anim)
     {
         anim = card.OnAwake(anim);
@@ -72,4 +80,8 @@ public static class GravestoneCardAnimationExtension
         __instance.PlayGlitchOutAnimation();
         return false;
     }
+}
+
+public class GiantGravestoneCardAnimationController : GravestoneCardAnimationController
+{
 }

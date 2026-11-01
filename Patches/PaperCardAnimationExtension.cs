@@ -21,16 +21,17 @@ public static class PaperCardAnimationExtension
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
     }
-    public static GiantCardAnimationController OnAwake(this Card card, GiantCardAnimationController anim, GameObject prefab = null)
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is added.
+    /// </summary>
+    /// <param name="anim">The added giant paper card animation controller component.</param>
+    public static void OnAwake(this GiantCardAnimationController anim)
     {
-        CardAnimationController original = card.OnAwake(card.GetComponents<PaperCardAnimationController>().FirstOrDefault(), prefab);
-        if (anim == null || anim.cardRenderer == null)
+        OnAwake(anim as PaperCardAnimationController);
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
         {
-            anim = card.gameObject.AddComponent<GiantCardAnimationController>();
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(original), anim);
-        card.AddTableAnimationKeyframeEvents();
-        return anim;
     }
     public static PaperCardAnimationController OnEnable(this Card card, PaperCardAnimationController anim)
     {
@@ -99,33 +100,5 @@ public static class PaperCardAnimationExtension
         anim = (GiantCardAnimationController)card.OnDisable((PaperCardAnimationController)anim);
         card.GetComponent<TableAnimationKeyframeEvents>().enabled = false;
         return anim;
-    }
-    public static Animator AddAnimator(this Card card)
-    {
-        Animator animator = card.GetComponent<Animator>();
-        if (animator == null)
-        {
-            animator = card.gameObject.AddComponent<Animator>();
-        }
-        return animator;
-    }
-    private static AudioKeyframeEvents AddAudioKeyframeEvents(this Card card)
-    {
-        AudioKeyframeEvents events = card.GetComponent<AudioKeyframeEvents>();
-        if (events == null)
-        {
-            events = card.gameObject.AddComponent<AudioKeyframeEvents>();
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<AudioKeyframeEvents>()), events);
-        }
-        return events;
-    }
-    public static TableAnimationKeyframeEvents AddTableAnimationKeyframeEvents(this Card card)
-    {
-        TableAnimationKeyframeEvents events = card.GetComponent<TableAnimationKeyframeEvents>();
-        if (events == null)
-        {
-            events = card.gameObject.AddComponent<TableAnimationKeyframeEvents>();
-        }
-        return events;
     }
 }
