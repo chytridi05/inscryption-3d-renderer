@@ -9,10 +9,16 @@ public static class CardExtensions
     /// <summary>
     /// Add a 3d card animation controller component to the card with independent children objects, instantiated from corresponding card prefabs.
     /// </summary>
+    /// <typeparam name="T">The type of component to add, supporting only 3d card animation controllers.</typeparam>
+    /// <param name="card">The card to add the comnoent on.</param>
+    /// <returns>The added 3d card animation controller component.</returns>
     public static T AddAnim<T>(this Card card) where T : CardAnimationController3D => card.AddAnim(typeof(T)) as T;
     /// <summary>
-    /// Add a component to the card with independent children objects, instantiated from corresponding card prefabs.
+    /// Add a 3d card animation controller component to the card with independent children objects, instantiated from corresponding card prefabs.
     /// </summary>
+    /// <param name="card">The card to add the comnoent on.</param>
+    /// <param name="type">The type of component to add, supporting only 3d card animation controllers.</param>
+    /// <returns>The added 3d card animation controller component.</returns>
     public static Component AddAnim(this Card card, Type type)
     {
         Component anim = UnityEngine.Object.Instantiate(card.GetType().GetCardPrefab(type.GetTemple()).GetComponent(type));
@@ -136,17 +142,17 @@ public static class CardExtensions
     }
     public static CardTemple GetTemple(this Card card) => card.GetAnim().GetType().GetTemple();
     /// <summary>
-    /// Get the temple of a 3d card animation controller or render stats layer type, or default if the type is not a subclass of either.
+    /// Get the temple of a managed behaviour type, or default if the type is not expected.
     /// </summary>
     public static CardTemple GetTemple<T>() where T : ManagedBehaviour => typeof(T).GetTemple();
     /// <summary>
-    /// Get the temple of a 3d card animation controller or render stats layer type, or default if the type is not a subclass of either.
+    /// Get the temple of a managed behaviour type, or default if the type is not expected.
     /// </summary>
     public static CardTemple GetTemple(this Type type)
     {
         if (type.IsSubclassOf(typeof(CardAnimationController3D)))
         {
-            if (type == typeof(PaperCardAnimationController))
+            if (type == typeof(PaperCardAnimationController) || type == typeof(GiantCardAnimationController))
             {
                 return CardTemple.Nature;
             }
@@ -158,9 +164,12 @@ public static class CardExtensions
             {
                 return CardTemple.Wizard;
             }
-            return CardTemple.Tech;
+            else if (type == typeof(DiskCardAnimationController))
+            {
+                return CardTemple.Tech;
+            }
         }
-        if (type.IsSubclassOf(typeof(RenderStatsLayer)))
+        else if (type.IsSubclassOf(typeof(RenderStatsLayer)))
         {
             if (type == typeof(PaperRenderStatsLayer))
             {
@@ -174,7 +183,10 @@ public static class CardExtensions
             {
                 return CardTemple.Wizard;
             }
-            return CardTemple.Tech;
+            else if (type == typeof(DiskRenderStatsLayer))
+            {
+                return CardTemple.Tech;
+            }
         }
         return default;
     }
