@@ -27,7 +27,6 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The added giant gravestone card animation controller component.</param>
     public static void OnAwake(this GiantGravestoneCardAnimationController anim)
     {
-        OnAwake(anim as GravestoneCardAnimationController);
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is enabled.
@@ -61,7 +60,6 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The enabled giant gravestone card animation controller component.</param>
     public static void OnEnable(this GiantGravestoneCardAnimationController anim)
     {
-        OnEnable(anim as GravestoneCardAnimationController);
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
     }
@@ -86,7 +84,6 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The enabled disabled gravestone card animation controller component.</param>
     public static void OnDisable(this GiantGravestoneCardAnimationController anim)
     {
-        OnDisable(anim as GravestoneCardAnimationController);
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }

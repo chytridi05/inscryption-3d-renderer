@@ -12,7 +12,7 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The added disk card animation controller component.</param>
     public static void OnAwake(this DiskCardAnimationController anim)
     {
-        anim?.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
+        anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
     }
     /// <summary>
     /// The callback method when the giant disk card animation controller is added.
@@ -20,7 +20,6 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The added giant disk card animation controller component.</param>
     public static void OnAwake(this GiantDiskCardAnimationController anim)
     {
-        OnAwake(anim as DiskCardAnimationController);
     }
     /// <summary>
     /// The callback method when the disk card animation controller is enabled.
@@ -59,7 +58,6 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The enabled giant disk card animation controller component.</param>
     public static void OnEnable(this GiantDiskCardAnimationController anim)
     {
-        OnEnable(anim as DiskCardAnimationController);
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
     }
@@ -90,7 +88,6 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The disabled giant disk card animation controller component.</param>
     public static void OnDisable(this GiantDiskCardAnimationController anim)
     {
-        OnDisable(anim as DiskCardAnimationController);
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }

@@ -19,7 +19,6 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The added giant wizard card animation controller component.</param>
     public static void OnAwake(this GiantWizardCardAnimationController anim)
     {
-        OnAwake(anim as WizardCardAnimationController);
     }
     /// <summary>
     /// The callback method when the wizard card animation controller is enabled.
@@ -62,7 +61,6 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The enabled giant wizard card animation controller component.</param>
     public static void OnEnable(this GiantWizardCardAnimationController anim)
     {
-        OnEnable(anim as WizardCardAnimationController);
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
     }
@@ -88,7 +86,6 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The disabled giant wizard card animation controller component.</param>
     public static void OnDisable(this GiantWizardCardAnimationController anim)
     {
-        OnDisable(anim as WizardCardAnimationController);
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
     }

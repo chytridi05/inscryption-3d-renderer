@@ -41,11 +41,11 @@ internal static class ModdedResourceManager
         })
         {
             PlayableCard card = UnityEngine.Object.Instantiate(Resources.Load<GameObject>(path).GetComponent<PlayableCard>());
-            card.SetRenderTemple(card.GetTemple(), true);
+            card.SetRenderer(card.GetTemple(), true);
             Add(path + "_Giant", card.gameObject);
         }
         SelectableCard selectableCard_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>());
-        selectableCard_Magnificus.SetRenderTemple(CardTemple.Wizard, false);
+        selectableCard_Magnificus.SetRenderer(CardTemple.Wizard, false);
         Add("Prefabs/Cards/SelectableCard_Magnificus", selectableCard_Magnificus.gameObject);
         if (Plugin.Config.ConstructOnAwake)
         {
