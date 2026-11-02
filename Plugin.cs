@@ -11,6 +11,7 @@ namespace DiskCardGame;
 [BepInPlugin(GUID, NAME, VERSION)]
 [BepInDependency("community.inscryption.patch")]
 [BepInDependency("cyantist.inscryption.api")]
+[HarmonyPatch]
 public class Plugin : BaseUnityPlugin
 {
     public const string GUID = "chytridi05.inscryption.3drenderer";
@@ -83,6 +84,15 @@ public class Plugin : BaseUnityPlugin
             }
             // TODO: same for opponent slots
         }
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
+    private static void NewRun(AscensionSaveData __instance)
+    {
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Draugr"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Zombie"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
     }
     private static readonly Harmony harmony = new(GUID);
 }
