@@ -43,6 +43,7 @@ internal static class ModdedResourceManager
         }
         WizardPortraitSlotManager portraitSlots1 = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>();
         WizardPortraitSlotManager portraitSlots2 = UnityEngine.Object.Instantiate(portraitSlots1, resourcesRoot.transform);
+        portraitSlots1.slotBorderRenderers.AddRange(portraitSlots2.slotBorderRenderers);
         Transform parent = portraitSlots1.playerSlots[0].transform.parent;
         for (int i = 0; i < portraitSlots2.playerSlots.Count; i++)
         {
