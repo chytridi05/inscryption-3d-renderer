@@ -33,10 +33,24 @@ public static class PaperCardAnimationExtension
         }
     }
     /// <summary>
+    /// The callback method when the paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    public static void OnDestroy(this PaperCardAnimationController anim)
+    {
+    }
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
+    public static void OnDestroy(this GiantCardAnimationController anim)
+    {
+    }
+    /// <summary>
     /// The callback method when the paper card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled paper card animation controller component.</param>
-    public static void OnEnable(this PaperCardAnimationController anim)
+    public static void OnEnabled(this PaperCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
@@ -71,7 +85,7 @@ public static class PaperCardAnimationExtension
     /// The callback method when the giant paper card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled giant paper card animation controller component.</param>
-    public static void OnEnable(this GiantCardAnimationController anim)
+    public static void OnEnabled(this GiantCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
@@ -80,7 +94,7 @@ public static class PaperCardAnimationExtension
     /// The callback method when the paper card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled paper card animation controller component.</param>
-    public static void OnDisable(this PaperCardAnimationController anim)
+    public static void OnDisabled(this PaperCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
@@ -96,7 +110,7 @@ public static class PaperCardAnimationExtension
     /// The callback method when the giant paper card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled giant paper card animation controller component.</param>
-    public static void OnDisable(this GiantCardAnimationController anim)
+    public static void OnDisabled(this GiantCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));

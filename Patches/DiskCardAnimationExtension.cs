@@ -22,10 +22,31 @@ public static class DiskCardAnimationExtension
     {
     }
     /// <summary>
+    /// The callback method when the paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    public static void OnDestroy(this DiskCardAnimationController anim)
+    {
+        Transform weaponAnim = anim.weaponAnim.transform;
+        while (!weaponAnim.IsChildOf(anim.transform))
+        {
+            weaponAnim = weaponAnim.parent;
+        }
+        weaponAnim.SetParent(null);
+        UnityEngine.Object.Destroy(weaponAnim.gameObject);
+    }
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
+    public static void OnDestroy(this GiantDiskCardAnimationController anim)
+    {
+    }
+    /// <summary>
     /// The callback method when the disk card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled disk card animation controller component.</param>
-    public static void OnEnable(this DiskCardAnimationController anim)
+    public static void OnEnabled(this DiskCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
@@ -56,7 +77,7 @@ public static class DiskCardAnimationExtension
     /// The callback method when the giant disk card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled giant disk card animation controller component.</param>
-    public static void OnEnable(this GiantDiskCardAnimationController anim)
+    public static void OnEnabled(this GiantDiskCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
@@ -65,7 +86,7 @@ public static class DiskCardAnimationExtension
     /// The callback method when the disk card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled disk card animation controller component.</param>
-    public static void OnDisable(this DiskCardAnimationController anim)
+    public static void OnDisabled(this DiskCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
@@ -86,7 +107,7 @@ public static class DiskCardAnimationExtension
     /// The callback method when the giant disk card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled giant disk card animation controller component.</param>
-    public static void OnDisable(this GiantDiskCardAnimationController anim)
+    public static void OnDisabled(this GiantDiskCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));

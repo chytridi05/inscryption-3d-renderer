@@ -21,10 +21,24 @@ public static class WizardCardAnimationExtension
     {
     }
     /// <summary>
+    /// The callback method when the paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    public static void OnDestroy(this WizardCardAnimationController anim)
+    {
+    }
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
+    public static void OnDestroy(this GiantWizardCardAnimationController anim)
+    {
+    }
+    /// <summary>
     /// The callback method when the wizard card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled wizard card animation controller component.</param>
-    public static void OnEnable(this WizardCardAnimationController anim)
+    public static void OnEnabled(this WizardCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
@@ -59,7 +73,7 @@ public static class WizardCardAnimationExtension
     /// The callback method when the giant wizard card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled giant wizard card animation controller component.</param>
-    public static void OnEnable(this GiantWizardCardAnimationController anim)
+    public static void OnEnabled(this GiantWizardCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
@@ -68,7 +82,7 @@ public static class WizardCardAnimationExtension
     /// The callback method when the wizard card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled wizard card animation controller component.</param>
-    public static void OnDisable(this WizardCardAnimationController anim)
+    public static void OnDisabled(this WizardCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
@@ -84,7 +98,7 @@ public static class WizardCardAnimationExtension
     /// The callback method when the giant wizard card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled giant wizard card animation controller component.</param>
-    public static void OnDisable(this GiantWizardCardAnimationController anim)
+    public static void OnDisabled(this GiantWizardCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));

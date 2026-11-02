@@ -12,23 +12,32 @@ public static class CardExtensions
     /// <typeparam name="T">The type of component to add, supporting only 3d card animation controllers.</typeparam>
     /// <param name="card">The card to add the comnoent on.</param>
     /// <returns>The added 3d card animation controller component.</returns>
-    public static T Add<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Add(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static T AddRenderer<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.AddRenderer(typeof(T), x => action?.Invoke(x as T)) as T;
     /// <summary>
     /// Add a 3d card animation controller component to the card with independent children objects, instantiated from corresponding card prefabs.
     /// </summary>
     /// <param name="card">The card to add the comnoent on.</param>
     /// <param name="type">The type of component to add, supporting only 3d card animation controllers.</param>
     /// <returns>The added 3d card animation controller component.</returns>
-    public static Component Add(this Card card, Type type, Action<Component> action = null)
+    public static Component AddRenderer(this Card card, Type type, Action<Component> action = null)
     {
-        Component comp = UnityEngine.Object.Instantiate(card.GetType().GetCardPrefab(type.GetTemple()).GetComponent(type));
+        CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
+        if (anim == null)
+        {
+            return null;
+        }
+        anim.AddRenderer(action);
+        return anim;
+    }
+    public static void AddRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    {
+        Component comp = UnityEngine.Object.Instantiate(anim.Card.GetType().GetCardPrefab(anim.GetTemple()).GetComponent(anim.GetType()));
         comp.gameObject.SetActive(value: false);
         while (comp.transform.childCount > 0)
         {
             Transform child = comp.transform.GetChild(0);
-            child.SetParent(card.transform, false);
+            child.SetParent(anim.transform, false);
         }
-        Component anim = card.gameObject.AddComponent(type);
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
         UnityEngine.Object.Destroy(comp.gameObject);
         if (anim is PaperCardAnimationController)
@@ -64,94 +73,58 @@ public static class CardExtensions
             }
         }
         action?.Invoke(anim);
-        return anim;
     }
-    /// <summary>
-    /// Enable a 3d card animation controller component on the card.
-    /// </summary>
-    public static T Enable<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Enable(typeof(T), x => action?.Invoke(x as T)) as T;
-    /// <summary>
-    /// Enable a 3d card animation controller component on the card.
-    /// </summary>
-    public static Component Enable(this Card card, Type type, Action<Component> action = null)
+    public static T DestroyRenderer<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.DestroyRenderer(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static Component DestroyRenderer(this Card card, Type type, Action<Component> action = null)
     {
-        Behaviour anim = card.GetComponent(type) as Behaviour;
+        CardAnimationController3D anim = card.GetComponent(type) as CardAnimationController3D;
         if (anim == null)
         {
             return null;
         }
-        anim.enabled = true;
-        if (anim is PaperCardAnimationController)
-        {
-            (anim as PaperCardAnimationController).OnEnable();
-            if (anim is GiantCardAnimationController)
-            {
-                (anim as GiantCardAnimationController).OnEnable();
-            }
-        }
-        else if (anim is GravestoneCardAnimationController)
-        {
-            (anim as GravestoneCardAnimationController).OnEnable();
-            if (anim is GiantGravestoneCardAnimationController)
-            {
-                (anim as GiantGravestoneCardAnimationController).OnEnable();
-            }
-        }
-        else if (anim is DiskCardAnimationController)
-        {
-            (anim as DiskCardAnimationController).OnEnable();
-            if (anim is GiantDiskCardAnimationController)
-            {
-                (anim as GiantDiskCardAnimationController).OnEnable();
-            }
-        }
-        else if (anim is WizardCardAnimationController)
-        {
-            (anim as WizardCardAnimationController).OnEnable();
-            if (anim is GiantWizardCardAnimationController)
-            {
-                (anim as GiantWizardCardAnimationController).OnEnable();
-            }
-        }
-        action?.Invoke(anim);
+        anim.DestroyRenderer(action);
         return anim;
     }
-    /// <summary>
-    /// Enable a 3d card animation controller component on the card.
-    /// </summary>
-    public static void Enable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    public static void DestroyRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
-        anim.enabled = true;
+        UnityEngine.Object.Destroy(anim);
+        Transform transform = anim.cardRenderer.transform;
+        while (!transform.IsChildOf(anim.transform))
+        {
+            transform = transform.parent;
+        }
+        transform.SetParent(null);
+        UnityEngine.Object.Destroy(transform.gameObject);
         if (anim is PaperCardAnimationController)
         {
-            (anim as PaperCardAnimationController).OnEnable();
+            (anim as PaperCardAnimationController).OnDestroy();
             if (anim is GiantCardAnimationController)
             {
-                (anim as GiantCardAnimationController).OnEnable();
+                (anim as GiantCardAnimationController).OnDestroy();
             }
         }
         else if (anim is GravestoneCardAnimationController)
         {
-            (anim as GravestoneCardAnimationController).OnEnable();
+            (anim as GravestoneCardAnimationController).OnDestroy();
             if (anim is GiantGravestoneCardAnimationController)
             {
-                (anim as GiantGravestoneCardAnimationController).OnEnable();
+                (anim as GiantGravestoneCardAnimationController).OnDestroy();
             }
         }
         else if (anim is DiskCardAnimationController)
         {
-            (anim as DiskCardAnimationController).OnEnable();
+            (anim as DiskCardAnimationController).OnDestroy();
             if (anim is GiantDiskCardAnimationController)
             {
-                (anim as GiantDiskCardAnimationController).OnEnable();
+                (anim as GiantDiskCardAnimationController).OnDestroy();
             }
         }
         else if (anim is WizardCardAnimationController)
         {
-            (anim as WizardCardAnimationController).OnEnable();
+            (anim as WizardCardAnimationController).OnDestroy();
             if (anim is GiantWizardCardAnimationController)
             {
-                (anim as GiantWizardCardAnimationController).OnEnable();
+                (anim as GiantWizardCardAnimationController).OnDestroy();
             }
         }
         action?.Invoke(anim);
@@ -159,29 +132,94 @@ public static class CardExtensions
     /// <summary>
     /// Enable a 3d card animation controller component on the card.
     /// </summary>
-    public static T Disable<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Disable(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static T EnableRenderer<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.EnableRenderer(typeof(T), x => action?.Invoke(x as T)) as T;
     /// <summary>
     /// Enable a 3d card animation controller component on the card.
     /// </summary>
-    public static Component Disable(this Card card, Type type, Action<Component> action = null)
+    public static Component EnableRenderer(this Card card, Type type, Action<Component> action = null)
     {
-        Behaviour anim = card.GetComponent(type) as Behaviour;
+        CardAnimationController3D anim = card.GetComponent(type) as CardAnimationController3D;
         if (anim == null)
         {
             return null;
         }
+        anim.EnableRenderer(action);
+        return anim;
+    }
+    /// <summary>
+    /// Enable a 3d card animation controller component on the card.
+    /// </summary>
+    public static void EnableRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    {
+        anim.enabled = true;
+        if (anim is PaperCardAnimationController)
+        {
+            (anim as PaperCardAnimationController).OnEnabled();
+            if (anim is GiantCardAnimationController)
+            {
+                (anim as PaperCardAnimationController).OnEnabled();
+            }
+        }
+        else if (anim is GravestoneCardAnimationController)
+        {
+            (anim as GravestoneCardAnimationController).OnEnabled();
+            if (anim is GiantGravestoneCardAnimationController)
+            {
+                (anim as GiantGravestoneCardAnimationController).OnEnabled();
+            }
+        }
+        else if (anim is DiskCardAnimationController)
+        {
+            (anim as DiskCardAnimationController).OnEnabled();
+            if (anim is GiantDiskCardAnimationController)
+            {
+                (anim as GiantDiskCardAnimationController).OnEnabled();
+            }
+        }
+        else if (anim is WizardCardAnimationController)
+        {
+            (anim as WizardCardAnimationController).OnEnabled();
+            if (anim is GiantWizardCardAnimationController)
+            {
+                (anim as GiantWizardCardAnimationController).OnEnabled();
+            }
+        }
+        action?.Invoke(anim);
+    }
+    /// <summary>
+    /// Enable a 3d card animation controller component on the card.
+    /// </summary>
+    public static T DisableRenderer<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.DisableRenderer(typeof(T), x => action?.Invoke(x as T)) as T;
+    /// <summary>
+    /// Enable a 3d card animation controller component on the card.
+    /// </summary>
+    public static Component DisableRenderer(this Card card, Type type, Action<Component> action = null)
+    {
+        CardAnimationController3D anim = card.GetComponent(type) as CardAnimationController3D;
+        if (anim == null)
+        {
+            return null;
+        }
+        anim.DisableRenderer(action);
+        return anim;
+    }
+    /// <summary>
+    /// Enable a 3d card animation controller component on the card.
+    /// </summary>
+    public static void DisableRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    {
         anim.enabled = false;
         if (anim is PaperCardAnimationController)
         {
-            (anim as PaperCardAnimationController).OnDisable();
+            (anim as PaperCardAnimationController).OnDisabled();
             if (anim is GiantCardAnimationController)
             {
-                (anim as GiantCardAnimationController).OnDisable();
+                (anim as GiantCardAnimationController).OnDisabled();
             }
         }
         else if (anim is GravestoneCardAnimationController)
         {
-            (anim as GravestoneCardAnimationController).OnDisable();
+            (anim as GravestoneCardAnimationController).OnDisabled();
             if (anim is GiantGravestoneCardAnimationController)
             {
                 (anim as GiantGravestoneCardAnimationController).OnDisable();
@@ -189,59 +227,18 @@ public static class CardExtensions
         }
         else if (anim is DiskCardAnimationController)
         {
-            (anim as DiskCardAnimationController).OnDisable();
+            (anim as DiskCardAnimationController).OnDisabled();
             if (anim is GiantDiskCardAnimationController)
             {
-                (anim as GiantDiskCardAnimationController).OnDisable();
+                (anim as GiantDiskCardAnimationController).OnDisabled();
             }
         }
         else if (anim is WizardCardAnimationController)
         {
-            (anim as WizardCardAnimationController).OnDisable();
+            (anim as WizardCardAnimationController).OnDisabled();
             if (anim is GiantWizardCardAnimationController)
             {
-                (anim as GiantWizardCardAnimationController).OnDisable();
-            }
-        }
-        action?.Invoke(anim);
-        return anim;
-    }
-    /// <summary>
-    /// Enable a 3d card animation controller component on the card.
-    /// </summary>
-    public static void Disable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
-    {
-        anim.enabled = false;
-        if (anim is PaperCardAnimationController)
-        {
-            (anim as PaperCardAnimationController).OnDisable();
-            if (anim is GiantCardAnimationController)
-            {
-                (anim as GiantCardAnimationController).OnDisable();
-            }
-        }
-        else if (anim is GravestoneCardAnimationController)
-        {
-            (anim as GravestoneCardAnimationController).OnDisable();
-            if (anim is GiantGravestoneCardAnimationController)
-            {
-                (anim as GiantGravestoneCardAnimationController).OnDisable();
-            }
-        }
-        else if (anim is DiskCardAnimationController)
-        {
-            (anim as DiskCardAnimationController).OnDisable();
-            if (anim is GiantDiskCardAnimationController)
-            {
-                (anim as GiantDiskCardAnimationController).OnDisable();
-            }
-        }
-        else if (anim is WizardCardAnimationController)
-        {
-            (anim as WizardCardAnimationController).OnDisable();
-            if (anim is GiantWizardCardAnimationController)
-            {
-                (anim as GiantWizardCardAnimationController).OnDisable();
+                (anim as GiantWizardCardAnimationController).OnDisabled();
             }
         }
         action?.Invoke(anim);
@@ -249,8 +246,13 @@ public static class CardExtensions
     public static void SyncRenderer(this Card card) => card.SetRenderer(card.Info.temple, card.Info.HasTrait(Trait.Giant));
     public static void SetRenderer(this Card card, CardTemple temple, bool giant = false)
     {
-        card.GetAnim()?.Disable();
-        card.GetAnim(temple, giant)?.Enable();
+        CardAnimationController3D anim = card.GetAnim();
+        if (anim != null && anim.GetTemple() == temple && anim.IsGiant() == giant)
+        {
+            return;
+        }
+        card.GetAnim()?.DisableRenderer();
+        card.GetAnim(temple, giant)?.EnableRenderer();
     }
     /// <summary>
     /// Get enabled 3d card animation controller component from the card, or null if no enabled component exists.
@@ -278,22 +280,23 @@ public static class CardExtensions
     /// Get enabled render stats layer component from the card, or null if no enabled component exists.
     /// </summary>
     public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x.enabled);
-    public static RenderStatsLayer GetStatsLayer(this Card card, CardTemple temple)
+    public static RenderStatsLayer GetStatsLayer(this Card card, CardTemple temple, bool giant = false)
     {
         switch (temple)
         {
             case CardTemple.Nature:
-                return card.GetAnim(temple).GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => (x as CanvasRenderStatsLayer) == null);
+                return card.GetAnim(temple, giant).cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
             case CardTemple.Undead:
-                return card.GetAnim(temple).GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple, giant).cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
             case CardTemple.Tech:
-                return card.GetAnim(temple).GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple, giant).cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
             case CardTemple.Wizard:
-                return card.GetAnim(temple).GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+                return card.GetAnim(temple, giant).cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
         }
         return null;
     }
-    public static CardTemple GetTemple(this Card card) => card.GetAnim().GetType().GetTemple();
+    public static CardTemple GetTemple(this Card card) => card.GetAnim().GetTemple();
+    public static CardTemple GetTemple(this CardAnimationController3D anim) => anim.GetType().GetTemple();
     /// <summary>
     /// Get the temple of a managed behaviour type, or default if the type is not expected.
     /// </summary>
@@ -321,13 +324,22 @@ public static class CardExtensions
         }
         return default;
     }
+    public static bool IsGiant(this CardAnimationController3D anim) => anim.GetType().IsGiant();
+    /// <summary>
+    /// Get the giant of a managed behaviour type.
+    /// </summary>
+    public static bool IsGiant<T>() where T : ManagedBehaviour => typeof(T).IsGiant();
+    /// <summary>
+    /// Get the giant of a managed behaviour type.
+    /// </summary>
+    public static bool IsGiant(this Type type) => typeof(GiantCardAnimationController).IsAssignableFrom(type) || typeof(GiantGravestoneCardAnimationController).IsAssignableFrom(type) || typeof(GiantDiskCardAnimationController).IsAssignableFrom(type) || typeof(GiantWizardCardAnimationController).IsAssignableFrom(type);
     /// <summary>
     /// Get the card prefab from resources of given card type and temple.
     /// </summary>
     /// <typeparam name="T">The card type</typeparam>
     /// <param name="temple">The card temple</param>
     /// <returns>The card component on the prefab of given type and temple</returns>
-    public static T GetCardPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetCardPrefab(temple, giant) as T;
+    public static T GetPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetCardPrefab(temple, giant) as T;
     public static Component GetCardPrefab(this Type type, CardTemple temple = CardTemple.Nature, bool giant = false)
     {
         string path = "Prefabs/Cards/" + type.Name;

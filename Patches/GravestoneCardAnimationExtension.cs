@@ -29,10 +29,31 @@ public static class GravestoneCardAnimationExtension
     {
     }
     /// <summary>
+    /// The callback method when the paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    public static void OnDestroy(this GravestoneCardAnimationController anim)
+    {
+        Transform armAnim = anim.armAnim.transform;
+        while (!armAnim.IsChildOf(anim.transform))
+        {
+            armAnim = armAnim.parent;
+        }
+        armAnim.SetParent(null);
+        UnityEngine.Object.Destroy(armAnim.gameObject);
+    }
+    /// <summary>
+    /// The callback method when the giant paper card animation controller is destroyed.
+    /// </summary>
+    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
+    public static void OnDestroy(this GiantGravestoneCardAnimationController anim)
+    {
+    }
+    /// <summary>
     /// The callback method when the gravestone card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled gravestone card animation controller component.</param>
-    public static void OnEnable(this GravestoneCardAnimationController anim)
+    public static void OnEnabled(this GravestoneCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
@@ -58,7 +79,7 @@ public static class GravestoneCardAnimationExtension
     /// The callback method when the giant gravestone card animation controller is enabled.
     /// </summary>
     /// <param name="anim">The enabled giant gravestone card animation controller component.</param>
-    public static void OnEnable(this GiantGravestoneCardAnimationController anim)
+    public static void OnEnabled(this GiantGravestoneCardAnimationController anim)
     {
         anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
         anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
@@ -67,7 +88,7 @@ public static class GravestoneCardAnimationExtension
     /// The callback method when the gravestone card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled gravestone card animation controller component.</param>
-    public static void OnDisable(this GravestoneCardAnimationController anim)
+    public static void OnDisabled(this GravestoneCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);

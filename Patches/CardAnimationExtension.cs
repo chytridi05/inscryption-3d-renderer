@@ -9,12 +9,12 @@ public static class CardAnimationExtension
 {
     public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
-        if (anim is PaperCardAnimationController)
+        if ((anim as PaperCardAnimationController) != null)
         {
             (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
             return;
         }
-        if (anim is GravestoneCardAnimationController)
+        if ((anim as GravestoneCardAnimationController) != null)
         {
             (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
             return;
@@ -23,21 +23,11 @@ public static class CardAnimationExtension
     }
     public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
-        if (anim is PaperCardAnimationController)
-        {
-            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
-            return;
-        }
-        anim.Card.OnDisable(anim.Card.OnAwake(anim as PaperCardAnimationController)).PlayBloodCostParticles();
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.AddRenderer<PaperCardAnimationController>(x => x.DisableRenderer())).PlayBloodCostParticles();
     }
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
-        if (anim is PaperCardAnimationController)
-        {
-            (anim as PaperCardAnimationController).SetMarkedForFishHook(marked);
-            return;
-        }
-        anim.Card.OnDisable(anim.Card.OnAwake(anim as PaperCardAnimationController)).SetMarkedForFishHook(marked);
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.AddRenderer<PaperCardAnimationController>(x => x.DisableRenderer())).SetMarkedForFishHook(marked);
     }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()
