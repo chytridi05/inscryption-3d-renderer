@@ -5,6 +5,7 @@ using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityStandardAssets.ImageEffects;
 
 namespace DiskCardGame;
 
@@ -24,12 +25,10 @@ public class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log;
     internal static new class Config
     {
-        internal static bool ConstructOnAwake;
     }
     private void Awake() 
     {
         Log = Logger;
-        Config.ConstructOnAwake = base.Config.Bind("Card", "Construct On Awake", false, "Toggle whether to construct objects on awake or on switch temple").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         ModdedResourceManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -72,17 +71,30 @@ public class Plugin : BaseUnityPlugin
             WizardPortraitSlotManager portraitSlots = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
             for (int i = 0; i < portraitSlots.playerSlots.Count; i++)
             {
-                if (i < Singleton<BoardManager>.Instance.playerSlots.Count)
-                {
-                    // TODO: set portrait slot transform properly
-                    portraitSlots.playerSlots[i].cardSlot = Singleton<BoardManager>.Instance.playerSlots[i];
-                }
-                else
+                if (i >= Singleton<BoardManager>.Instance.playerSlots.Count)
                 {
                     portraitSlots.playerSlots[i].gameObject.SetActive(value: false);
+                    continue;
                 }
+                portraitSlots.playerSlots[i].cardSlot = Singleton<BoardManager>.Instance.playerSlots[i];
+                Transform renderer1 = portraitSlots.slotBorderRenderers.First(renderer => renderer.transform.parent == portraitSlots.playerSlots[i].transform).transform;
+                Transform renderer2 = Singleton<BoardManager>.Instance.playerSlots[i].GetComponentInChildren<Renderer>(includeInactive: true).transform;
+                portraitSlots.playerSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
+                portraitSlots.playerSlots[i].transform.position += renderer2.position - renderer1.position;
             }
-            // TODO: same for opponent slots
+            for (int i = 0; i < portraitSlots.opponentSlots.Count; i++)
+            {
+                if (i >= Singleton<BoardManager>.Instance.opponentSlots.Count)
+                {
+                    portraitSlots.playerSlots[i].gameObject.SetActive(value: false);
+                    continue;
+                }
+                portraitSlots.opponentSlots[i].cardSlot = Singleton<BoardManager>.Instance.opponentSlots[i];
+                Transform renderer1 = portraitSlots.slotBorderRenderers.First(renderer => renderer.transform.parent == portraitSlots.opponentSlots[i].transform).transform;
+                Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].GetComponentInChildren<Renderer>(includeInactive: true).transform;
+                portraitSlots.opponentSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
+                portraitSlots.opponentSlots[i].transform.position += renderer2.position - renderer1.position;
+            }
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
@@ -93,6 +105,11 @@ public class Plugin : BaseUnityPlugin
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Draugr"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Zombie"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
+    }
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController3D.Awake))]
+    private static bool Awake(CardAnimationController3D __instance)
+    {
+        return __instance.cardRenderer != null;
     }
     private static readonly Harmony harmony = new(GUID);
 }

@@ -8,6 +8,12 @@ internal static class ModdedResourceManager
 {
     internal static void OnAwake()
     {
+        if (resourcesRoot == null)
+        {
+            resourcesRoot = new(Plugin.GUID + "_Prefabs");
+            resourcesRoot.SetActive(value: false);
+            UnityEngine.Object.DontDestroyOnLoad(resourcesRoot);
+        }
         string[] paths = new[]
         {
             "Prefabs/Cards/CardRenderCamera",
@@ -35,19 +41,27 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        WizardPortraitSlotManager portraitSlots = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>();
-        WizardBattlePortraitSlot portraitSlot1 = UnityEngine.Object.Instantiate(portraitSlots.playerSlots[0], portraitSlots.playerSlots[0].transform.parent);
-        WizardBattlePortraitSlot portraitSlot2 = UnityEngine.Object.Instantiate(portraitSlots.opponentSlots[0], portraitSlots.opponentSlots[0].transform.parent);
-        portraitSlot1.gameObject.name = "3DPortraitSlot (4)";
-        portraitSlot2.gameObject.name = "3DPortraitSlot (4)";
-        portraitSlot1.transform.localPosition = new Vector3(20f, 0f, 0f);
-        portraitSlot2.transform.localPosition = new Vector3(20f, 0f, 0f);
-        portraitSlots.playerSlots.Add(portraitSlot1);
-        portraitSlots.opponentSlots.Add(portraitSlot2);
-        PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>());
-        PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>());
-        PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>());
-        SelectableCard card4 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>());
+        WizardPortraitSlotManager portraitSlots1 = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>();
+        WizardPortraitSlotManager portraitSlots2 = UnityEngine.Object.Instantiate(portraitSlots1, resourcesRoot.transform);
+        Transform parent = portraitSlots1.playerSlots[0].transform.parent;
+        for (int i = 0; i < portraitSlots2.playerSlots.Count; i++)
+        {
+            portraitSlots1.playerSlots.Add(portraitSlots2.playerSlots[i]);
+            portraitSlots2.playerSlots[i].transform.SetParent(parent);
+            portraitSlots2.playerSlots[i].transform.localPosition += new Vector3(32f, 0f, 0f);
+        }
+        parent = portraitSlots1.opponentSlots[0].transform.parent;
+        for (int i = 0; i < portraitSlots2.opponentSlots.Count; i++)
+        {
+            portraitSlots1.opponentSlots.Add(portraitSlots2.opponentSlots[i]);
+            portraitSlots2.opponentSlots[i].transform.SetParent(parent);
+            portraitSlots2.opponentSlots[i].transform.localPosition += new Vector3(32f, 0f, 0f);
+        }
+        UnityEngine.Object.Destroy(portraitSlots2.gameObject);
+        PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>(), resourcesRoot.transform);
+        PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>(), resourcesRoot.transform);
+        PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>(), resourcesRoot.transform);
+        SelectableCard card4 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>(), resourcesRoot.transform);
         card1.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
         card2.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
         card3.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
@@ -71,10 +85,6 @@ internal static class ModdedResourceManager
         Add("Prefabs/Cards/PlayableCard_Magnificus_Giant", card2.gameObject);
         Add("Prefabs/Cards/PlayableCard_Part3_Giant", card3.gameObject);
         Add("Prefabs/Cards/SelectableCard_Magnificus", card4.gameObject);
-        if (Plugin.Config.ConstructOnAwake)
-        {
-            // maybe we should remove the configuration
-        }
     }
     /// <summary>
     /// Add a resource to modded additional resources, supporting only GameObject.
@@ -86,11 +96,6 @@ internal static class ModdedResourceManager
         if (resources.ContainsKey(path))
         {
             return;
-        }
-        if (resourcesRoot == null)
-        {
-            resourcesRoot = new(Plugin.GUID + "_Prefabs");
-            UnityEngine.Object.DontDestroyOnLoad(resourcesRoot);
         }
         resource.transform.SetParent(resourcesRoot.transform);
         resources.Add(path, resource);

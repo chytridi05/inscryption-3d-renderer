@@ -6,16 +6,30 @@ namespace DiskCardGame.Patches;
 internal static class CardSpawnerPatches
 {
     [HarmonyPrefix, HarmonyPatch(nameof(CardSpawner.SpawnPlayableCard))]
-    private static void SpawnPlayableCard(CardInfo info, ref PlayableCard __result)
+    private static void SpawnPlayableCard(CardInfo info)
     {
-        CardAnimationController3D anim1 = Singleton<CardSpawner>.Instance.PlayableCardPrefab.GetComponent<CardAnimationController3D>();
-        CardAnimationController3D anim2 = Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab.GetComponent<CardAnimationController3D>();
-        if (anim1 != null && anim1.GetTemple() != info.temple)
+        if (!info.HasTrait(Trait.Giant))
         {
+            if (Singleton<CardSpawner>.Instance.PlayableCardPrefab != null)
+            {
+                CardAnimationController3D anim = Singleton<CardSpawner>.Instance.PlayableCardPrefab.GetComponent<CardAnimationController3D>();
+                if (anim != null && anim.GetTemple() == info.temple)
+                {
+                    return;
+                }
+            }
             Singleton<CardSpawner>.Instance.playableCardPrefab = CardExtensions.GetPrefab<PlayableCard>(info.temple, false).gameObject;
         }
-        if (anim2 != null && anim2.GetTemple() != info.temple)
+        else
         {
+            if (Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab != null)
+            {
+                CardAnimationController3D anim = Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab.GetComponent<CardAnimationController3D>();
+                if (anim != null && anim.GetTemple() == info.temple)
+                {
+                    return;
+                }
+            }
             Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = CardExtensions.GetPrefab<PlayableCard>(info.temple, true).gameObject;
         }
     }

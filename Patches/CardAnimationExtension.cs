@@ -94,9 +94,4 @@ public static class CardAnimationExtension
         }
         return codes;
     }
-    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController3D.Awake))]
-    private static bool Awake(CardAnimationController3D __instance)
-    {
-        return __instance.cardRenderer != null;
-    }
 }
