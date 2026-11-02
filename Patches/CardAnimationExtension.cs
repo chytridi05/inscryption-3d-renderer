@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using System.Reflection;
 using System.Reflection.Emit;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -29,12 +30,46 @@ public static class CardAnimationExtension
     {
         (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.AddRenderer<PaperCardAnimationController>(x => x.DisableRenderer())).SetMarkedForFishHook(marked);
     }
+    public static void SetWeaponMesh(this CardAnimationController anim, DiskCardWeapon weapon)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).SetWeaponMesh(weapon);
+    }
+    public static void ShowWeaponAnim(this CardAnimationController anim)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).ShowWeaponAnim();
+    }
+    public static void HideWeaponAnim(this CardAnimationController anim)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).HideWeaponAnim();
+    }
+    public static void AimWeaponAnim(this CardAnimationController anim, Vector3 target)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).AimWeaponAnim(target);
+    }
+    public static void Expand(this CardAnimationController anim, bool immediate = false)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).Expand(immediate);
+    }
+    public static void Contract(this CardAnimationController anim)
+    {
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).Contract();
+    }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()
     {
+        yield return AccessTools.Method(typeof(BountyHunter), nameof(BountyHunter.Awake));
+        yield return AccessTools.Method(typeof(DiskTalkingCard), nameof(DiskTalkingCard.SetWeaponMesh));
         yield return AccessTools.Method(typeof(FishHookGrab), nameof(FishHookGrab.SetHookTargetSlot));
+        yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeStartSniperAbility));
+        yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
         yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
+        yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
     }
     [HarmonyTranspiler]
