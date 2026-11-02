@@ -5,40 +5,39 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardRenderCamera))]
 public static class CardRenderCameraPatches
 {
-    public static CardRenderCamera GetCardRendererCamera(this RenderStatsLayer layer)
+    public static CardRenderCamera GetRendererCamera(this RenderStatsLayer layer)
     {
-        if (layer is PaperRenderStatsLayer)
+        switch (layer.GetType().GetTemple())
         {
-            if (layer is CanvasRenderStatsLayer)
-            {
+            case CardTemple.Nature:
+                return Plugin.CardRenderCamera;
+            case CardTemple.Undead:
+                return Plugin.CardRenderCamera_Grimora;
+            case CardTemple.Wizard:
                 return Plugin.CardRenderCamera_Magnificus;
-            }
-            return Plugin.CardRenderCamera;
+            case CardTemple.Tech:
+                return Plugin.CardRenderCamera_Part3;
         }
-        else if (layer is DiskRenderStatsLayer)
-        {
-            return Plugin.CardRenderCamera_Part3;
-        }
-        return Plugin.CardRenderCamera_Grimora;
+        return null;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard))]
     private static void LiveRenderCard(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = layer.GetCardRendererCamera();
+        __instance = layer.GetRendererCamera();
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.GetLiveRenderCamera))]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = layer.GetCardRendererCamera();
+        __instance = layer.GetRendererCamera();
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.StopLiveRenderCard))]
     private static void StopLiveRenderCard(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = layer.GetCardRendererCamera();
+        __instance = layer.GetRendererCamera();
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender))]
     private static void QueueStatsLayerForRender(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = layer.GetCardRendererCamera();
+        __instance = layer.GetRendererCamera();
     }
 }
