@@ -50,31 +50,19 @@ public class Plugin : BaseUnityPlugin
             bool flag3 = name.ToLowerInvariant().Contains("part3");
             if (flag1 || flag2 || flag3)
             {
-                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera"), parent);
-                obj.name = "CardRenderCamera";
-                obj.transform.localPosition += Vector3.right * 20f;
-                CardRenderCamera = obj.GetComponent<CardRenderCamera>();
+                CardRenderCamera = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag1)
             {
-                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora"), parent);
-                obj.name = "CardRenderCamera_Grimora";
-                obj.transform.localPosition += Vector3.right * 40f;
-                CardRenderCamera_Grimora = obj.GetComponent<CardRenderCamera>();
+                CardRenderCamera_Grimora = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag2)
             {
-                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus"), parent);
-                obj.name = "CardRenderCamera_Magnificus";
-                obj.transform.localPosition += Vector3.right * 60f;
-                CardRenderCamera_Magnificus = obj.GetComponent<CardRenderCamera>();
+                CardRenderCamera_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag3)
             {
-                GameObject obj = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3"), parent);
-                obj.name = "CardRenderCamera_Part3";
-                obj.transform.localPosition += Vector3.right * 80f;
-                CardRenderCamera_Part3 = obj.GetComponent<CardRenderCamera>();
+                CardRenderCamera_Part3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent);
             }
         }
         if (Singleton<TurnManager>.Instance != null && Singleton<BoardManager>.Instance != null)

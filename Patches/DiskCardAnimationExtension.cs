@@ -20,6 +20,10 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The added giant disk card animation controller component.</param>
     public static void OnAwake(this GiantDiskCardAnimationController anim)
     {
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     /// <summary>
     /// The callback method when the paper card animation controller is destroyed.
@@ -28,7 +32,11 @@ public static class DiskCardAnimationExtension
     public static void OnDestroy(this DiskCardAnimationController anim)
     {
         Transform weaponAnim = anim.weaponAnim.transform;
-        while (!weaponAnim.IsChildOf(anim.transform))
+        if (weaponAnim == null)
+        {
+            return;
+        }
+        while (weaponAnim.parent != anim.transform)
         {
             weaponAnim = weaponAnim.parent;
         }
@@ -54,7 +62,7 @@ public static class DiskCardAnimationExtension
         for (int i = 0; i < layer.transform.childCount; i++)
         {
             Transform child = layer.transform.GetChild(i);
-            if (i < 6 && i != 2)
+            if (NAMES.Contains(child.name))
             {
                 foreach (Renderer renderer in child.GetComponentsInChildren<Renderer>(includeInactive: true))
                 {
@@ -79,8 +87,7 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The enabled giant disk card animation controller component.</param>
     public static void OnEnabled(this GiantDiskCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the disk card animation controller is disabled.
@@ -94,7 +101,7 @@ public static class DiskCardAnimationExtension
         for (int i = 0; i < layer.transform.childCount; i++)
         {
             Transform child = layer.transform.GetChild(i);
-            if (i < 6 && i != 2)
+            if (NAMES.Contains(child.name))
             {
                 foreach (Renderer renderer in child.GetComponentsInChildren<Renderer>(includeInactive: true))
                 {
@@ -109,9 +116,16 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The disabled giant disk card animation controller component.</param>
     public static void OnDisabled(this GiantDiskCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
+    private static readonly string[] NAMES = new[]
+    {
+        "Rails",
+        "ScreenFront",
+        "ScreenBack",
+        "Bottom",
+        "Top",
+    };
 }
 
 public class GiantDiskCardAnimationController : DiskCardAnimationController

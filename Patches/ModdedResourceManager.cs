@@ -6,17 +6,19 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(Resources))]
 internal static class ModdedResourceManager
 {
-    public static void OnAwake()
+    internal static void OnAwake()
     {
-        foreach (string path in new[]
+        string[] paths = new[]
         {
             "Prefabs/Cards/CardRenderCamera",
             "Prefabs/Cards/CardRenderCamera_Grimora",
             "Prefabs/Cards/CardRenderCamera_Magnificus",
             "Prefabs/Cards/CardRenderCamera_Part3"
-        })
+        };
+        for (int i = 0; i < paths.Length; i++)
         {
-            CardRenderCamera renderCamera = Resources.Load<GameObject>(path).GetComponent<CardRenderCamera>();
+            CardRenderCamera renderCamera = Resources.Load<GameObject>(paths[i]).GetComponent<CardRenderCamera>();
+            renderCamera.transform.localPosition = Vector3.up * 20f * (i + 4);
             RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
             RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
             foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>())
@@ -40,18 +42,31 @@ internal static class ModdedResourceManager
         portraitSlot2.gameObject.name = "3DPortraitSlot (4)";
         portraitSlot1.transform.localPosition = new Vector3(20f, 0f, 0f);
         portraitSlot2.transform.localPosition = new Vector3(20f, 0f, 0f);
+        portraitSlots.playerSlots.Add(portraitSlot1);
+        portraitSlots.opponentSlots.Add(portraitSlot2);
         PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>());
         PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>());
         PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>());
-        card1.GetAnim().DestroyRenderer();
-        card2.GetAnim().DestroyRenderer();
-        card3.GetAnim().DestroyRenderer();
-        card1.AddRenderer<GiantGravestoneCardAnimationController>(x => x.OnEnabled());
-        card2.AddRenderer<GiantWizardCardAnimationController>(x => x.OnEnabled());
-        card3.AddRenderer<GiantDiskCardAnimationController>(x => x.OnEnabled());
         SelectableCard card4 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/SelectableCard").GetComponent<SelectableCard>());
+        card1.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
+        card2.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
+        card3.GetAnim().cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
+        card1.GetAnim().cardRenderer.transform.localScale = Vector3.Scale(card1.GetAnim().cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+        card2.GetAnim().cardRenderer.transform.localScale = Vector3.Scale(card2.GetAnim().cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+        card3.GetAnim().cardRenderer.transform.localScale = Vector3.Scale(card3.GetAnim().cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card1.GetAnim()), card1.gameObject.AddComponent<GiantGravestoneCardAnimationController>());
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card2.GetAnim()), card2.gameObject.AddComponent<GiantWizardCardAnimationController>());
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card3.GetAnim()), card3.gameObject.AddComponent<GiantDiskCardAnimationController>());
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card4.GetAnim()), card4.gameObject.AddComponent<WizardCardAnimationController>());
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card4.GetStatsLayer()), card4.GetStatsLayer().gameObject.AddComponent<CanvasRenderStatsLayer>());
+        card1.GetComponent<GiantGravestoneCardAnimationController>().OnAwake();
+        card2.GetComponent<GiantWizardCardAnimationController>().OnAwake();
+        card3.GetComponent<GiantDiskCardAnimationController>().OnAwake();
+        UnityEngine.Object.Destroy(card1.GetAnim());
+        UnityEngine.Object.Destroy(card2.GetAnim());
+        UnityEngine.Object.Destroy(card3.GetAnim());
         UnityEngine.Object.Destroy(card4.GetAnim());
+        UnityEngine.Object.Destroy(card4.GetStatsLayer());
         Add("Prefabs/Cards/PlayableCard_Grimora_Giant", card1.gameObject);
         Add("Prefabs/Cards/PlayableCard_Magnificus_Giant", card2.gameObject);
         Add("Prefabs/Cards/PlayableCard_Part3_Giant", card3.gameObject);
@@ -61,7 +76,12 @@ internal static class ModdedResourceManager
             // maybe we should remove the configuration
         }
     }
-    internal static void Add(string path, GameObject resource)
+    /// <summary>
+    /// Add a resource to modded additional resources, supporting only GameObject.
+    /// </summary>
+    /// <param name="path">The path of the resource.</param>
+    /// <param name="resource">The content of the resource, supporting only GameObject</param>
+    public static void Add(string path, GameObject resource)
     {
         if (resources.ContainsKey(path))
         {
@@ -85,4 +105,6 @@ internal static class ModdedResourceManager
             __result = resources[path];
         }
     }
+    private static readonly Vector3 GIANT_RENDERER_POSITION = new Vector3(-1.67f, -0.52f, 0f);
+    private static readonly Vector3 GIANT_RENDERER_SCALE = new Vector3(4.4f, 2.1f, 1f);
 }

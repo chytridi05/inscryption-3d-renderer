@@ -12,6 +12,14 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The added wizard card animation controller component.</param>
     public static void OnAwake(this WizardCardAnimationController anim)
     {
+        if (anim.GetComponent<Animator>() == null)
+        {
+            anim.gameObject.AddComponent<Animator>();
+        }
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     /// <summary>
     /// The callback method when the giant wizard card animation controller is added.
@@ -19,6 +27,10 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The added giant wizard card animation controller component.</param>
     public static void OnAwake(this GiantWizardCardAnimationController anim)
     {
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     /// <summary>
     /// The callback method when the paper card animation controller is destroyed.
@@ -75,8 +87,7 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The enabled giant wizard card animation controller component.</param>
     public static void OnEnabled(this GiantWizardCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the wizard card animation controller is disabled.
@@ -100,8 +111,7 @@ public static class WizardCardAnimationExtension
     /// <param name="anim">The disabled giant wizard card animation controller component.</param>
     public static void OnDisabled(this GiantWizardCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
 }
 

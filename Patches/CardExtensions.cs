@@ -31,7 +31,7 @@ public static class CardExtensions
     }
     public static void AddRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
-        Component comp = UnityEngine.Object.Instantiate(anim.Card.GetType().GetCardPrefab(anim.GetTemple()).GetComponent(anim.GetType()));
+        Component comp = UnityEngine.Object.Instantiate(anim.Card.GetType().GetPrefab(anim).GetComponent(anim.GetType()));
         comp.gameObject.SetActive(value: false);
         while (comp.transform.childCount > 0)
         {
@@ -87,9 +87,10 @@ public static class CardExtensions
     }
     public static void DestroyRenderer(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
+        anim.DisableRenderer();
         UnityEngine.Object.Destroy(anim);
         Transform transform = anim.cardRenderer.transform;
-        while (!transform.IsChildOf(anim.transform))
+        while (transform.parent != anim.transform)
         {
             transform = transform.parent;
         }
@@ -157,7 +158,7 @@ public static class CardExtensions
             (anim as PaperCardAnimationController).OnEnabled();
             if (anim is GiantCardAnimationController)
             {
-                (anim as PaperCardAnimationController).OnEnabled();
+                (anim as GiantCardAnimationController).OnEnabled();
             }
         }
         else if (anim is GravestoneCardAnimationController)
@@ -247,12 +248,30 @@ public static class CardExtensions
     public static void SetRenderer(this Card card, CardTemple temple, bool giant = false)
     {
         CardAnimationController3D anim = card.GetAnim();
-        if (anim != null && anim.GetTemple() == temple && anim.IsGiant() == giant)
+        if (anim != null && (anim.GetTemple() != temple || anim.IsGiant() != giant))
         {
-            return;
+            anim.DisableRenderer();
         }
-        card.GetAnim()?.DisableRenderer();
-        card.GetAnim(temple, giant)?.EnableRenderer();
+        anim = card.GetAnim(temple, giant);
+        if (anim == null)
+        {
+            switch (temple)
+            {
+                case CardTemple.Nature:
+                    anim = giant ? card.AddRenderer<GiantCardAnimationController>() : card.AddRenderer<PaperCardAnimationController>();
+                    break;
+                case CardTemple.Undead:
+                    anim = giant ? card.AddRenderer<GiantGravestoneCardAnimationController>() : card.AddRenderer<GravestoneCardAnimationController>();
+                    break;
+                case CardTemple.Tech:
+                    anim = giant ? card.AddRenderer<GiantDiskCardAnimationController>() : card.AddRenderer<DiskCardAnimationController>();
+                    break;
+                case CardTemple.Wizard:
+                    anim = giant ? card.AddRenderer<GiantWizardCardAnimationController>() : card.AddRenderer<WizardCardAnimationController>();
+                    break;
+            }
+        }
+        anim.EnableRenderer();
     }
     /// <summary>
     /// Get enabled 3d card animation controller component from the card, or null if no enabled component exists.
@@ -339,8 +358,9 @@ public static class CardExtensions
     /// <typeparam name="T">The card type</typeparam>
     /// <param name="temple">The card temple</param>
     /// <returns>The card component on the prefab of given type and temple</returns>
-    public static T GetPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetCardPrefab(temple, giant) as T;
-    public static Component GetCardPrefab(this Type type, CardTemple temple = CardTemple.Nature, bool giant = false)
+    public static T GetPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetPrefab(temple, giant) as T;
+    public static T GetPrefab<T>(CardAnimationController3D anim) where T : Card => typeof(T).GetPrefab(anim) as T;
+    public static Component GetPrefab(this Type type, CardTemple temple = CardTemple.Nature, bool giant = false)
     {
         string path = "Prefabs/Cards/" + type.Name;
         switch (temple)
@@ -361,6 +381,7 @@ public static class CardExtensions
         }
         return Resources.Load<GameObject>(path).GetComponent(type);
     }
+    public static Component GetPrefab(this Type type, CardAnimationController3D anim) => GetPrefab(type, anim.GetTemple(), anim.IsGiant());
     [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
     private static void Anim(Card __instance, ref CardAnimationController __result)
     {

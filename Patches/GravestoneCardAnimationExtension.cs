@@ -27,6 +27,10 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The added giant gravestone card animation controller component.</param>
     public static void OnAwake(this GiantGravestoneCardAnimationController anim)
     {
+        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        {
+            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+        }
     }
     /// <summary>
     /// The callback method when the paper card animation controller is destroyed.
@@ -35,7 +39,11 @@ public static class GravestoneCardAnimationExtension
     public static void OnDestroy(this GravestoneCardAnimationController anim)
     {
         Transform armAnim = anim.armAnim.transform;
-        while (!armAnim.IsChildOf(anim.transform))
+        if (armAnim == null)
+        {
+            return;
+        }
+        while (armAnim.parent != anim.transform)
         {
             armAnim = armAnim.parent;
         }
@@ -81,8 +89,7 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The enabled giant gravestone card animation controller component.</param>
     public static void OnEnabled(this GiantGravestoneCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is disabled.
@@ -105,8 +112,7 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The enabled disabled gravestone card animation controller component.</param>
     public static void OnDisable(this GiantGravestoneCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
     private static bool Prefix(GravestoneCardAnimationController __instance)

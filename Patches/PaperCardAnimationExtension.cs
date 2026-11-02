@@ -87,8 +87,7 @@ public static class PaperCardAnimationExtension
     /// <param name="anim">The enabled giant paper card animation controller component.</param>
     public static void OnEnabled(this GiantCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition += new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(4.4f, 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the paper card animation controller is disabled.
@@ -112,7 +111,6 @@ public static class PaperCardAnimationExtension
     /// <param name="anim">The disabled giant paper card animation controller component.</param>
     public static void OnDisabled(this GiantCardAnimationController anim)
     {
-        anim.cardRenderer.transform.localPosition -= new Vector3(-1.67f, -0.52f, 0f);
-        anim.cardRenderer.transform.localScale.Scale(new Vector3(1f / 4.4f, 1f / 2.1f, 1f));
+        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
 }
