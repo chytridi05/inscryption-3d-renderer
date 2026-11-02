@@ -81,7 +81,6 @@ public class Plugin : BaseUnityPlugin
         {
             Transform parent = Singleton<TurnManager>.Instance.transform.parent;
             WizardPortraitSlotManager portraitSlots = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
-            // TODO: duplicate portrait slots to 5 in resource manager
             for (int i = 0; i < portraitSlots.playerSlots.Count; i++)
             {
                 if (i < Singleton<BoardManager>.Instance.playerSlots.Count)

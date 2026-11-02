@@ -33,6 +33,13 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
+        WizardPortraitSlotManager portraitSlots = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>();
+        WizardBattlePortraitSlot portraitSlot1 = UnityEngine.Object.Instantiate(portraitSlots.playerSlots[0], portraitSlots.playerSlots[0].transform.parent);
+        WizardBattlePortraitSlot portraitSlot2 = UnityEngine.Object.Instantiate(portraitSlots.opponentSlots[0], portraitSlots.opponentSlots[0].transform.parent);
+        portraitSlot1.gameObject.name = "3DPortraitSlot (4)";
+        portraitSlot2.gameObject.name = "3DPortraitSlot (4)";
+        portraitSlot1.transform.localPosition = new Vector3(20f, 0f, 0f);
+        portraitSlot2.transform.localPosition = new Vector3(20f, 0f, 0f);
         PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>());
         PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>());
         PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>());
