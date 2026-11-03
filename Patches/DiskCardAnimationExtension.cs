@@ -24,7 +24,7 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The destroyed paper card animation controller component.</param>
     public static void OnDestroyed(this DiskCardAnimationController anim)
     {
-        Transform weaponAnim = anim.weaponAnim.transform;
+        Transform weaponAnim = anim.weaponAnim?.transform;
         if (weaponAnim == null)
         {
             return;

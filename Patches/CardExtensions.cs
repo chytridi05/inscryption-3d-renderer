@@ -23,7 +23,13 @@ public static class CardExtensions
     /// <returns>The instantiated 3d card animation controller component.</returns>
     public static Component Instantiate(this Card card, Type type, Action<Component> action = null)
     {
+        float intendedRendererYPos = 0f;
+        if (card.GetAnim() != null)
+        {
+            intendedRendererYPos = card.GetAnim().intendedRendererYPos;
+        }
         CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
+        anim.intendedRendererYPos = intendedRendererYPos;
         if (anim == null)
         {
             return null;
@@ -63,6 +69,7 @@ public static class CardExtensions
         {
             (anim as WizardCardAnimationController).OnInstantiated();
         }
+        anim.Disable();
         action?.Invoke(anim);
     }
     /// <summary>
@@ -367,7 +374,7 @@ public static class CardExtensions
                 path += "_Part3";
                 break;
         }
-        if (giant && typeof(PlayableCard).IsAssignableFrom(type))
+        if (giant && typeof(PlayableCard).IsAssignableFrom(type)) // not sure whether to introduce giant selectable cards in the future
         {
             path += "_Giant";
         }

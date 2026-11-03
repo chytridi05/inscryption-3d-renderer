@@ -24,35 +24,35 @@ public static class CardAnimationControllerExtensions
     }
     public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>(x => x.Disable())).PlayBloodCostParticles();
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).PlayBloodCostParticles();
     }
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>(x => x.Disable())).SetMarkedForFishHook(marked);
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).SetMarkedForFishHook(marked);
     }
     public static void SetWeaponMesh(this CardAnimationController anim, DiskCardWeapon weapon)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).SetWeaponMesh(weapon);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).SetWeaponMesh(weapon);
     }
     public static void ShowWeaponAnim(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).ShowWeaponAnim();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).ShowWeaponAnim();
     }
     public static void HideWeaponAnim(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).HideWeaponAnim();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).HideWeaponAnim();
     }
     public static void AimWeaponAnim(this CardAnimationController anim, Vector3 target)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).AimWeaponAnim(target);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).AimWeaponAnim(target);
     }
     public static void Expand(this CardAnimationController anim, bool immediate = false)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).Expand(immediate);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Expand(immediate);
     }
     public static void Contract(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).Contract();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Contract();
     }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()
@@ -104,5 +104,13 @@ public static class CardAnimationControllerPatches
     private static bool Awake(CardAnimationController3D __instance)
     {
         return __instance.cardRenderer != null;
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController3D.SetRendererYPos))]
+    private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
+    {
+        foreach (CardAnimationController3D anim in __instance.GetComponents<CardAnimationController3D>())
+        {
+            anim.intendedRendererYPos = yPos;
+        }
     }
 }

@@ -27,7 +27,7 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The destroyed paper card animation controller component.</param>
     public static void OnDestroyed(this GravestoneCardAnimationController anim)
     {
-        Transform armAnim = anim.armAnim.transform;
+        Transform armAnim = anim.armAnim?.transform;
         if (armAnim == null)
         {
             return;
