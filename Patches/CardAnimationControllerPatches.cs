@@ -6,7 +6,7 @@ using UnityEngine;
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(CardAnimationController3D))]
-public static class CardAnimationExtension
+public static class CardAnimationControllerExtensions
 {
     public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
@@ -83,7 +83,7 @@ public static class CardAnimationExtension
             {
                 continue;
             }
-            MethodInfo replacement = AccessTools.Method(typeof(CardAnimationExtension), original.Name);
+            MethodInfo replacement = AccessTools.Method(typeof(CardAnimationControllerExtensions), original.Name);
             if (replacement != null)
             {
                 codes[i - 1].opcode = OpCodes.Nop;
@@ -93,5 +93,15 @@ public static class CardAnimationExtension
             }
         }
         return codes;
+    }
+}
+
+[HarmonyPatch(typeof(CardAnimationController3D))]
+public static class CardAnimationControllerPatches
+{
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController3D.Awake))]
+    private static bool Awake(CardAnimationController3D __instance)
+    {
+        return __instance.cardRenderer != null;
     }
 }

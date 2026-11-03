@@ -10,7 +10,7 @@ internal static class WizardBattlePortraitSlotPatches
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
     private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
     {
-        __result = __result && otherCard.Info.temple == CardTemple.Wizard;
+        __result &= otherCard.Info.temple == CardTemple.Wizard;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
@@ -27,18 +27,18 @@ internal static class WizardBattlePortraitSlotPatches
             yield return instruction;
         }
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
     private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
     {
-        __result = __result && card.Info.temple == CardTemple.Wizard;
+        __result &= card.Info.temple == CardTemple.Wizard;
     }
-    private static void OnCardPlayed(PlayableCard otherCard)
+    private static void OnCardPlayed(MagnificusDuelDisk instance)
     {
-        if (Singleton<MagnificusDuelDisk>.Instance != null)
+        if (instance != null)
         {
-            Singleton<MagnificusDuelDisk>.Instance.OnCardPlayed();
+            instance.OnCardPlayed();
             return;
         }
-        AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, otherCard.Slot.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
+        AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
     }
 }
