@@ -3,9 +3,15 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Prepare and register additional resource templates used by the 3d card models.
+/// </summary>
 [HarmonyPatch(typeof(Resources))]
 internal static class ModdedResourceManager
 {
+    /// <summary>
+    /// Prepare card render cameras, wizard portrait slots and additional card prefabs.
+    /// </summary>
     internal static void OnAwake()
     {
         if (resourcesRoot == null)
@@ -90,10 +96,10 @@ internal static class ModdedResourceManager
         Add("Prefabs/Cards/SelectableCard_Magnificus", card4.gameObject);
     }
     /// <summary>
-    /// Add a resource to modded additional resources, supporting only GameObject.
+    /// Add a GameObject resource under the given path if the path is not already registered.
     /// </summary>
-    /// <param name="path">The path of the resource.</param>
-    /// <param name="resource">The content of the resource, supporting only GameObject</param>
+    /// <param name="path">The resource path to register.</param>
+    /// <param name="resource">The resource template to parent under the persistent resources root.</param>
     public static void Add(string path, GameObject resource)
     {
         if (resources.ContainsKey(path))
@@ -103,7 +109,13 @@ internal static class ModdedResourceManager
         resource.transform.SetParent(resourcesRoot.transform);
         resources.Add(path, resource);
     }
+    /// <summary>
+    /// The inactive, persistent parent of additional resource templates.
+    /// </summary>
     private static GameObject resourcesRoot;
+    /// <summary>
+    /// The additional resource templates registered by their resource paths.
+    /// </summary>
     private static Dictionary<string, GameObject> resources = new();
     [HarmonyPostfix, HarmonyPatch(nameof(Resources.Load), new[] { typeof(string), typeof(Type) })]
     private static void Load(string path, ref UnityEngine.Object __result)
@@ -113,6 +125,12 @@ internal static class ModdedResourceManager
             __result = resources[path];
         }
     }
+    /// <summary>
+    /// The local position applied to the generated giant card renderers.
+    /// </summary>
     private static readonly Vector3 GIANT_RENDERER_POSITION = new Vector3(-1.67f, -0.52f, 0f);
+    /// <summary>
+    /// The per-axis scale multiplier applied to the generated giant card renderers.
+    /// </summary>
     private static readonly Vector3 GIANT_RENDERER_SCALE = new Vector3(4.4f, 2.1f, 1f);
 }

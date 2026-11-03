@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Extension callbacks for managing the lifetime and display settings of disk card models.
+/// </summary>
 [HarmonyPatch(typeof(DiskCardAnimationController))]
 public static class DiskCardAnimationExtension
 {
     /// <summary>
-    /// The callback method when the disk card animation controller is added.
+    /// The callback method when the disk card animation controller is instantiated.
     /// </summary>
-    /// <param name="anim">The added disk card animation controller component.</param>
+    /// <param name="anim">The instantiated disk card animation controller component.</param>
     public static void OnInstantiated(this DiskCardAnimationController anim)
     {
         anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
@@ -19,9 +22,9 @@ public static class DiskCardAnimationExtension
         }
     }
     /// <summary>
-    /// The callback method when the paper card animation controller is destroyed.
+    /// The callback method when the disk card animation controller is scheduled for destruction.
     /// </summary>
-    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    /// <param name="anim">The disk card animation controller component being destroyed.</param>
     public static void OnDestroyed(this DiskCardAnimationController anim)
     {
         Transform weaponAnim = anim.weaponAnim?.transform;
@@ -91,6 +94,9 @@ public static class DiskCardAnimationExtension
             }
         }
     }
+    /// <summary>
+    /// The immediate child object names whose renderers are shown or hidden with the disk stats layer.
+    /// </summary>
     private static readonly string[] NAMES = new[]
     {
         "Rails",
@@ -101,6 +107,9 @@ public static class DiskCardAnimationExtension
     };
 }
 
+/// <summary>
+/// The disk card animation controller type used for giant cards.
+/// </summary>
 public class GiantDiskCardAnimationController : DiskCardAnimationController
 {
 }

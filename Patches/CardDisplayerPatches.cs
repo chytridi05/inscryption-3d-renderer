@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Patches for handling emissive portrait lookup failures.
+/// </summary>
 [HarmonyPatch(typeof(CardDisplayer3D))]
 internal static class CardDisplayerPatches
 {

@@ -6,6 +6,9 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Patches for resolving wizard battle portraits and projectile targets across card temples.
+/// </summary>
 [HarmonyPatch(typeof(WizardBattlePortraitSlot))]
 internal static class WizardBattlePortraitSlotPatches
 {
@@ -61,6 +64,11 @@ internal static class WizardBattlePortraitSlotPatches
         }
         return codes;
     }
+    /// <summary>
+    /// Get the projectile impact point from the slot's wizard portrait, card position or slot position, in that order.
+    /// </summary>
+    /// <param name="slot">The target wizard battle portrait slot.</param>
+    /// <returns>The portrait's projectile impact point, or the card or slot world position when no portrait exists.</returns>
     private static Vector3 ProjectileImpactPoint(WizardBattlePortraitSlot slot)
     {
         if (slot.WizardPortrait != null)

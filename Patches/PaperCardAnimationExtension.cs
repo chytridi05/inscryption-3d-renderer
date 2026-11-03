@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Extension callbacks for managing the lifetime and display settings of paper card models.
+/// </summary>
 [HarmonyPatch(typeof(PaperCardAnimationController))]
 public static class PaperCardAnimationExtension
 {
     /// <summary>
-    /// The callback method when the paper card animation controller is added.
+    /// The callback method when the paper card animation controller is instantiated.
     /// </summary>
-    /// <param name="anim">The added paper card animation controller component.</param>
+    /// <param name="anim">The instantiated paper card animation controller component.</param>
     public static void OnInstantiated(this PaperCardAnimationController anim)
     {
         if (anim.GetComponent<Animator>() == null)
@@ -26,9 +29,9 @@ public static class PaperCardAnimationExtension
         }
     }
     /// <summary>
-    /// The callback method when the paper card animation controller is destroyed.
+    /// The callback method when the paper card animation controller is scheduled for destruction.
     /// </summary>
-    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    /// <param name="anim">The paper card animation controller component being destroyed.</param>
     public static void OnDestroyed(this PaperCardAnimationController anim)
     {
     }
