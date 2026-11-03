@@ -96,6 +96,41 @@ public class Plugin : BaseUnityPlugin
             }
         }
     }
+#if DEBUG
+    private void Update()
+    {
+        if (Singleton<BoardManager>.Instance != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Q))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.SetFaceDown(!x.Card.Anim.FaceDown));
+            }
+            else if (Input.GetKeyDown(KeyCode.Z))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayAttackAnimation(true, x.Card.slot.opposingSlot));
+            }
+            else if (Input.GetKeyDown(KeyCode.X))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayAttackAnimation(false, x.Card.slot.opposingSlot));
+            }
+            else if (Input.GetKeyDown(KeyCode.LeftBracket))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.EnterBoard(0.3f, new Vector3(1f, 4f, 3f)));
+            }
+            else if (Input.GetKeyDown(KeyCode.RightBracket))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.EnterBoard(0.3f, new Vector3(-1f, -1f, 6f)));
+            }
+            else if (Input.GetKeyDown(KeyCode.Equals))
+            {
+                StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, false));
+            }
+            else if (Input.GetKeyDown(KeyCode.RightBracket))
+            {
+                StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, true));
+            }
+        }
+    }
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
     private static void Debug(AscensionSaveData __instance)
     {
@@ -126,5 +161,6 @@ public class Plugin : BaseUnityPlugin
             __instance.currentRun.playerDeck.AddCard(card);
         }
     }
+#endif
     private static readonly Harmony harmony = new(GUID);
 }
