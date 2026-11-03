@@ -49,19 +49,19 @@ public class Plugin : BaseUnityPlugin
             bool flag3 = name.ToLowerInvariant().Contains("part3");
             if (flag1 || flag2 || flag3)
             {
-                CardRenderCamera = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(), parent);
+                CardRenderCamera = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(), parent, true);
             }
             if (!flag1)
             {
-                CardRenderCamera_Grimora = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(), parent);
+                CardRenderCamera_Grimora = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(), parent, true);
             }
             if (!flag2)
             {
-                CardRenderCamera_Magnificus = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(), parent);
+                CardRenderCamera_Magnificus = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(), parent, true);
             }
             if (!flag3)
             {
-                CardRenderCamera_Part3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent);
+                CardRenderCamera_Part3 = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent, true);
             }
         }
         if (Singleton<TurnManager>.Instance != null && Singleton<BoardManager>.Instance != null)
@@ -103,10 +103,10 @@ public class Plugin : BaseUnityPlugin
         {
             "Gravedigger",
             "Gravedigger",
-            "Draugr",
-            "Zombie",
+            "Gravedigger",
             "FrankNStein",
-            "MineCart",
+            "FrankNStein",
+            "BatteryBot",
             "BatteryBot",
             "Shieldbot",
             "Sniper",
@@ -119,6 +119,9 @@ public class Plugin : BaseUnityPlugin
         })
         {
             CardInfo card = CardLoader.GetCardByName(name);
+            card.cost = 0;
+            card.bonesCost = 0;
+            card.energyCost = 0;
             card.gemsCost = new();
             __instance.currentRun.playerDeck.AddCard(card);
         }

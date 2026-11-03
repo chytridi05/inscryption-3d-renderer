@@ -24,10 +24,11 @@ internal static class ModdedResourceManager
         for (int i = 0; i < paths.Length; i++)
         {
             CardRenderCamera renderCamera = Resources.Load<GameObject>(paths[i]).GetComponent<CardRenderCamera>();
-            renderCamera.transform.localPosition = Vector3.up * 20f * (i + 4);
+            renderCamera.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            renderCamera.transform.localPosition += Vector3.up * 20f * (i + 1);
             RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
             RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
-            foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>())
+            foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))
             {
                 if (camera.targetTexture == renderCamera.snapshotRenderTexture)
                 {
