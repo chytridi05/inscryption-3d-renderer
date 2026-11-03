@@ -67,6 +67,10 @@ public class Plugin : BaseUnityPlugin
         if (Singleton<TurnManager>.Instance != null && Singleton<BoardManager>.Instance != null)
         {
             Transform parent = Singleton<TurnManager>.Instance.transform.parent;
+            if (parent.GetComponentInChildren<WizardPortraitSlotManager>() != null)
+            {
+                return;
+            }
             WizardPortraitSlotManager portraitSlots = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
             for (int i = 0; i < portraitSlots.playerSlots.Count; i++)
             {
@@ -85,7 +89,7 @@ public class Plugin : BaseUnityPlugin
             {
                 if (i >= Singleton<BoardManager>.Instance.opponentSlots.Count)
                 {
-                    portraitSlots.playerSlots[i].gameObject.SetActive(value: false);
+                    portraitSlots.opponentSlots[i].gameObject.SetActive(value: false);
                     continue;
                 }
                 portraitSlots.opponentSlots[i].cardSlot = Singleton<BoardManager>.Instance.opponentSlots[i];

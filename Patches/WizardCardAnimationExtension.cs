@@ -16,9 +16,9 @@ public static class WizardCardAnimationExtension
         {
             anim.gameObject.AddComponent<Animator>();
         }
-        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        if (anim.GetComponent<AudioKeyframeEvents>() == null)
         {
-            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<AudioKeyframeEvents>()), anim.gameObject.AddComponent<AudioKeyframeEvents>());
         }
     }
     /// <summary>

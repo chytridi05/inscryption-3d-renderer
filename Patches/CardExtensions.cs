@@ -242,6 +242,7 @@ public static class CardExtensions
                 (anim as GiantWizardCardAnimationController).OnDisabled();
             }
         }
+        anim.Card.GetAnim()?.EnableRenderer(); // to recover components of existing renderer if any
         action?.Invoke(anim);
     }
     public static void SyncRenderer(this Card card) => card.SetRenderer(card.Info.temple, card.Info.HasTrait(Trait.Giant));
@@ -375,7 +376,7 @@ public static class CardExtensions
                 path += "_Part3";
                 break;
         }
-        if (giant)
+        if (giant && typeof(PlayableCard).IsAssignableFrom(type))
         {
             path += "_Giant";
         }
