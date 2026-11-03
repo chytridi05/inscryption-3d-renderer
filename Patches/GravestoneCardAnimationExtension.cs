@@ -16,10 +16,6 @@ public static class GravestoneCardAnimationExtension
         {
             anim.gameObject.AddComponent<Animator>();
         }
-        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
-        {
-            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
-        }
     }
     /// <summary>
     /// The callback method when the giant gravestone card animation controller is added.

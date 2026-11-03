@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
 using UnityEngine;
@@ -13,34 +14,32 @@ internal static class WizardBattlePortraitSlotPatches
     {
         __result &= otherCard.Info.temple == CardTemple.Wizard;
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve))]
+    private static IEnumerator OnOtherCardResolve(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
     {
-        MethodInfo original = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
-        MethodInfo replacement = AccessTools.Method(typeof(WizardBattlePortraitSlotPatches), nameof(OnCardPlayed));
-        foreach (CodeInstruction instruction in instructions)
+        if (SaveManager.SaveFile.IsMagnificus)
         {
-            if (instruction.Calls(original))
-            {
-                instruction.opcode = OpCodes.Call;
-                instruction.operand = replacement;
-            }
-            yield return instruction;
+            yield return original;
+            yield break;
         }
+        if (otherCard.Dead)
+        {
+            __instance.queueCardAnim.Play("hidden", 0, 0f);
+            AudioController.Instance.PlaySound2D("glitch", MixerGroup.None, 0.6f);
+            Singleton<UIManager>.Instance.Effects.GetEffect<ScreenGlitchEffect>().SetIntensity(1f, 0.1f);
+            yield break;
+        }
+        if (__instance.cardSlot.IsPlayerSlot)
+        {
+            AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
+            yield return new WaitForSeconds(0.25f);
+        }
+        __instance.SummonPortraitForCard(otherCard);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
     private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
     {
         __result &= card.Info.temple == CardTemple.Wizard;
-    }
-    private static void OnCardPlayed(MagnificusDuelDisk instance)
-    {
-        if (instance != null)
-        {
-            instance.OnCardPlayed();
-            return;
-        }
-        AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
     private static IEnumerable<CodeInstruction> PlayAttackAnimation(IEnumerable<CodeInstruction> instructions)
