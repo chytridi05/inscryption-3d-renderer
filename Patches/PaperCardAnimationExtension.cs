@@ -10,7 +10,7 @@ public static class PaperCardAnimationExtension
     /// The callback method when the paper card animation controller is added.
     /// </summary>
     /// <param name="anim">The added paper card animation controller component.</param>
-    public static void OnAwake(this PaperCardAnimationController anim)
+    public static void OnInstantiated(this PaperCardAnimationController anim)
     {
         if (anim.GetComponent<Animator>() == null)
         {
@@ -20,14 +20,7 @@ public static class PaperCardAnimationExtension
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<AudioKeyframeEvents>()), anim.gameObject.AddComponent<AudioKeyframeEvents>());
         }
-    }
-    /// <summary>
-    /// The callback method when the giant paper card animation controller is added.
-    /// </summary>
-    /// <param name="anim">The added giant paper card animation controller component.</param>
-    public static void OnAwake(this GiantCardAnimationController anim)
-    {
-        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        if (anim is GiantCardAnimationController && anim.GetComponent<TableAnimationKeyframeEvents>() == null)
         {
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
@@ -36,14 +29,7 @@ public static class PaperCardAnimationExtension
     /// The callback method when the paper card animation controller is destroyed.
     /// </summary>
     /// <param name="anim">The destroyed paper card animation controller component.</param>
-    public static void OnDestroy(this PaperCardAnimationController anim)
-    {
-    }
-    /// <summary>
-    /// The callback method when the giant paper card animation controller is destroyed.
-    /// </summary>
-    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
-    public static void OnDestroy(this GiantCardAnimationController anim)
+    public static void OnDestroyed(this PaperCardAnimationController anim)
     {
     }
     /// <summary>
@@ -65,6 +51,7 @@ public static class PaperCardAnimationExtension
         anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
         anim.GetComponent<Animator>().enabled = true;
         anim.GetComponent<AudioKeyframeEvents>().enabled = true;
+        anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = (anim as GiantCardAnimationController) != null;
         SelectableCard selectableCard = anim.Card as SelectableCard;
         if (selectableCard != null)
         {
@@ -82,14 +69,6 @@ public static class PaperCardAnimationExtension
         }
     }
     /// <summary>
-    /// The callback method when the giant paper card animation controller is enabled.
-    /// </summary>
-    /// <param name="anim">The enabled giant paper card animation controller component.</param>
-    public static void OnEnabled(this GiantCardAnimationController anim)
-    {
-        anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
-    }
-    /// <summary>
     /// The callback method when the paper card animation controller is disabled.
     /// </summary>
     /// <param name="anim">The disabled paper card animation controller component.</param>
@@ -102,15 +81,5 @@ public static class PaperCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-        anim.Card.GetComponent<Animator>().enabled = false;
-        anim.Card.GetComponent<AudioKeyframeEvents>().enabled = false;
-    }
-    /// <summary>
-    /// The callback method when the giant paper card animation controller is disabled.
-    /// </summary>
-    /// <param name="anim">The disabled giant paper card animation controller component.</param>
-    public static void OnDisabled(this GiantCardAnimationController anim)
-    {
-        anim.GetComponent<TableAnimationKeyframeEvents>().enabled = false;
     }
 }

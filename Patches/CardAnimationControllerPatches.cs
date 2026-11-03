@@ -24,35 +24,35 @@ public static class CardAnimationControllerExtensions
     }
     public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.AddRenderer<PaperCardAnimationController>(x => x.DisableRenderer())).PlayBloodCostParticles();
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>(x => x.Disable())).PlayBloodCostParticles();
     }
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.AddRenderer<PaperCardAnimationController>(x => x.DisableRenderer())).SetMarkedForFishHook(marked);
+        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>(x => x.Disable())).SetMarkedForFishHook(marked);
     }
     public static void SetWeaponMesh(this CardAnimationController anim, DiskCardWeapon weapon)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).SetWeaponMesh(weapon);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).SetWeaponMesh(weapon);
     }
     public static void ShowWeaponAnim(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).ShowWeaponAnim();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).ShowWeaponAnim();
     }
     public static void HideWeaponAnim(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).HideWeaponAnim();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).HideWeaponAnim();
     }
     public static void AimWeaponAnim(this CardAnimationController anim, Vector3 target)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).AimWeaponAnim(target);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).AimWeaponAnim(target);
     }
     public static void Expand(this CardAnimationController anim, bool immediate = false)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).Expand(immediate);
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).Expand(immediate);
     }
     public static void Contract(this CardAnimationController anim)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.AddRenderer<DiskCardAnimationController>(x => x.DisableRenderer())).Contract();
+        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>(x => x.Disable())).Contract();
     }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()

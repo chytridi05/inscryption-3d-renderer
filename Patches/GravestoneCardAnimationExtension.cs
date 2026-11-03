@@ -10,20 +10,13 @@ public static class GravestoneCardAnimationExtension
     /// The callback method when the gravestone card animation controller is added.
     /// </summary>
     /// <param name="anim">The added gravestone card animation controller component.</param>
-    public static void OnAwake(this GravestoneCardAnimationController anim)
+    public static void OnInstantiated(this GravestoneCardAnimationController anim)
     {
         if (anim.GetComponent<Animator>() == null)
         {
             anim.gameObject.AddComponent<Animator>();
         }
-    }
-    /// <summary>
-    /// The callback method when the giant gravestone card animation controller is added.
-    /// </summary>
-    /// <param name="anim">The added giant gravestone card animation controller component.</param>
-    public static void OnAwake(this GiantGravestoneCardAnimationController anim)
-    {
-        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        if (anim is GiantGravestoneCardAnimationController && anim.GetComponent<TableAnimationKeyframeEvents>() == null)
         {
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
@@ -32,7 +25,7 @@ public static class GravestoneCardAnimationExtension
     /// The callback method when the paper card animation controller is destroyed.
     /// </summary>
     /// <param name="anim">The destroyed paper card animation controller component.</param>
-    public static void OnDestroy(this GravestoneCardAnimationController anim)
+    public static void OnDestroyed(this GravestoneCardAnimationController anim)
     {
         Transform armAnim = anim.armAnim.transform;
         if (armAnim == null)
@@ -45,13 +38,6 @@ public static class GravestoneCardAnimationExtension
         }
         armAnim.SetParent(null);
         UnityEngine.Object.Destroy(armAnim.gameObject);
-    }
-    /// <summary>
-    /// The callback method when the giant paper card animation controller is destroyed.
-    /// </summary>
-    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
-    public static void OnDestroy(this GiantGravestoneCardAnimationController anim)
-    {
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is enabled.
@@ -71,6 +57,8 @@ public static class GravestoneCardAnimationExtension
         anim.Card.defaultCardback = null;
         anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/GravestoneCard/GravestoneCardAnim");
         anim.GetComponent<Animator>().enabled = true;
+        anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
+        anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = (anim as GiantGravestoneCardAnimationController) != null;
         SelectableCard selectableCard = anim.Card as SelectableCard;
         if (selectableCard != null)
         {
@@ -78,14 +66,6 @@ public static class GravestoneCardAnimationExtension
             selectableCard.localRotationOffset = Vector3.zero;
             selectableCard.dustParticles = null;
         }
-    }
-    /// <summary>
-    /// The callback method when the giant gravestone card animation controller is enabled.
-    /// </summary>
-    /// <param name="anim">The enabled giant gravestone card animation controller component.</param>
-    public static void OnEnabled(this GiantGravestoneCardAnimationController anim)
-    {
-        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is disabled.
@@ -100,15 +80,6 @@ public static class GravestoneCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-        anim.GetComponent<Animator>().enabled = false;
-    }
-    /// <summary>
-    /// The callback method when the giant gravestone card animation controller is disabled.
-    /// </summary>
-    /// <param name="anim">The enabled disabled gravestone card animation controller component.</param>
-    public static void OnDisable(this GiantGravestoneCardAnimationController anim)
-    {
-        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
     private static bool Prefix(GravestoneCardAnimationController __instance)

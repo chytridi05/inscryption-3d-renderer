@@ -76,9 +76,9 @@ internal static class ModdedResourceManager
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card3.GetAnim()), card3.gameObject.AddComponent<GiantDiskCardAnimationController>());
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card4.GetAnim()), card4.gameObject.AddComponent<WizardCardAnimationController>());
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(card4.GetStatsLayer()), card4.GetStatsLayer().gameObject.AddComponent<CanvasRenderStatsLayer>());
-        card1.GetComponent<GiantGravestoneCardAnimationController>().OnAwake();
-        card2.GetComponent<GiantWizardCardAnimationController>().OnAwake();
-        card3.GetComponent<GiantDiskCardAnimationController>().OnAwake();
+        card1.GetComponent<GiantGravestoneCardAnimationController>().OnInstantiated();
+        card2.GetComponent<GiantWizardCardAnimationController>().OnInstantiated();
+        card3.GetComponent<GiantDiskCardAnimationController>().OnInstantiated();
         UnityEngine.Object.Destroy(card1.GetAnim());
         UnityEngine.Object.Destroy(card2.GetAnim());
         UnityEngine.Object.Destroy(card3.GetAnim());

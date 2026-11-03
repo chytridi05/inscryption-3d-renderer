@@ -10,17 +10,10 @@ public static class DiskCardAnimationExtension
     /// The callback method when the disk card animation controller is added.
     /// </summary>
     /// <param name="anim">The added disk card animation controller component.</param>
-    public static void OnAwake(this DiskCardAnimationController anim)
+    public static void OnInstantiated(this DiskCardAnimationController anim)
     {
         anim.cardRenderer.GetComponent<DiskRenderStatsLayer>().conduitParent.GetComponent<DiskCardConduitIcon>().card = anim.Card as PlayableCard;
-    }
-    /// <summary>
-    /// The callback method when the giant disk card animation controller is added.
-    /// </summary>
-    /// <param name="anim">The added giant disk card animation controller component.</param>
-    public static void OnAwake(this GiantDiskCardAnimationController anim)
-    {
-        if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        if (anim is GiantDiskCardAnimationController && anim.GetComponent<TableAnimationKeyframeEvents>() == null)
         {
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
@@ -29,7 +22,7 @@ public static class DiskCardAnimationExtension
     /// The callback method when the paper card animation controller is destroyed.
     /// </summary>
     /// <param name="anim">The destroyed paper card animation controller component.</param>
-    public static void OnDestroy(this DiskCardAnimationController anim)
+    public static void OnDestroyed(this DiskCardAnimationController anim)
     {
         Transform weaponAnim = anim.weaponAnim.transform;
         if (weaponAnim == null)
@@ -42,13 +35,6 @@ public static class DiskCardAnimationExtension
         }
         weaponAnim.SetParent(null);
         UnityEngine.Object.Destroy(weaponAnim.gameObject);
-    }
-    /// <summary>
-    /// The callback method when the giant paper card animation controller is destroyed.
-    /// </summary>
-    /// <param name="anim">The destroyed giant paper card animation controller component.</param>
-    public static void OnDestroy(this GiantDiskCardAnimationController anim)
-    {
     }
     /// <summary>
     /// The callback method when the disk card animation controller is enabled.
@@ -73,6 +59,9 @@ public static class DiskCardAnimationExtension
         anim.Card.abilityIcons = cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
         anim.Card.statIcons = cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
         anim.Card.defaultCardback = null;
+        anim.GetComponent<Animator>()?.enabled = false;
+        anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
+        anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = (anim as GiantDiskCardAnimationController) != null;
         SelectableCard selectableCard = anim.Card as SelectableCard;
         if (selectableCard != null)
         {
@@ -80,14 +69,6 @@ public static class DiskCardAnimationExtension
             selectableCard.localRotationOffset = Vector3.down * 180f + Vector3.forward * 90f;
             selectableCard.dustParticles = null;
         }
-    }
-    /// <summary>
-    /// The callback method when the giant disk card animation controller is enabled.
-    /// </summary>
-    /// <param name="anim">The enabled giant disk card animation controller component.</param>
-    public static void OnEnabled(this GiantDiskCardAnimationController anim)
-    {
-        anim.GetComponent<AudioKeyframeEvents>().enabled = true;
     }
     /// <summary>
     /// The callback method when the disk card animation controller is disabled.
@@ -109,14 +90,6 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
-    }
-    /// <summary>
-    /// The callback method when the giant disk card animation controller is disabled.
-    /// </summary>
-    /// <param name="anim">The disabled giant disk card animation controller component.</param>
-    public static void OnDisabled(this GiantDiskCardAnimationController anim)
-    {
-        anim.GetComponent<AudioKeyframeEvents>().enabled = false;
     }
     private static readonly string[] NAMES = new[]
     {
