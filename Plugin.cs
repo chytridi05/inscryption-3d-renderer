@@ -172,7 +172,7 @@ public class Plugin : BaseUnityPlugin
         {
             item.Mods.Add(new()
             {
-                bloodCostAdjustment = -item.cost,
+                //bloodCostAdjustment = -item.cost,
                 bonesCostAdjustment = -item.bonesCost,
                 energyCostAdjustment = -item.energyCost,
                 nullifyGemsCost = true

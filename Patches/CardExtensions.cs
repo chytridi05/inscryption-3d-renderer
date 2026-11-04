@@ -76,7 +76,7 @@ public static class CardExtensions
         action?.Invoke(anim);
     }
     public static T Validate<T>(this CardAnimationController anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
-    public static Component Validate(this CardAnimationController anim, Type type, Action<Component> action = null) => type.IsInstanceOfType(anim) ? anim : anim.GetComponent(type) ?? anim.Card.Instantiate(type, action);
+    public static Component Validate(this CardAnimationController anim, Type type, Action<Component> action = null) => anim is CardAnimationController3D ? type.IsInstanceOfType(anim) ? anim : anim.GetComponent(type) ?? anim.Card.Instantiate(type, action) : null;
     /// <summary>
     /// Schedule a 3d card animation controller component and its subordinate objects for destruction.
     /// </summary>
@@ -310,7 +310,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetAnim().GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
+    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetAnim().cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
     /// <summary>
     /// Get the card temple of the 3d card animation controller.
     /// </summary>

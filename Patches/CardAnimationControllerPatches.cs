@@ -31,13 +31,14 @@ public static class CardAnimationControllerExtensions
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo replacement = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>(null)).GetGenericMethodDefinition();
+        MethodInfo insert = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>(null)).GetGenericMethodDefinition();
         for (int i = 0; i < codes.Count; i++)
         {
             if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
             {
                 codes[i].opcode = OpCodes.Call;
-                codes[i].operand = replacement.MakeGenericMethod(type);
+                codes[i].operand = null;
+                codes.Insert(++i, new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(type)));
             }
         }
         return codes;

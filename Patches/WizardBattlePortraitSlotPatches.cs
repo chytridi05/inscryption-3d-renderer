@@ -20,6 +20,10 @@ internal static class WizardBattlePortraitSlotPatches
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve))]
     private static IEnumerator OnOtherCardResolve(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
     {
+        if (ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + otherCard.Info.name) == null)
+        {
+            __instance.glitched = true;
+        }
         if (SaveManager.SaveFile.IsMagnificus)
         {
             yield return original;
@@ -53,14 +57,13 @@ internal static class WizardBattlePortraitSlotPatches
         MethodInfo replacement = AccessTools.Method(typeof(WizardBattlePortraitSlotPatches), nameof(ProjectileImpactPoint));
         for (int i = 0; i + 1 < codes.Count; i++)
         {
-            if (!codes[i].Calls(original1) || !codes[i + 1].Calls(original2))
+            if (codes[i].Calls(original1) && codes[i + 1].Calls(original2))
             {
-                continue;
+                codes[i].opcode = OpCodes.Nop;
+                codes[i].operand = null;
+                codes[i + 1].opcode = OpCodes.Call;
+                codes[i + 1].operand = replacement;
             }
-            codes[i].opcode = OpCodes.Nop;
-            codes[i].operand = null;
-            codes[i + 1].opcode = OpCodes.Call;
-            codes[i + 1].operand = replacement;
         }
         return codes;
     }
