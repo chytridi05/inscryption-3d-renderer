@@ -30,7 +30,6 @@ public class Plugin : BaseUnityPlugin
         Log = Logger;
         Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render 3d portraits for wizard card on board.").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
-        ModdedResourceManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Log.LogInfo("Loaded " + NAME + VERSION);
     }
