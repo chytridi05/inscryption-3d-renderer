@@ -4,6 +4,8 @@
 
 - The goal is to preserve these models and their animations when cards appear outside their original temple's scenes. This provides a presentation layer for mods that mix card temples; card pools, artwork and gameplay rules are handled by those mods.
 
+- CURRENT VERSION NOT COMPATIBLE WITH INSCRYPTION API OR ANY OTHER MODS!
+
 - Inspired by divisionbyz0rro's [Original Card Renderer](https://github.com/divisionbyz0rro/Infiniscryption/tree/main/DefaultRenderers), with automatic temple-based model selection, reusable model branches on each card, and native wizard portrait slots.
 
 ## Scope
