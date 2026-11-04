@@ -2,6 +2,9 @@
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Patches for selecting temple-specific prefabs when selectable cards are created.
+/// </summary>
 [HarmonyPatch(typeof(SelectableCardArray))]
 internal static class SelectableCardArrayPatches
 {

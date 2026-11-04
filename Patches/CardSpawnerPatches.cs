@@ -2,6 +2,9 @@
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Patches for selecting temple-specific prefabs when playable cards are spawned.
+/// </summary>
 [HarmonyPatch(typeof(CardSpawner))]
 internal static class CardSpawnerPatches
 {

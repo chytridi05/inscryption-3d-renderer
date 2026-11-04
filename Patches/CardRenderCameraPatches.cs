@@ -2,9 +2,17 @@
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Extensions and patches for selecting card render cameras by card temple.
+/// </summary>
 [HarmonyPatch(typeof(CardRenderCamera))]
 public static class CardRenderCameraPatches
 {
+    /// <summary>
+    /// Get the card render camera assigned to the render stats layer's card temple.
+    /// </summary>
+    /// <param name="layer">The render stats layer whose type determines the card temple.</param>
+    /// <returns>The card render camera assigned to the matching card temple.</returns>
     public static CardRenderCamera GetRenderCamera(this RenderStatsLayer layer)
     {
         switch (layer.GetType().GetTemple())

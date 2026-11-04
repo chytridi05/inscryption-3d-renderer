@@ -5,9 +5,16 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Extension methods for using temple-specific card animation effects across card models.
+/// </summary>
 [HarmonyPatch(typeof(CardAnimationController3D))]
 public static class CardAnimationControllerExtensions
 {
+    /// <summary>
+    /// Play the glitch-out animation for the card.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
         if ((anim as PaperCardAnimationController) != null)
@@ -22,34 +29,70 @@ public static class CardAnimationControllerExtensions
         }
         GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
     }
+    /// <summary>
+    /// Play blood cost particles using an existing or newly instantiated paper card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void PlayBloodCostParticles(this CardAnimationController anim)
     {
         (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).PlayBloodCostParticles();
     }
+    /// <summary>
+    /// Set the fish hook marker using an existing or newly instantiated paper card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
+    /// <param name="marked">Whether to show the fish hook marker.</param>
     public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
     {
         (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).SetMarkedForFishHook(marked);
     }
+    /// <summary>
+    /// Set the weapon model using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
+    /// <param name="weapon">The weapon model to display.</param>
     public static void SetWeaponMesh(this CardAnimationController anim, DiskCardWeapon weapon)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).SetWeaponMesh(weapon);
     }
+    /// <summary>
+    /// Play the weapon show animation using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void ShowWeaponAnim(this CardAnimationController anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).ShowWeaponAnim();
     }
+    /// <summary>
+    /// Play the weapon hide animation using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void HideWeaponAnim(this CardAnimationController anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).HideWeaponAnim();
     }
+    /// <summary>
+    /// Aim the weapon using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
+    /// <param name="target">The world position to aim the weapon at.</param>
     public static void AimWeaponAnim(this CardAnimationController anim, Vector3 target)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).AimWeaponAnim(target);
     }
+    /// <summary>
+    /// Play the expansion animation using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
+    /// <param name="immediate">Whether to show the expanded state immediately.</param>
     public static void Expand(this CardAnimationController anim, bool immediate = false)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Expand(immediate);
     }
+    /// <summary>
+    /// Play the contraction animation using an existing or newly instantiated disk card animation controller.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void Contract(this CardAnimationController anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Contract();
@@ -97,6 +140,9 @@ public static class CardAnimationControllerExtensions
     }
 }
 
+/// <summary>
+/// Patches for initializing 3d card animation controllers and synchronizing their intended renderer Y positions.
+/// </summary>
 [HarmonyPatch(typeof(CardAnimationController3D))]
 public static class CardAnimationControllerPatches
 {

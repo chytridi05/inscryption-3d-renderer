@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
+/// <summary>
+/// Extension callbacks for managing the lifetime and display settings of wizard card models.
+/// </summary>
 [HarmonyPatch(typeof(WizardCardAnimationController))]
 public static class WizardCardAnimationExtension
 {
     /// <summary>
-    /// The callback method when the wizard card animation controller is added.
+    /// The callback method when the wizard card animation controller is instantiated.
     /// </summary>
-    /// <param name="anim">The added wizard card animation controller component.</param>
+    /// <param name="anim">The instantiated wizard card animation controller component.</param>
     public static void OnInstantiated(this WizardCardAnimationController anim)
     {
         if (anim.GetComponent<Animator>() == null)
@@ -26,9 +29,9 @@ public static class WizardCardAnimationExtension
         }
     }
     /// <summary>
-    /// The callback method when the paper card animation controller is destroyed.
+    /// The callback method when the wizard card animation controller is scheduled for destruction.
     /// </summary>
-    /// <param name="anim">The destroyed paper card animation controller component.</param>
+    /// <param name="anim">The wizard card animation controller component being destroyed.</param>
     public static void OnDestroyed(this WizardCardAnimationController anim)
     {
     }
@@ -84,6 +87,9 @@ public static class WizardCardAnimationExtension
     }
 }
 
+/// <summary>
+/// The wizard card animation controller type used for giant cards.
+/// </summary>
 public class GiantWizardCardAnimationController : WizardCardAnimationController
 {
 }
