@@ -20,34 +20,6 @@ internal static class ModdedResourceManager
             resourcesRoot.SetActive(value: false);
             UnityEngine.Object.DontDestroyOnLoad(resourcesRoot);
         }
-        string[] paths = new[]
-        {
-            "Prefabs/Cards/CardRenderCamera",
-            "Prefabs/Cards/CardRenderCamera_Grimora",
-            "Prefabs/Cards/CardRenderCamera_Magnificus",
-            "Prefabs/Cards/CardRenderCamera_Part3"
-        };
-        for (int i = 0; i < paths.Length; i++)
-        {
-            CardRenderCamera renderCamera = Resources.Load<GameObject>(paths[i]).GetComponent<CardRenderCamera>();
-            renderCamera.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-            renderCamera.transform.localPosition += Vector3.up * 20f * (i + 1);
-            RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
-            RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
-            foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))
-            {
-                if (camera.targetTexture == renderCamera.snapshotRenderTexture)
-                {
-                    camera.targetTexture = renderTexture;
-                }
-                else if (camera.targetTexture == renderCamera.snapshotEmissionRenderTexture)
-                {
-                    camera.targetTexture = emissionRenderTexture;
-                }
-            }
-            renderCamera.snapshotRenderTexture = renderTexture;
-            renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
-        }
         PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>(), resourcesRoot.transform);
         PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>(), resourcesRoot.transform);
         PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>(), resourcesRoot.transform);

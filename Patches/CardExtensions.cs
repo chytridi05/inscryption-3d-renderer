@@ -317,6 +317,7 @@ public static class CardExtensions
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>The card temple matching the animation controller type, or default if the type is not recognized.</returns>
     public static CardTemple GetTemple(this CardAnimationController anim) => anim.GetType().GetTemple();
+    public static CardTemple GetTemple(this RenderStatsLayer layer) => layer.GetType().GetTemple();
     /// <summary>
     /// Get the card temple of a 3d card animation controller type or render stats layer type.
     /// </summary>

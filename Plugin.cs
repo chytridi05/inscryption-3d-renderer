@@ -1,3 +1,5 @@
+global using static DiskCardGame.Plugin;
+
 using BepInEx;
 using BepInEx.Logging;
 using DiskCardGame.Patches;
@@ -17,10 +19,7 @@ public class Plugin : BaseUnityPlugin
     public const string GUID = "chytridi05.inscryption.3drenderer";
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.2";
-    public static CardRenderCamera CardRenderCamera { get; private set; }
-    public static CardRenderCamera CardRenderCamera_Grimora { get; private set; }
-    public static CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
-    public static CardRenderCamera CardRenderCamera_Part3 { get; private set; }
+    public static CardRenderCamera[] CardRenderCameras { get; private set; }
     internal static ManualLogSource Log;
     internal static new class Config
     {
@@ -41,29 +40,49 @@ public class Plugin : BaseUnityPlugin
         {
             return;
         }
-        CardRenderCamera_Part3 = CardRenderCamera_Magnificus = CardRenderCamera_Grimora = CardRenderCamera = Singleton<CardRenderCamera>.Instance;
+        CardRenderCameras = Enumerable.Repeat(Singleton<CardRenderCamera>.Instance, 4).ToArray();
         if (Singleton<CardRenderCamera>.Instance != null)
         {
             Transform parent = Singleton<CardRenderCamera>.Instance.transform.parent;
             string name = Singleton<CardRenderCamera>.Instance.gameObject.name;
             bool flag1 = name.ToLowerInvariant().Contains("grimora");
-            bool flag2 = name.ToLowerInvariant().Contains("magnificus");
-            bool flag3 = name.ToLowerInvariant().Contains("part3");
+            bool flag2 = name.ToLowerInvariant().Contains("part3");
+            bool flag3 = name.ToLowerInvariant().Contains("magnificus");
             if (flag1 || flag2 || flag3)
             {
-                CardRenderCamera = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(), parent, true);
+                CardRenderCameras[0] = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag1)
             {
-                CardRenderCamera_Grimora = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(), parent, true);
+                CardRenderCameras[1] = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Grimora").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag2)
             {
-                CardRenderCamera_Magnificus = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(), parent, true);
+                CardRenderCameras[2] = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent);
             }
             if (!flag3)
             {
-                CardRenderCamera_Part3 = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent, true);
+                CardRenderCameras[3] = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Magnificus").GetComponent<CardRenderCamera>(), parent);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                CardRenderCamera renderCamera = CardRenderCameras[i];
+                renderCamera.transform.localPosition += Vector3.up * 20f * i;
+                RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
+                RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
+                foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))
+                {
+                    if (camera.targetTexture == renderCamera.snapshotRenderTexture)
+                    {
+                        camera.targetTexture = renderTexture;
+                    }
+                    else if (camera.targetTexture == renderCamera.snapshotEmissionRenderTexture)
+                    {
+                        camera.targetTexture = emissionRenderTexture;
+                    }
+                }
+                renderCamera.snapshotRenderTexture = renderTexture;
+                renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
             }
         }
         if (Config.UsingWizard3DPortraits && Singleton<BoardManager>.Instance != null)
