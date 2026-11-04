@@ -10,13 +10,7 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardSingleChoicesSequencer))]
 internal static class CardSingleChoicesPatches
 {
-    private static MethodBase TargetMethod() => AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(CardSingleChoicesSequencer), nameof(CardSingleChoicesSequencer.CardSelectionSequence)));
-    /// <summary>
-    /// Return null in place of a gravestone animation controller cast to bypass the glitch branch.
-    /// </summary>
-    /// <param name="_">The ignored object.</param>
-    /// <returns>Always null.</returns>
-    private static GravestoneCardAnimationController DisableGlitch(object _) => null;
+    [HarmonyTranspiler, HarmonyPatch(nameof(CardSingleChoicesSequencer.CardSelectionSequence), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         foreach (var code in instructions)
@@ -29,4 +23,10 @@ internal static class CardSingleChoicesPatches
             yield return code;
         }
     }
+    /// <summary>
+    /// Return null in place of a gravestone animation controller cast to bypass the glitch branch.
+    /// </summary>
+    /// <param name="_">The ignored object.</param>
+    /// <returns>Always null.</returns>
+    private static GravestoneCardAnimationController DisableGlitch(object _) => null;
 }

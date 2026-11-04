@@ -1,7 +1,6 @@
 ﻿using HarmonyLib;
 using System.Reflection;
 using System.Reflection.Emit;
-using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -11,97 +10,10 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController3D))]
 public static class CardAnimationControllerExtensions
 {
-    /// <summary>
-    /// Play the glitch-out animation for the card.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayGlitchOutAnimation(this CardAnimationController3D anim)
-    {
-        if ((anim as PaperCardAnimationController) != null)
-        {
-            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
-            return;
-        }
-        if ((anim as GravestoneCardAnimationController) != null)
-        {
-            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
-            return;
-        }
-        GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
-    }
-    /// <summary>
-    /// Play blood cost particles using an existing or newly instantiated paper card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayBloodCostParticles(this CardAnimationController3D anim)
-    {
-        anim.Validate<PaperCardAnimationController>().PlayBloodCostParticles();
-    }
-    /// <summary>
-    /// Set the fish hook marker using an existing or newly instantiated paper card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    /// <param name="marked">Whether to show the fish hook marker.</param>
-    public static void SetMarkedForFishHook(this CardAnimationController3D anim, bool marked)
-    {
-        anim.Validate<PaperCardAnimationController>().SetMarkedForFishHook(marked);
-    }
-    /// <summary>
-    /// Set the weapon model using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    /// <param name="weapon">The weapon model to display.</param>
-    public static void SetWeaponMesh(this CardAnimationController3D anim, DiskCardWeapon weapon)
-    {
-        anim.Validate<PaperCardAnimationController>().SetWeaponMesh(weapon);
-    }
-    /// <summary>
-    /// Play the weapon show animation using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void ShowWeaponAnim(this CardAnimationController3D anim)
-    {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).ShowWeaponAnim();
-    }
-    /// <summary>
-    /// Play the weapon hide animation using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void HideWeaponAnim(this CardAnimationController3D anim)
-    {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).HideWeaponAnim();
-    }
-    /// <summary>
-    /// Aim the weapon using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    /// <param name="target">The world position to aim the weapon at.</param>
-    public static void AimWeaponAnim(this CardAnimationController3D anim, Vector3 target)
-    {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).AimWeaponAnim(target);
-    }
-    /// <summary>
-    /// Play the expansion animation using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    /// <param name="immediate">Whether to show the expanded state immediately.</param>
-    public static void Expand(this CardAnimationController3D anim, bool immediate = false)
-    {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Expand(immediate);
-    }
-    /// <summary>
-    /// Play the contraction animation using an existing or newly instantiated disk card animation controller.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void Contract(this CardAnimationController3D anim)
-    {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Contract();
-    }
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods()
     {
         yield return AccessTools.Method(typeof(BountyHunter), nameof(BountyHunter.Awake));
-        yield return AccessTools.Method(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard));
         yield return AccessTools.Method(typeof(DiskTalkingCard), nameof(DiskTalkingCard.SetWeaponMesh));
         yield return AccessTools.Method(typeof(FishHookGrab), nameof(FishHookGrab.SetHookTargetSlot));
         yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeStartSniperAbility));
@@ -109,7 +21,6 @@ public static class CardAnimationControllerExtensions
         yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
         yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
-        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
@@ -120,21 +31,19 @@ public static class CardAnimationControllerExtensions
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        for (int i = 1; i < codes.Count; i++)
+        MethodInfo insert = typeof(CardExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static).Single(method => method.Name == nameof(CardExtensions.Validate) && method.IsGenericMethodDefinition);
+        for (int i = codes.Count - 1; i >= 0; i--)
         {
-            if (codes[i - 1].opcode != OpCodes.Isinst || codes[i - 1].operand is not Type castType || !typeof(CardAnimationController3D).IsAssignableFrom(castType) ||
-                codes[i].operand is not MethodInfo original || !typeof(CardAnimationController3D).IsAssignableFrom(original.DeclaringType) || (codes[i].opcode != OpCodes.Call && codes[i].opcode != OpCodes.Callvirt))
+            if (codes[i].opcode != OpCodes.Isinst || codes[i].operand is not Type castType || !typeof(CardAnimationController3D).IsAssignableFrom(castType))
             {
                 continue;
             }
-            MethodInfo replacement = AccessTools.Method(typeof(CardAnimationControllerExtensions), original.Name);
-            if (replacement != null)
+            codes[i].operand = typeof(CardAnimationController3D);
+            codes.InsertRange(i + 1, new[]
             {
-                codes[i - 1].opcode = OpCodes.Nop;
-                codes[i - 1].operand = null;
-                codes[i].opcode = OpCodes.Call;
-                codes[i].operand = replacement;
-            }
+                new CodeInstruction(OpCodes.Ldnull),
+                new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(castType))
+            });
         }
         return codes;
     }
@@ -158,5 +67,54 @@ public static class CardAnimationControllerPatches
         {
             anim.intendedRendererYPos = yPos;
         }
+    }
+}
+
+[HarmonyPatch]
+public static class PlayGlitchOutAnimationPatches
+{
+    /// <summary>
+    /// Play the glitch-out animation for the card.
+    /// </summary>
+    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
+    public static void PlayGlitchOutAnimation(this CardAnimationController3D anim)
+    {
+        if ((anim as PaperCardAnimationController) != null)
+        {
+            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
+            return;
+        }
+        if ((anim as GravestoneCardAnimationController) != null)
+        {
+            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
+            return;
+        }
+        GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
+    }
+    [HarmonyTargetMethods]
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
+    }
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo replacement = AccessTools.Method(typeof(PlayGlitchOutAnimationPatches), nameof(PlayGlitchOutAnimation));
+        for (int i = 1; i < codes.Count; i++)
+        {
+            if (codes[i - 1].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i - 1].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
+            {
+                if (replacement != null)
+                {
+                    codes[i - 1].opcode = OpCodes.Isinst;
+                    codes[i - 1].operand = typeof(CardAnimationController3D);
+                    codes[i].opcode = OpCodes.Call;
+                    codes[i].operand = replacement;
+                }
+            }
+        }
+        return codes;
     }
 }

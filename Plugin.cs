@@ -111,15 +111,15 @@ public class Plugin : BaseUnityPlugin
             }
             else if (Input.GetKeyDown(KeyCode.G))
             {
-                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayGlitchOutAnimation());
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.GetAnim().PlayGlitchOutAnimation());
             }
             else if (Input.GetKeyDown(KeyCode.H))
             {
-                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayBloodCostParticles());
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.GetAnim().Validate<PaperCardAnimationController>().PlayBloodCostParticles());
             }
             else if (Input.GetKeyDown(KeyCode.J))
             {
-                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.SetMarkedForFishHook(true));
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.GetAnim().Validate<PaperCardAnimationController>().SetMarkedForFishHook(true));
             }
             else if (Input.GetKeyDown(KeyCode.Z))
             {
