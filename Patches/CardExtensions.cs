@@ -401,7 +401,7 @@ public static class CardExtensions
                 path += "_Part3";
                 break;
         }
-        if (giant && typeof(PlayableCard).IsAssignableFrom(type)) // not sure whether to introduce giant selectable cards in the future
+        if (giant && typeof(PlayableCard).IsAssignableFrom(type)) // Giant prefab variants are selected only for playable card types.
         {
             path += "_Giant";
         }
