@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
 
@@ -36,7 +37,7 @@ public static class CardAnimationControllerExtensions
         {
             if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
             {
-                codes[i].opcode = OpCodes.Call;
+                codes[i].opcode = OpCodes.Ldnull;
                 codes[i].operand = null;
                 codes.Insert(++i, new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(type)));
             }
@@ -48,15 +49,84 @@ public static class CardAnimationControllerExtensions
 /// <summary>
 /// Patches for initializing 3d card animation controllers and synchronizing their intended renderer Y positions.
 /// </summary>
-[HarmonyPatch(typeof(CardAnimationController3D))]
+[HarmonyPatch(typeof(CardAnimationController))]
 public static class CardAnimationControllerPatches
 {
-    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController3D.Awake))]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeSound))]
+    private static void PlaySacrificeSound(CardAnimationController __instance)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<PaperCardAnimationController>().PlaySacrificeSound();
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
+    private static void SetShielded(CardAnimationController __instance, bool shielded)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<DiskCardAnimationController>().SetShielded(shielded);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetOverclocked))]
+    private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<DiskCardAnimationController>().SetOverclocked(overclocked);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetExplosive))]
+    private static void SetExplosive(CardAnimationController __instance, bool explosive)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<DiskCardAnimationController>().SetExplosive(explosive);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ClearLatchAbility))]
+    private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
+    {
+        yield return original;
+        if (__instance is CardAnimationController3D)
+        {
+            yield return __instance.Validate<DiskCardAnimationController>().ClearLatchAbility();
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
+    private static void ShowLatchAbility(CardAnimationController __instance)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<DiskCardAnimationController>().ShowLatchAbility();
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayLandOnBoardEffects))]
+    private static void PlayLandOnBoardEffects(CardAnimationController __instance)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<PaperCardAnimationController>().PlayLandOnBoardEffects();
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeParticles))]
+    private static void PlaySacrificeParticles(CardAnimationController __instance)
+    {
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.Validate<PaperCardAnimationController>().PlaySacrificeParticles();
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayTransformAnimation))]
+    private static void PlayTransformAnimation(CardAnimationController __instance)
+    {
+    }
+    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
     {
         return __instance.cardRenderer != null;
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController3D.SetRendererYPos))]
+    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.SetRendererYPos))]
     private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
     {
         foreach (CardAnimationController3D anim in __instance.GetComponents<CardAnimationController3D>())
@@ -73,7 +143,7 @@ public static class PlayGlitchOutAnimationPatches
     /// Play the glitch-out animation for the card.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayGlitchOutAnimation(this CardAnimationController3D anim)
+    public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
         if ((anim as PaperCardAnimationController) != null)
         {

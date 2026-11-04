@@ -48,8 +48,8 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        WizardPortraitSlotManager portraitSlots1 = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>();
-        WizardPortraitSlotManager portraitSlots2 = UnityEngine.Object.Instantiate(portraitSlots1, resourcesRoot.transform);
+        WizardPortraitSlotManager portraitSlots1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), resourcesRoot.transform);
+        WizardPortraitSlotManager portraitSlots2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), resourcesRoot.transform);
         portraitSlots1.hideFlags |= HideFlags.DontUnloadUnusedAsset;
         portraitSlots1.slotBorderRenderers.AddRange(portraitSlots2.slotBorderRenderers);
         Transform parent = portraitSlots1.playerSlots[0].transform.parent;

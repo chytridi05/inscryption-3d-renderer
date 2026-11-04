@@ -27,6 +27,11 @@ public static class PaperCardAnimationExtension
         {
             anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
         }
+        foreach (CardAnimationController3D item in anim.GetComponents<CardAnimationController3D>().Where(x => !x.IsGiant()))
+        {
+            item.sacrificeMarker = anim.sacrificeMarker;
+            item.sacrificeHoveringMarker = anim.sacrificeHoveringMarker;
+        }
     }
     /// <summary>
     /// The callback method when the paper card animation controller is scheduled for destruction.
