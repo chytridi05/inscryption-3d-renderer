@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using System.Reflection;
 using System.Reflection.Emit;
 
 namespace DiskCardGame.Patches;
@@ -18,7 +17,7 @@ internal static class CardSingleChoicesPatches
             if (code.Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
                 code.opcode = OpCodes.Call;
-                code.operand = AccessTools.Method(typeof(CardSingleChoicesPatches),nameof(DisableGlitch));
+                code.operand = AccessTools.Method(typeof(CardSingleChoicesPatches),nameof(AlwaysNull));
             }
             yield return code;
         }
@@ -28,5 +27,5 @@ internal static class CardSingleChoicesPatches
     /// </summary>
     /// <param name="_">The ignored object.</param>
     /// <returns>Always null.</returns>
-    private static GravestoneCardAnimationController DisableGlitch(object _) => null;
+    private static GravestoneCardAnimationController AlwaysNull(object _) => null;
 }

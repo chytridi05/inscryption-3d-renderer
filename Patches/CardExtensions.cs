@@ -45,7 +45,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller whose subordinate objects should be initialized.</param>
     /// <param name="action">The callback action to perform after initializing and disabling the animation controller.</param>
-    public static void Instantiate(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    public static void Instantiate(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
         Component comp = UnityEngine.Object.Instantiate(anim.Card.GetType().GetPrefab(anim).GetComponent(anim.GetType()));
         comp.gameObject.SetActive(value: false);
@@ -75,8 +75,8 @@ public static class CardExtensions
         anim.Disable();
         action?.Invoke(anim);
     }
-    public static T Validate<T>(this CardAnimationController3D anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
-    public static Component Validate(this CardAnimationController3D anim, Type type, Action<Component> action = null) => type.IsInstanceOfType(anim) ? anim : anim.GetComponent(type) ?? anim.Card.Instantiate(type, action);
+    public static T Validate<T>(this CardAnimationController anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static Component Validate(this CardAnimationController anim, Type type, Action<Component> action = null) => type.IsInstanceOfType(anim) ? anim : anim.GetComponent(type) ?? anim.Card.Instantiate(type, action);
     /// <summary>
     /// Schedule a 3d card animation controller component and its subordinate objects for destruction.
     /// </summary>
@@ -107,7 +107,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component to destroy.</param>
     /// <param name="action">The callback action to perform after scheduling destruction of the animation controller.</param>
-    public static void Destroy(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    public static void Destroy(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
         anim.Disable();
         UnityEngine.Object.Destroy(anim);
@@ -166,7 +166,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component to enable.</param>
     /// <param name="action">The callback action to perform after enabling the animation controller.</param>
-    public static void Enable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    public static void Enable(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
         anim.enabled = true;
         if (anim is PaperCardAnimationController)
@@ -217,7 +217,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component to disable.</param>
     /// <param name="action">The callback action to perform after disabling the animation controller.</param>
-    public static void Disable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
+    public static void Disable(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
         anim.enabled = false;
         if (anim is PaperCardAnimationController)
@@ -310,13 +310,13 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x.enabled);
+    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetAnim().GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
     /// <summary>
     /// Get the card temple of the 3d card animation controller.
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>The card temple matching the animation controller type, or default if the type is not recognized.</returns>
-    public static CardTemple GetTemple(this CardAnimationController3D anim) => anim.GetType().GetTemple();
+    public static CardTemple GetTemple(this CardAnimationController anim) => anim.GetType().GetTemple();
     /// <summary>
     /// Get the card temple of a 3d card animation controller type or render stats layer type.
     /// </summary>
@@ -353,7 +353,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>Whether the animation controller type is a supported giant animation controller type.</returns>
-    public static bool IsGiant(this CardAnimationController3D anim) => anim.GetType().IsGiant();
+    public static bool IsGiant(this CardAnimationController anim) => anim.GetType().IsGiant();
     /// <summary>
     /// Get whether the given type is a supported giant 3d card animation controller type.
     /// </summary>
@@ -380,7 +380,7 @@ public static class CardExtensions
     /// <typeparam name="T">The type of the card component.</typeparam>
     /// <param name="anim">The animation controller providing the card temple and giant flag.</param>
     /// <returns>The card component on the selected prefab.</returns>
-    public static T GetPrefab<T>(CardAnimationController3D anim) where T : Card => typeof(T).GetPrefab(anim) as T;
+    public static T GetPrefab<T>(CardAnimationController anim) where T : Card => typeof(T).GetPrefab(anim) as T;
     /// <summary>
     /// Get the card component from the resource prefab selected by the given card type, temple and giant flag.
     /// </summary>
@@ -415,7 +415,7 @@ public static class CardExtensions
     /// <param name="type">The card component type whose name is used to select the prefab.</param>
     /// <param name="anim">The animation controller providing the card temple and giant flag.</param>
     /// <returns>The requested card component on the selected prefab.</returns>
-    public static Component GetPrefab(this Type type, CardAnimationController3D anim) => GetPrefab(type, anim.GetTemple(), anim.IsGiant());
+    public static Component GetPrefab(this Type type, CardAnimationController anim) => GetPrefab(type, anim.GetTemple(), anim.IsGiant());
     [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
     private static void Anim(Card __instance, ref CardAnimationController __result)
     {

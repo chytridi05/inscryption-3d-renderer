@@ -31,19 +31,14 @@ public static class CardAnimationControllerExtensions
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo insert = typeof(CardExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static).Single(method => method.Name == nameof(CardExtensions.Validate) && method.IsGenericMethodDefinition);
-        for (int i = codes.Count - 1; i >= 0; i--)
+        MethodInfo replacement = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>(null)).GetGenericMethodDefinition();
+        for (int i = 0; i < codes.Count; i++)
         {
-            if (codes[i].opcode != OpCodes.Isinst || codes[i].operand is not Type castType || !typeof(CardAnimationController3D).IsAssignableFrom(castType))
+            if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
             {
-                continue;
+                codes[i].opcode = OpCodes.Call;
+                codes[i].operand = replacement.MakeGenericMethod(type);
             }
-            codes[i].operand = typeof(CardAnimationController3D);
-            codes.InsertRange(i + 1, new[]
-            {
-                new CodeInstruction(OpCodes.Ldnull),
-                new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(castType))
-            });
         }
         return codes;
     }
@@ -106,13 +101,10 @@ public static class PlayGlitchOutAnimationPatches
         {
             if (codes[i - 1].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i - 1].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
-                if (replacement != null)
-                {
-                    codes[i - 1].opcode = OpCodes.Isinst;
-                    codes[i - 1].operand = typeof(CardAnimationController3D);
-                    codes[i].opcode = OpCodes.Call;
-                    codes[i].operand = replacement;
-                }
+                codes[i - 1].opcode = OpCodes.Isinst;
+                codes[i - 1].operand = typeof(CardAnimationController3D);
+                codes[i].opcode = OpCodes.Call;
+                codes[i].operand = replacement;
             }
         }
         return codes;
