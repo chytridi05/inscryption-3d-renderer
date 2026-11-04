@@ -1,8 +1,8 @@
 # 3D Card Renderer
 
-An Inscryption mod that displays cards using the 3D appearance associated with `CardInfo.temple`: paper cards for Nature, gravestones for Undead, disks for Tech, and wizard cards with 3D battle portraits for Wizard.
+- An Inscryption mod that displays cards using the 3D appearance associated with `CardInfo.temple`: paper cards for Nature, gravestones for Undead, disks for Tech, and wizard cards with 3D battle portraits for Wizard.
 
-The goal is to preserve these models and their animations when cards appear outside their original temple's scenes. This provides a presentation layer for mods that mix card temples; card pools, artwork and gameplay rules are handled by those mods.
+- The goal is to preserve these models and their animations when cards appear outside their original temple's scenes. This provides a presentation layer for mods that mix card temples; card pools, artwork and gameplay rules are handled by those mods.
 
 ## Relationship to Original Card Renderer
 
