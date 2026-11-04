@@ -24,10 +24,12 @@ public class Plugin : BaseUnityPlugin
     internal static ManualLogSource Log;
     internal static new class Config
     {
+        internal static bool UsingWizard3DPortraits;
     }
     private void Awake() 
     {
         Log = Logger;
+        Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render 3d portraits for wizard card on board.").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         ModdedResourceManager.OnAwake();
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -64,37 +66,39 @@ public class Plugin : BaseUnityPlugin
                 CardRenderCamera_Part3 = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/CardRenderCamera_Part3").GetComponent<CardRenderCamera>(), parent, true);
             }
         }
-        if (Singleton<TurnManager>.Instance != null && Singleton<BoardManager>.Instance != null)
+        if (Config.UsingWizard3DPortraits && Singleton<BoardManager>.Instance != null)
         {
-            Transform parent = Singleton<TurnManager>.Instance.transform.parent;
+            Transform parent = Singleton<BoardManager>.Instance.transform.root;
             if (parent.GetComponentInChildren<WizardPortraitSlotManager>() != null)
             {
                 return;
             }
-            WizardPortraitSlotManager portraitSlots = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
-            for (int i = 0; i < portraitSlots.playerSlots.Count; i++)
+            WizardPortraitSlotManager portraitSlots = Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
+            for (int i = 0; i < Singleton<BoardManager>.Instance.playerSlots.Count; i++)
             {
-                if (i >= Singleton<BoardManager>.Instance.playerSlots.Count)
+                while (i >= portraitSlots.playerSlots.Count)
                 {
-                    portraitSlots.playerSlots[i].gameObject.SetActive(value: false);
-                    continue;
+                    WizardBattlePortraitSlot slot = Instantiate(portraitSlots.playerSlots[0], portraitSlots.playerSlots[0].transform.parent);
+                    portraitSlots.playerSlots.Add(slot);
+                    portraitSlots.slotBorderRenderers.Add(slot.transform.Find("Border").GetComponent<Renderer>());
                 }
                 portraitSlots.playerSlots[i].cardSlot = Singleton<BoardManager>.Instance.playerSlots[i];
-                Transform renderer1 = portraitSlots.slotBorderRenderers.First(renderer => renderer.transform.parent == portraitSlots.playerSlots[i].transform).transform;
+                Transform renderer1 = portraitSlots.slotBorderRenderers.Single(x => x.transform.IsChildOf(portraitSlots.playerSlots[i].transform)).transform;
                 Transform renderer2 = Singleton<BoardManager>.Instance.playerSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.playerSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.playerSlots[i].transform.position += renderer2.position - renderer1.position;
             }
-            for (int i = 0; i < portraitSlots.opponentSlots.Count; i++)
+            for (int i = 0; i < Singleton<BoardManager>.Instance.opponentSlots.Count; i++)
             {
-                if (i >= Singleton<BoardManager>.Instance.opponentSlots.Count)
+                while (i >= portraitSlots.opponentSlots.Count)
                 {
-                    portraitSlots.opponentSlots[i].gameObject.SetActive(value: false);
-                    continue;
+                    WizardBattlePortraitSlot slot = Instantiate(portraitSlots.opponentSlots[0], portraitSlots.opponentSlots[0].transform.parent);
+                    portraitSlots.opponentSlots.Add(slot);
+                    portraitSlots.slotBorderRenderers.Add(slot.transform.Find("Border").GetComponent<Renderer>());
                 }
                 portraitSlots.opponentSlots[i].cardSlot = Singleton<BoardManager>.Instance.opponentSlots[i];
-                Transform renderer1 = portraitSlots.slotBorderRenderers.First(renderer => renderer.transform.parent == portraitSlots.opponentSlots[i].transform).transform;
-                Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].GetComponentInChildren<Renderer>(includeInactive: true).transform;
+                Transform renderer1 = portraitSlots.slotBorderRenderers.Single(x => x.transform.IsChildOf(portraitSlots.opponentSlots[i].transform)).transform;
+                Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.opponentSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.opponentSlots[i].transform.position += renderer2.position - renderer1.position;
             }
@@ -219,31 +223,22 @@ public class Plugin : BaseUnityPlugin
             }
         }
     }
-    [HarmonyPrefix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
-    private static void Prefix(List<CardInfo> starterDeck)
-    {
-        starterDeck.AddRange(new[]
-        {
-            CardLoader.GetCardByName("Gravedigger"),
-            CardLoader.GetCardByName("Gravedigger"),
-            CardLoader.GetCardByName("Gravedigger"),
-            CardLoader.GetCardByName("FrankNStein"),
-            CardLoader.GetCardByName("FrankNStein"),
-            CardLoader.GetCardByName("BatteryBot"),
-            CardLoader.GetCardByName("BatteryBot"),
-            CardLoader.GetCardByName("Shieldbot"),
-            CardLoader.GetCardByName("Sniper"),
-            CardLoader.GetCardByName("CloserBot"),
-            CardLoader.GetCardByName("JuniorSage"),
-            CardLoader.GetCardByName("OrangeMage"),
-            CardLoader.GetCardByName("RubyGolem"),
-            CardLoader.GetCardByName("GemFiend"),
-            CardLoader.GetCardByName("BlueMage"),
-        });
-    }
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
-    private static void Postfix(AscensionSaveData __instance)
+    private static void NewRun(AscensionSaveData __instance)
     {
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("BatteryBot"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Shieldbot"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Sniper"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("CloserBot"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("JuniorSage"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("OrangeMage"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("RubyGolem"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("GemFiend"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("BlueMage"));
         foreach (CardInfo item in __instance.currentRun.playerDeck.Cards)
         {
             __instance.currentRun.playerDeck.ModifyCard(item, new()

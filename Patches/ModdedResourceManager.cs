@@ -48,25 +48,6 @@ internal static class ModdedResourceManager
             renderCamera.snapshotRenderTexture = renderTexture;
             renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
         }
-        WizardPortraitSlotManager portraitSlots1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), resourcesRoot.transform);
-        WizardPortraitSlotManager portraitSlots2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), resourcesRoot.transform);
-        portraitSlots1.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-        portraitSlots1.slotBorderRenderers.AddRange(portraitSlots2.slotBorderRenderers);
-        Transform parent = portraitSlots1.playerSlots[0].transform.parent;
-        for (int i = 0; i < portraitSlots2.playerSlots.Count; i++)
-        {
-            portraitSlots1.playerSlots.Add(portraitSlots2.playerSlots[i]);
-            portraitSlots2.playerSlots[i].transform.SetParent(parent);
-            portraitSlots2.playerSlots[i].transform.localPosition += new Vector3(32f, 0f, 0f);
-        }
-        parent = portraitSlots1.opponentSlots[0].transform.parent;
-        for (int i = 0; i < portraitSlots2.opponentSlots.Count; i++)
-        {
-            portraitSlots1.opponentSlots.Add(portraitSlots2.opponentSlots[i]);
-            portraitSlots2.opponentSlots[i].transform.SetParent(parent);
-            portraitSlots2.opponentSlots[i].transform.localPosition += new Vector3(32f, 0f, 0f);
-        }
-        UnityEngine.Object.Destroy(portraitSlots2.gameObject);
         PlayableCard card1 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora").GetComponent<PlayableCard>(), resourcesRoot.transform);
         PlayableCard card2 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus").GetComponent<PlayableCard>(), resourcesRoot.transform);
         PlayableCard card3 = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3").GetComponent<PlayableCard>(), resourcesRoot.transform);
