@@ -75,6 +75,8 @@ public static class CardExtensions
         anim.Disable();
         action?.Invoke(anim);
     }
+    public static T Validate<T>(this CardAnimationController3D anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static Component Validate(this CardAnimationController3D anim, Type type, Action<Component> action = null) => anim ?? anim.GetComponent(type) ?? anim.Card.Instantiate(type, action);
     /// <summary>
     /// Schedule a 3d card animation controller component and its subordinate objects for destruction.
     /// </summary>

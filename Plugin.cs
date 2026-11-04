@@ -16,7 +16,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string GUID = "chytridi05.inscryption.3drenderer";
     public const string NAME = "3DRenderer";
-    public const string VERSION = "0.0.1";
+    public const string VERSION = "0.0.2";
     public static CardRenderCamera CardRenderCamera { get; private set; }
     public static CardRenderCamera CardRenderCamera_Grimora { get; private set; }
     public static CardRenderCamera CardRenderCamera_Magnificus { get; private set; }
@@ -109,6 +109,18 @@ public class Plugin : BaseUnityPlugin
             {
                 Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.SetFaceDown(!x.Card.Anim.FaceDown));
             }
+            else if (Input.GetKeyDown(KeyCode.G))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayGlitchOutAnimation());
+            }
+            else if (Input.GetKeyDown(KeyCode.H))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayBloodCostParticles());
+            }
+            else if (Input.GetKeyDown(KeyCode.J))
+            {
+                Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.SetMarkedForFishHook(true));
+            }
             else if (Input.GetKeyDown(KeyCode.Z))
             {
                 Singleton<BoardManager>.Instance.playerSlots.ForEach(x => x.Card?.Anim.PlayAttackAnimation(true, x.Card.slot.opposingSlot));
@@ -129,40 +141,42 @@ public class Plugin : BaseUnityPlugin
             {
                 StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, false));
             }
-            else if (Input.GetKeyDown(KeyCode.RightBracket))
+            else if (Input.GetKeyDown(KeyCode.Minus))
             {
                 StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, true));
             }
         }
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
-    private static void Debug(AscensionSaveData __instance)
+    [HarmonyPrefix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
+    private static void Prefix(List<CardInfo> starterDeck)
     {
-        foreach (string name in new[]
+        starterDeck.AddRange(new[]
         {
-            "Gravedigger",
-            "Gravedigger",
-            "Gravedigger",
-            "FrankNStein",
-            "FrankNStein",
-            "BatteryBot",
-            "BatteryBot",
-            "Shieldbot",
-            "Sniper",
-            "CloserBot",
-            "JuniorSage",
-            "OrangeMage",
-            "RubyGolem",
-            "GemFiend",
-            "BlueMage",
-        })
+            CardLoader.GetCardByName("Gravedigger"),
+            CardLoader.GetCardByName("Gravedigger"),
+            CardLoader.GetCardByName("Gravedigger"),
+            CardLoader.GetCardByName("FrankNStein"),
+            CardLoader.GetCardByName("FrankNStein"),
+            CardLoader.GetCardByName("BatteryBot"),
+            CardLoader.GetCardByName("BatteryBot"),
+            CardLoader.GetCardByName("Shieldbot"),
+            CardLoader.GetCardByName("Sniper"),
+            CardLoader.GetCardByName("CloserBot"),
+            CardLoader.GetCardByName("JuniorSage"),
+            CardLoader.GetCardByName("OrangeMage"),
+            CardLoader.GetCardByName("RubyGolem"),
+            CardLoader.GetCardByName("GemFiend"),
+            CardLoader.GetCardByName("BlueMage"),
+        });
+        foreach (CardInfo item in starterDeck)
         {
-            CardInfo card = CardLoader.GetCardByName(name);
-            card.cost = 0;
-            card.bonesCost = 0;
-            card.energyCost = 0;
-            card.gemsCost = new();
-            __instance.currentRun.playerDeck.AddCard(card);
+            item.Mods.Add(new()
+            {
+                bloodCostAdjustment = -item.cost,
+                bonesCostAdjustment = -item.bonesCost,
+                energyCostAdjustment = -item.energyCost,
+                nullifyGemsCost = true
+            });
         }
     }
 #endif

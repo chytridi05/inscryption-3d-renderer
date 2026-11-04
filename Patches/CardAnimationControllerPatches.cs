@@ -15,7 +15,7 @@ public static class CardAnimationControllerExtensions
     /// Play the glitch-out animation for the card.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayGlitchOutAnimation(this CardAnimationController anim)
+    public static void PlayGlitchOutAnimation(this CardAnimationController3D anim)
     {
         if ((anim as PaperCardAnimationController) != null)
         {
@@ -33,33 +33,33 @@ public static class CardAnimationControllerExtensions
     /// Play blood cost particles using an existing or newly instantiated paper card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayBloodCostParticles(this CardAnimationController anim)
+    public static void PlayBloodCostParticles(this CardAnimationController3D anim)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).PlayBloodCostParticles();
+        anim.Validate<PaperCardAnimationController>().PlayBloodCostParticles();
     }
     /// <summary>
     /// Set the fish hook marker using an existing or newly instantiated paper card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     /// <param name="marked">Whether to show the fish hook marker.</param>
-    public static void SetMarkedForFishHook(this CardAnimationController anim, bool marked)
+    public static void SetMarkedForFishHook(this CardAnimationController3D anim, bool marked)
     {
-        (anim as PaperCardAnimationController ?? anim.GetComponent<PaperCardAnimationController>() ?? anim.Card.Instantiate<PaperCardAnimationController>()).SetMarkedForFishHook(marked);
+        anim.Validate<PaperCardAnimationController>().SetMarkedForFishHook(marked);
     }
     /// <summary>
     /// Set the weapon model using an existing or newly instantiated disk card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     /// <param name="weapon">The weapon model to display.</param>
-    public static void SetWeaponMesh(this CardAnimationController anim, DiskCardWeapon weapon)
+    public static void SetWeaponMesh(this CardAnimationController3D anim, DiskCardWeapon weapon)
     {
-        (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).SetWeaponMesh(weapon);
+        anim.Validate<PaperCardAnimationController>().SetWeaponMesh(weapon);
     }
     /// <summary>
     /// Play the weapon show animation using an existing or newly instantiated disk card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void ShowWeaponAnim(this CardAnimationController anim)
+    public static void ShowWeaponAnim(this CardAnimationController3D anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).ShowWeaponAnim();
     }
@@ -67,7 +67,7 @@ public static class CardAnimationControllerExtensions
     /// Play the weapon hide animation using an existing or newly instantiated disk card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void HideWeaponAnim(this CardAnimationController anim)
+    public static void HideWeaponAnim(this CardAnimationController3D anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).HideWeaponAnim();
     }
@@ -76,7 +76,7 @@ public static class CardAnimationControllerExtensions
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     /// <param name="target">The world position to aim the weapon at.</param>
-    public static void AimWeaponAnim(this CardAnimationController anim, Vector3 target)
+    public static void AimWeaponAnim(this CardAnimationController3D anim, Vector3 target)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).AimWeaponAnim(target);
     }
@@ -85,7 +85,7 @@ public static class CardAnimationControllerExtensions
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     /// <param name="immediate">Whether to show the expanded state immediately.</param>
-    public static void Expand(this CardAnimationController anim, bool immediate = false)
+    public static void Expand(this CardAnimationController3D anim, bool immediate = false)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Expand(immediate);
     }
@@ -93,7 +93,7 @@ public static class CardAnimationControllerExtensions
     /// Play the contraction animation using an existing or newly instantiated disk card animation controller.
     /// </summary>
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void Contract(this CardAnimationController anim)
+    public static void Contract(this CardAnimationController3D anim)
     {
         (anim as DiskCardAnimationController ?? anim.GetComponent<DiskCardAnimationController>() ?? anim.Card.Instantiate<DiskCardAnimationController>()).Contract();
     }
@@ -122,8 +122,8 @@ public static class CardAnimationControllerExtensions
         List<CodeInstruction> codes = instructions.ToList();
         for (int i = 1; i < codes.Count; i++)
         {
-            if (codes[i - 1].opcode != OpCodes.Isinst || codes[i - 1].operand is not Type castType || !typeof(CardAnimationController).IsAssignableFrom(castType) ||
-                codes[i].operand is not MethodInfo original || !typeof(CardAnimationController).IsAssignableFrom(original.DeclaringType) || (codes[i].opcode != OpCodes.Call && codes[i].opcode != OpCodes.Callvirt))
+            if (codes[i - 1].opcode != OpCodes.Isinst || codes[i - 1].operand is not Type castType || !typeof(CardAnimationController3D).IsAssignableFrom(castType) ||
+                codes[i].operand is not MethodInfo original || !typeof(CardAnimationController3D).IsAssignableFrom(original.DeclaringType) || (codes[i].opcode != OpCodes.Call && codes[i].opcode != OpCodes.Callvirt))
             {
                 continue;
             }
