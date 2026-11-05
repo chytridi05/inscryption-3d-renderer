@@ -74,7 +74,7 @@ public static class CardExtensions
         {
             return card.GetComponent(type);
         }
-        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
+        if (typeof(PaperCardAnimationController).IsAssignableFrom(type) || (typeof(WizardCardAnimationController).IsAssignableFrom(type) && card is SelectableCard))
         {
             CardAnimationController3D anim = card.GetComponent<PaperCardAnimationController>();
             if (anim != null)

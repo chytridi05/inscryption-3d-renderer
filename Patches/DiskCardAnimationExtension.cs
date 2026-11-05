@@ -79,12 +79,12 @@ public static class DiskCardAnimationExtension
             cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[1]);
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
-        SelectableCard selectableCard = anim.Card as SelectableCard;
-        if (selectableCard != null)
+        SelectableCard card = anim.Card as SelectableCard;
+        if (card != null)
         {
-            selectableCard.animationParent = anim.cardRenderer.transform;
-            selectableCard.localRotationOffset = Vector3.down * 180f + Vector3.forward * 90f;
-            selectableCard.dustParticles = null;
+            card.animationParent = anim.cardRenderer.transform;
+            card.localRotationOffset = Vector3.down * 180f + Vector3.forward * 90f;
+            card.dustParticles = null;
         }
     }
     /// <summary>

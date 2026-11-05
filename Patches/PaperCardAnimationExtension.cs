@@ -69,19 +69,19 @@ public static class PaperCardAnimationExtension
             cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[1]);
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
-        SelectableCard selectableCard = anim.Card as SelectableCard;
-        if (selectableCard != null)
+        SelectableCard card = anim.Card as SelectableCard;
+        if (card != null)
         {
-            selectableCard.animationParent = anim.cardRenderer.transform;
-            selectableCard.localRotationOffset = Vector3.zero;
-            for (int i = 0; i < selectableCard.transform.childCount; i++)
+            card.animationParent = anim.cardRenderer.transform;
+            card.localRotationOffset = Vector3.zero;
+            for (int i = 0; i < card.transform.childCount; i++)
             {
-                if (selectableCard.dustParticles != null)
+                if (card.dustParticles != null)
                 {
                     break;
                 }
-                Transform child = selectableCard.transform.GetChild(i);
-                selectableCard.dustParticles = child.GetComponent<ParticleSystem>();
+                Transform child = card.transform.GetChild(i);
+                card.dustParticles = child.GetComponent<ParticleSystem>();
             }
         }
     }

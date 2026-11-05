@@ -76,12 +76,12 @@ public static class GravestoneCardAnimationExtension
             cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[1]);
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
-        SelectableCard selectableCard = anim.Card as SelectableCard;
-        if (selectableCard != null)
+        SelectableCard card = anim.Card as SelectableCard;
+        if (card != null)
         {
-            selectableCard.animationParent = anim.cardRenderer.transform.parent.parent;
-            selectableCard.localRotationOffset = Vector3.zero;
-            selectableCard.dustParticles = null;
+            card.animationParent = anim.cardRenderer.transform.parent.parent;
+            card.localRotationOffset = Vector3.zero;
+            card.dustParticles = null;
         }
     }
     /// <summary>
