@@ -27,9 +27,9 @@ public static class CardExtensions
     public static Component Instantiate(this Card card, Type type, Action<Component> action = null)
     {
         float intendedRendererYPos = 0f;
-        if (card.GetAnim() != null)
+        if (card.Anim() != null)
         {
-            intendedRendererYPos = card.GetAnim().intendedRendererYPos;
+            intendedRendererYPos = card.Anim().intendedRendererYPos;
         }
         CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
         anim.intendedRendererYPos = intendedRendererYPos;
@@ -47,14 +47,13 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after initializing and disabling the animation controller.</param>
     public static void Instantiate(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
-        Component comp = UnityEngine.Object.Instantiate(anim.Card.GetType().GetPrefab(anim).GetComponent(anim.GetType()));
-        comp.gameObject.SetActive(value: false);
+        Component comp = GetPrefab(anim.Card.GetType(), anim.GetType());
         while (comp.transform.childCount > 0)
         {
             Transform child = comp.transform.GetChild(0);
             child.SetParent(anim.transform, false);
         }
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp.GetComponent<CardAnimationController>()), anim);
         UnityEngine.Object.Destroy(comp.gameObject);
         if (anim is PaperCardAnimationController)
         {
@@ -251,12 +250,12 @@ public static class CardExtensions
     /// <param name="giant">Whether to display the card as a giant card.</param>
     public static void SetAnim(this Card card, CardTemple temple, bool giant = false)
     {
-        CardAnimationController3D anim = card.GetAnim();
+        CardAnimationController3D anim = card.Anim();
         if (anim != null && (anim.GetTemple() != temple || anim.IsGiant() != giant))
         {
             anim.Disable();
         }
-        anim = card.GetAnim(temple, giant);
+        anim = card.Anim(temple, giant);
         if (anim == null)
         {
             switch (temple)
@@ -282,7 +281,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the animation controller from.</param>
     /// <returns>The first enabled 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D GetAnim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
+    public static CardAnimationController3D Anim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
     /// <summary>
     /// Get the 3d card animation controller matching the given card temple and giant state, including disabled components.
     /// </summary>
@@ -290,7 +289,7 @@ public static class CardExtensions
     /// <param name="temple">The card temple of the animation controller.</param>
     /// <param name="giant">Whether to get a giant animation controller.</param>
     /// <returns>The matching 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D GetAnim(this Card card, CardTemple temple, bool giant = false)
+    public static CardAnimationController3D Anim(this Card card, CardTemple temple, bool giant = false)
     {
         switch (temple)
         {
@@ -310,7 +309,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer GetStatsLayer(this Card card) => card.GetAnim().cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
+    public static RenderStatsLayer StatsLayer(this Card card) => card.Anim().cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
     /// <summary>
     /// Get the card temple of the 3d card animation controller.
     /// </summary>
@@ -375,6 +374,7 @@ public static class CardExtensions
     /// <param name="giant">Whether to use the giant prefab for a playable card type.</param>
     /// <returns>The card component on the selected prefab.</returns>
     public static T GetPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetPrefab(temple, giant) as T;
+    public static T GetPrefab<T, U>() where T : Card where U : CardAnimationController => typeof(T).GetPrefab(typeof(U)) as T;
     /// <summary>
     /// Get the card component from the resource prefab selected using the given animation controller's temple and giant flag.
     /// </summary>
@@ -385,30 +385,45 @@ public static class CardExtensions
     /// <summary>
     /// Get the card component from the resource prefab selected by the given card type, temple and giant flag.
     /// </summary>
-    /// <param name="type">The card component type whose name is used to select the prefab.</param>
+    /// <param name="cardType">The card component type whose name is used to select the prefab.</param>
     /// <param name="temple">The card temple of the prefab.</param>
     /// <param name="giant">Whether to use the giant prefab for a playable card type.</param>
     /// <returns>The requested card component on the selected prefab.</returns>
-    public static Component GetPrefab(this Type type, CardTemple temple = CardTemple.Nature, bool giant = false)
+    public static Component GetPrefab(this Type cardType, CardTemple temple, bool giant = false)
     {
-        string path = "Prefabs/Cards/" + type.Name;
+        string path = "Prefabs/Cards/" + cardType.Name;
         switch (temple)
         {
             case CardTemple.Undead:
                 path += "_Grimora";
                 break;
-            case CardTemple.Wizard:
-                path += typeof(PlayableCard).IsAssignableFrom(type) ? "_Magnificus" : null;
-                break;
             case CardTemple.Tech:
                 path += "_Part3";
                 break;
+            case CardTemple.Wizard:
+                path += "_Part3";
+                break;
         }
-        if (giant)
+        return Resources.Load<GameObject>(path).GetComponent(cardType);
+    }
+    public static Component GetPrefab(this Type cardType, Type animType)
+    {
+        string path = "Prefabs/Cards/" + cardType.Name;
+        if (typeof(GravestoneCardAnimationController).IsAssignableFrom(animType))
         {
-            path += typeof(PlayableCard).IsAssignableFrom(type) ? "_Giant" : null;
+            path += "_Grimora";
         }
-        return Resources.Load<GameObject>(path).GetComponent(type);
+        else if (typeof(DiskCardAnimationController).IsAssignableFrom(animType))
+        {
+            path += "_Part3";
+        }
+        else if (typeof(WizardCardAnimationController).IsAssignableFrom(animType) && typeof(PlayableCard).IsAssignableFrom(cardType))
+        {
+            path += "_Magnificus";
+        }
+        Component comp = Resources.Load<GameObject>(path).GetComponent(cardType);
+        comp.gameObject.SetActive(value: false);
+        return UnityEngine.Object.Instantiate(comp);
     }
     /// <summary>
     /// Get the card component from the resource prefab selected using the given animation controller's temple and giant flag.
@@ -424,7 +439,7 @@ public static class CardExtensions
         {
             return;
         }
-        __result = __instance.GetAnim();
+        __result = __instance.Anim();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.StatsLayer), MethodType.Getter)]
     private static void StatsLayer(Card __instance, ref RenderStatsLayer __result)
@@ -433,7 +448,7 @@ public static class CardExtensions
         {
             return;
         }
-        __result = __instance.GetStatsLayer();
+        __result = __instance.StatsLayer();
     }
     [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
     private static void SetInfo(Card __instance, CardInfo info)
