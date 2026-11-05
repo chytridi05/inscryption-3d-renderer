@@ -21,7 +21,7 @@ internal static class CardSpawnerPatches
                     return;
                 }
             }
-            Singleton<CardSpawner>.Instance.playableCardPrefab = CardExtensions.GetPrefab<PlayableCard>(info.temple, false).gameObject;
+            Singleton<CardSpawner>.Instance.playableCardPrefab = CardExtensions.Prefab<PlayableCard>(info.temple).gameObject;
         }
         else
         {
@@ -33,7 +33,8 @@ internal static class CardSpawnerPatches
                     return;
                 }
             }
-            Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = CardExtensions.GetPrefab<PlayableCard>(info.temple, true).gameObject;
+            Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = CardExtensions.Prefab<PlayableCard>(info.temple).gameObject;
+            Singleton<CardSpawner>.Instance.giantPlayableCardPrefab.GetComponent<PlayableCard>().SetAnim(info.temple, true);
         }
     }
 }

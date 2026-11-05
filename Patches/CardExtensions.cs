@@ -37,21 +37,9 @@ public static class CardExtensions
         {
             return null;
         }
-        anim.Instantiate(action);
-        return anim;
-    }
-    /// <summary>
-    /// Instantiate subordinate game objects and components for the 3d card animation controller, then disable it before invoking the callback.
-    /// </summary>
-    /// <param name="anim">The 3d card animation controller whose subordinate objects should be initialized.</param>
-    /// <param name="action">The callback action to perform after initializing and disabling the animation controller.</param>
-    public static void Instantiate(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
-    {
-        if (anim is not CardAnimationController3D)
-        {
-            return;
-        }
-        Component comp = GetPrefab(anim.Card.GetType(), anim.GetType());
+        Component comp = card.GetType().Prefab(type);
+        comp.gameObject.SetActive(value: false);
+        comp = UnityEngine.Object.Instantiate(comp);
         while (comp.transform.childCount > 0)
         {
             Transform child = comp.transform.GetChild(0);
@@ -77,6 +65,7 @@ public static class CardExtensions
         }
         anim.Disable();
         action?.Invoke(anim);
+        return anim;
     }
     public static T Validate<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
     public static Component Validate(this Card card, Type type, Action<Component> action = null)
@@ -163,10 +152,6 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after scheduling destruction of the animation controller.</param>
     public static void Destroy(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
-        if (anim is not CardAnimationController3D)
-        {
-            return;
-        }
         anim.Disable();
         UnityEngine.Object.Destroy(anim);
         Transform transform = anim.cardRenderer.transform;
@@ -226,10 +211,6 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after enabling the animation controller.</param>
     public static void Enable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
-        if (anim is not CardAnimationController3D)
-        {
-            return;
-        }
         anim.enabled = true;
         if (anim is PaperCardAnimationController)
         {
@@ -281,10 +262,6 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after disabling the animation controller.</param>
     public static void Disable(this CardAnimationController3D anim, Action<CardAnimationController3D> action = null)
     {
-        if (anim is not CardAnimationController3D)
-        {
-            return;
-        }
         anim.enabled = false;
         if (anim is PaperCardAnimationController)
         {
@@ -318,8 +295,12 @@ public static class CardExtensions
     public static void SetAnim(this Card card, CardTemple temple, bool giant = false)
     {
         CardAnimationController3D anim = card.Anim();
-        if (anim != null && (anim.GetTemple() != temple || anim.IsGiant() != giant))
+        if (anim != null)
         {
+            if (anim.GetTemple() == temple && anim.IsGiant() == giant)
+            {
+                return;
+            }
             anim.Disable();
         }
         switch (temple)
@@ -378,34 +359,41 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>The card temple matching the animation controller type, or default if the type is not recognized.</returns>
-    public static CardTemple GetTemple(this CardAnimationController3D anim) => anim.GetType().GetTemple();
-    public static CardTemple GetTemple(this RenderStatsLayer layer) => layer.GetType().GetTemple();
-    /// <summary>
-    /// Get the card temple of a 3d card animation controller type or render stats layer type.
-    /// </summary>
-    /// <typeparam name="T">The type of the animation controller or render stats layer.</typeparam>
-    /// <returns>The matching card temple, or default if the type is not recognized.</returns>
-    public static CardTemple GetTemple<T>() where T : ManagedBehaviour => typeof(T).GetTemple();
-    /// <summary>
-    /// Get the card temple of a 3d card animation controller type or render stats layer type.
-    /// </summary>
-    /// <param name="type">The type of the animation controller or render stats layer.</param>
-    /// <returns>The matching card temple, or default if the type is not recognized.</returns>
-    public static CardTemple GetTemple(this Type type)
+    public static CardTemple GetTemple(this CardAnimationController3D anim)
     {
-        if (typeof(WizardCardAnimationController).IsAssignableFrom(type) || typeof(CanvasRenderStatsLayer).IsAssignableFrom(type))
-        {
-            return CardTemple.Wizard;
-        }
-        else if (typeof(PaperCardAnimationController).IsAssignableFrom(type) || typeof(PaperRenderStatsLayer).IsAssignableFrom(type))
+        if (anim is PaperCardAnimationController)
         {
             return CardTemple.Nature;
         }
-        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type) || typeof(GravestoneRenderStatsLayer).IsAssignableFrom(type))
+        else if (anim is GravestoneCardAnimationController)
         {
             return CardTemple.Undead;
         }
-        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type) || typeof(DiskRenderStatsLayer).IsAssignableFrom(type))
+        else if (anim is DiskCardAnimationController)
+        {
+            return CardTemple.Tech;
+        }
+        else if (anim is WizardCardAnimationController)
+        {
+            return CardTemple.Wizard;
+        }
+        return default;
+    }
+    public static CardTemple GetTemple(this RenderStatsLayer layer)
+    {
+        if (layer is CanvasRenderStatsLayer)
+        {
+            return CardTemple.Wizard;
+        }
+        else if (layer is PaperRenderStatsLayer)
+        {
+            return CardTemple.Nature;
+        }
+        else if (layer is GravestoneRenderStatsLayer)
+        {
+            return CardTemple.Undead;
+        }
+        else if (layer is DiskRenderStatsLayer)
         {
             return CardTemple.Tech;
         }
@@ -416,60 +404,24 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>Whether the animation controller type is a supported giant animation controller type.</returns>
-    public static bool IsGiant(this CardAnimationController3D anim) => anim.GetType().IsGiant();
-    /// <summary>
-    /// Get whether the given type is a supported giant 3d card animation controller type.
-    /// </summary>
-    /// <typeparam name="T">The managed behaviour type to check.</typeparam>
-    /// <returns>Whether the type is a supported giant animation controller type; false for other types.</returns>
-    public static bool IsGiant<T>() where T : ManagedBehaviour => typeof(T).IsGiant();
-    /// <summary>
-    /// Get whether the given type is a supported giant 3d card animation controller type.
-    /// </summary>
-    /// <param name="type">The type to check.</param>
-    /// <returns>Whether the type is a supported giant animation controller type; false for other types.</returns>
-    public static bool IsGiant(this Type type) => typeof(CardAnimationController3D).IsAssignableFrom(type) || typeof(GiantGravestoneCardAnimationController).IsAssignableFrom(type) || typeof(GiantDiskCardAnimationController).IsAssignableFrom(type) || typeof(GiantWizardCardAnimationController).IsAssignableFrom(type);
-    /// <summary>
-    /// Get the card component from the resource prefab selected by the given card type, temple and giant flag.
-    /// </summary>
-    /// <typeparam name="T">The type of the card component.</typeparam>
-    /// <param name="temple">The card temple of the prefab.</param>
-    /// <param name="giant">Whether to use the giant prefab for a playable card type.</param>
-    /// <returns>The card component on the selected prefab.</returns>
-    public static T GetPrefab<T>(CardTemple temple = CardTemple.Nature, bool giant = false) where T : Card => typeof(T).GetPrefab(temple, giant) as T;
-    public static T GetPrefab<T, U>() where T : Card where U : CardAnimationController3D => typeof(T).GetPrefab(typeof(U)) as T;
-    /// <summary>
-    /// Get the card component from the resource prefab selected using the given animation controller's temple and giant flag.
-    /// </summary>
-    /// <typeparam name="T">The type of the card component.</typeparam>
-    /// <param name="anim">The animation controller providing the card temple and giant flag.</param>
-    /// <returns>The card component on the selected prefab.</returns>
-    public static T GetPrefab<T>(CardAnimationController3D anim) where T : Card => typeof(T).GetPrefab(anim) as T;
-    /// <summary>
-    /// Get the card component from the resource prefab selected by the given card type, temple and giant flag.
-    /// </summary>
-    /// <param name="cardType">The card component type whose name is used to select the prefab.</param>
-    /// <param name="temple">The card temple of the prefab.</param>
-    /// <param name="giant">Whether to use the giant prefab for a playable card type.</param>
-    /// <returns>The requested card component on the selected prefab.</returns>
-    public static Component GetPrefab(this Type cardType, CardTemple temple, bool giant = false)
+    public static bool IsGiant(this CardAnimationController3D anim) => anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is WizardCardAnimationController;
+    public static T Prefab<T>(CardTemple temple) where T : Card
     {
-        string path = "Prefabs/Cards/" + cardType.Name;
         switch (temple)
         {
+            case CardTemple.Nature:
+                return Prefab<T, PaperCardAnimationController>();
             case CardTemple.Undead:
-                path += "_Grimora";
-                break;
+                return Prefab<T, GravestoneCardAnimationController>();
             case CardTemple.Tech:
-                path += "_Part3";
-                break;
+                return Prefab<T, DiskCardAnimationController>();
             case CardTemple.Wizard:
-                path += "_Part3";
-                break;
+                return Prefab<T, WizardCardAnimationController>();
         }
-        return Resources.Load<GameObject>(path).GetComponent(cardType);
+        return default;
     }
-    public static Component GetPrefab(this Type cardType, Type animType)
+    public static T Prefab<T, U>() where T : Card where U : CardAnimationController3D => Prefab(typeof(T), typeof(U)) as T;
+    public static Component Prefab(this Type cardType, Type animType)
     {
         string path = "Prefabs/Cards/" + cardType.Name;
         if (typeof(GravestoneCardAnimationController).IsAssignableFrom(animType))
@@ -484,17 +436,8 @@ public static class CardExtensions
         {
             path += "_Magnificus";
         }
-        Component comp = Resources.Load<GameObject>(path).GetComponent(cardType);
-        comp.gameObject.SetActive(value: false);
-        return UnityEngine.Object.Instantiate(comp);
+        return Resources.Load<GameObject>(path).GetComponent(cardType);
     }
-    /// <summary>
-    /// Get the card component from the resource prefab selected using the given animation controller's temple and giant flag.
-    /// </summary>
-    /// <param name="type">The card component type whose name is used to select the prefab.</param>
-    /// <param name="anim">The animation controller providing the card temple and giant flag.</param>
-    /// <returns>The requested card component on the selected prefab.</returns>
-    public static Component GetPrefab(this Type type, CardAnimationController3D anim) => GetPrefab(type, anim.GetTemple(), anim.IsGiant());
     [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
     private static void Anim(Card __instance, ref CardAnimationController __result)
     {
