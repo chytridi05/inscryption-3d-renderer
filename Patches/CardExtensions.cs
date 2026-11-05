@@ -78,29 +78,58 @@ public static class CardExtensions
         anim.Disable();
         action?.Invoke(anim);
     }
-    public static T Validate<T>(this CardAnimationController3D anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
-    public static Component Validate(this CardAnimationController3D anim, Type type, Action<Component> action = null)
+    public static T Validate<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
+    public static Component Validate(this Card card, Type type, Action<Component> action = null)
     {
-        if (anim is not CardAnimationController3D)
+        if (card.GetComponent(type) != null)
         {
-            return null;
+            return card.GetComponent(type);
         }
-        if (type.IsInstanceOfType(anim))
+        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
         {
-            return anim;
+            CardAnimationController3D anim = card.GetComponent<PaperCardAnimationController>();
+            if (anim != null)
+            {
+                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
+                comp.intendedRendererYPos = anim.intendedRendererYPos;
+                return comp;
+            }
         }
-        if (anim.GetComponent(type) != null)
+        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
         {
-            return anim.GetComponent(type);
+            CardAnimationController3D anim = card.GetComponent<GravestoneCardAnimationController>();
+            if (anim != null)
+            {
+                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
+                comp.intendedRendererYPos = anim.intendedRendererYPos;
+                return comp;
+            }
         }
-        if (anim.GetTemple() == type.GetTemple())
+        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
         {
-            CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
-            comp.intendedRendererYPos = anim.intendedRendererYPos;
-            return comp;
+            CardAnimationController3D anim = card.GetComponent<DiskCardAnimationController>();
+            if (anim != null)
+            {
+                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
+                comp.intendedRendererYPos = anim.intendedRendererYPos;
+                return comp;
+            }
         }
-        return anim.Card.Instantiate(type, action);
+        else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
+        {
+            CardAnimationController3D anim = card.GetComponent<PaperCardAnimationController>();
+            if (anim != null)
+            {
+                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
+                comp.intendedRendererYPos = anim.intendedRendererYPos;
+                return comp;
+            }
+        }
+        return card.Instantiate(type, action);
     }
     /// <summary>
     /// Schedule a 3d card animation controller component and its subordinate objects for destruction.
@@ -296,16 +325,16 @@ public static class CardExtensions
         switch (temple)
         {
             case CardTemple.Nature:
-                anim = giant ? anim.Validate<GiantCardAnimationController>() : anim.Validate<PaperCardAnimationController>();
+                anim = giant ? card.Validate<GiantCardAnimationController>() : card.Validate<PaperCardAnimationController>();
                 break;
             case CardTemple.Undead:
-                anim = giant ? anim.Validate<GiantGravestoneCardAnimationController>() : anim.Validate<GravestoneCardAnimationController>();
+                anim = giant ? card.Validate<GiantGravestoneCardAnimationController>() : card.Validate<GravestoneCardAnimationController>();
                 break;
             case CardTemple.Tech:
-                anim = giant ? anim.Validate<GiantDiskCardAnimationController>() : anim.Validate<DiskCardAnimationController>();
+                anim = giant ? card.Validate<GiantDiskCardAnimationController>() : card.Validate<DiskCardAnimationController>();
                 break;
             case CardTemple.Wizard:
-                anim = giant ? anim.Validate<GiantWizardCardAnimationController>() : anim.Validate<WizardCardAnimationController>();
+                anim = giant ? card.Validate<GiantWizardCardAnimationController>() : card.Validate<WizardCardAnimationController>();
                 break;
         }
         anim.Enable();
