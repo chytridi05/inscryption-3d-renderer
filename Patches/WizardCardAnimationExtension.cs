@@ -23,6 +23,10 @@ public static class WizardCardAnimationExtension
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<AudioKeyframeEvents>()), anim.gameObject.AddComponent<AudioKeyframeEvents>());
         }
+        if (anim.cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>() == null)
+        {
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim.cardRenderer.GetComponentInChildren<RenderStatsLayer>()), anim.cardRenderer.gameObject.AddComponent<CanvasRenderStatsLayer>());
+        }
         if (anim is GiantWizardCardAnimationController)
         {
             if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
@@ -60,13 +64,13 @@ public static class WizardCardAnimationExtension
         if (anim is GiantWizardCardAnimationController)
         {
             cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
-            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[0]);
+            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
         {
-            cardRenderer.transform.localPosition -= GIANT_RENDERER_POSITION;
-            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[1]);
+            cardRenderer.transform.localPosition = Vector3.zero;
+            cardRenderer.transform.localScale = Vector3.one;
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
         SelectableCard card = anim.Card as SelectableCard;
@@ -100,11 +104,7 @@ public static class WizardCardAnimationExtension
         }
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
-    private static readonly Vector3[] GIANT_RENDERER_SCALE = new Vector3[]
-    {
-        new(4.4f, 2.1f, 1f),
-        new(1f / 4.4f, 1f / 2.1f, 1f),
-    };
+    private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
 }
 
 /// <summary>

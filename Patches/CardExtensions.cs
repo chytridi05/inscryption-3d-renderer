@@ -26,16 +26,14 @@ public static class CardExtensions
     /// <returns>The instantiated 3d card animation controller component.</returns>
     public static Component Instantiate(this Card card, Type type, Action<Component> action = null)
     {
-        float intendedRendererYPos = 0f;
-        if (card.Anim() != null)
-        {
-            intendedRendererYPos = card.Anim().intendedRendererYPos;
-        }
         CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
-        anim.intendedRendererYPos = intendedRendererYPos;
         if (anim == null)
         {
             return null;
+        }
+        if (card.GetComponent<CardAnimationController3D>() != null)
+        {
+            anim.intendedRendererYPos = card.GetComponent<CardAnimationController3D>().intendedRendererYPos;
         }
         Component comp = card.GetType().Prefab(type);
         comp.gameObject.SetActive(value: false);
@@ -74,49 +72,47 @@ public static class CardExtensions
         {
             return card.GetComponent(type);
         }
+        CardAnimationController3D comp = null;
         if (typeof(PaperCardAnimationController).IsAssignableFrom(type) || (typeof(WizardCardAnimationController).IsAssignableFrom(type) && card is SelectableCard))
         {
-            CardAnimationController3D anim = card.GetComponent<PaperCardAnimationController>();
-            if (anim != null)
-            {
-                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
-                comp.intendedRendererYPos = anim.intendedRendererYPos;
-                return comp;
-            }
+            comp = card.GetComponent<PaperCardAnimationController>();
         }
         else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
         {
-            CardAnimationController3D anim = card.GetComponent<GravestoneCardAnimationController>();
-            if (anim != null)
-            {
-                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
-                comp.intendedRendererYPos = anim.intendedRendererYPos;
-                return comp;
-            }
+            comp = card.GetComponent<GravestoneCardAnimationController>();
         }
         else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
         {
-            CardAnimationController3D anim = card.GetComponent<DiskCardAnimationController>();
-            if (anim != null)
-            {
-                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
-                comp.intendedRendererYPos = anim.intendedRendererYPos;
-                return comp;
-            }
+            comp = card.GetComponent<DiskCardAnimationController>();
         }
         else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
         {
-            CardAnimationController3D anim = card.GetComponent<PaperCardAnimationController>();
-            if (anim != null)
+            comp = card.GetComponent<WizardCardAnimationController>();
+        }
+        if (comp != null)
+        {
+            CardAnimationController3D anim = comp.Card.gameObject.AddComponent(type) as CardAnimationController3D;
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
+            anim.intendedRendererYPos = comp.intendedRendererYPos;
+            if (anim is PaperCardAnimationController)
             {
-                CardAnimationController3D comp = anim.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), comp);
-                comp.intendedRendererYPos = anim.intendedRendererYPos;
-                return comp;
+                (anim as PaperCardAnimationController).OnInstantiated();
             }
+            else if (anim is GravestoneCardAnimationController)
+            {
+                (anim as GravestoneCardAnimationController).OnInstantiated();
+            }
+            else if (anim is DiskCardAnimationController)
+            {
+                (anim as DiskCardAnimationController).OnInstantiated();
+            }
+            else if (anim is WizardCardAnimationController)
+            {
+                (anim as WizardCardAnimationController).OnInstantiated();
+            }
+            anim.Disable();
+            action?.Invoke(anim);
+            return anim;
         }
         return card.Instantiate(type, action);
     }
@@ -353,7 +349,22 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer StatsLayer(this Card card) => card.Anim().cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
+    public static RenderStatsLayer StatsLayer(this Card card)
+    {
+        Renderer cardRenderer = card.Anim().cardRenderer;
+        switch (card.Anim().GetTemple())
+        {
+            case CardTemple.Nature:
+                return cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+            case CardTemple.Undead:
+                return cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+            case CardTemple.Tech:
+                return cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+            case CardTemple.Wizard:
+                return cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+        }
+        return null;
+    }
     /// <summary>
     /// Get the card temple of the 3d card animation controller.
     /// </summary>
@@ -404,7 +415,7 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>Whether the animation controller type is a supported giant animation controller type.</returns>
-    public static bool IsGiant(this CardAnimationController3D anim) => anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is WizardCardAnimationController;
+    public static bool IsGiant(this CardAnimationController3D anim) => anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is GiantWizardCardAnimationController;
     public static T Prefab<T>(CardTemple temple) where T : Card
     {
         switch (temple)
