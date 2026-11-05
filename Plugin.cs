@@ -1,7 +1,6 @@
 global using static DiskCardGame.Plugin;
 
 using BepInEx;
-using BepInEx.Logging;
 using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Collections;
@@ -49,7 +48,6 @@ public class Plugin : BaseUnityPlugin
         })
         {
             Card card = Resources.Load<GameObject>(path).GetComponent<Card>();
-            card.gameObject.SetActive(value: false);
             card.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             Transform anim = new GameObject("CardAnimationController").transform;
             anim.SetParent(card.transform, false);
@@ -81,11 +79,10 @@ public class Plugin : BaseUnityPlugin
                 }
                 Destroy(comp);
             }
-            yield return new WaitUntil(() => card.GetComponent<CardAnimationController>() == null);
-            card.gameObject.SetActive(value: true);
         }
         stopwatch.Stop();
-        Logger.LogDebug($"Finished async loading in [{stopwatch.ElapsedMilliseconds}]ms");
+        Logger.LogDebug("Finished async loading in " + stopwatch.ElapsedMilliseconds + "ms");
+        yield break;
     }
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
