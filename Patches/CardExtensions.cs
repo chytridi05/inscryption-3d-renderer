@@ -47,6 +47,10 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after initializing and disabling the animation controller.</param>
     public static void Instantiate(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
+        if (anim is not CardAnimationController3D)
+        {
+            return;
+        }
         Component comp = GetPrefab(anim.Card.GetType(), anim.GetType());
         while (comp.transform.childCount > 0)
         {
@@ -75,7 +79,22 @@ public static class CardExtensions
         action?.Invoke(anim);
     }
     public static T Validate<T>(this CardAnimationController anim, Action<T> action = null) where T : CardAnimationController3D => anim.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
-    public static Component Validate(this CardAnimationController anim, Type type, Action<Component> action = null) => anim is CardAnimationController3D ? type.IsInstanceOfType(anim) ? anim : anim.GetComponent(type) ?? anim.Card.Instantiate(type, action) : null;
+    public static Component Validate(this CardAnimationController anim, Type type, Action<Component> action = null)
+    {
+        if (anim is not CardAnimationController3D)
+        {
+            return null;
+        }
+        if (type.IsInstanceOfType(anim))
+        {
+            return anim;
+        }
+        if (anim.GetComponent(type) != null)
+        {
+            return anim.GetComponent(type);
+        }
+        return anim.Card.Instantiate(type, action);
+    }
     /// <summary>
     /// Schedule a 3d card animation controller component and its subordinate objects for destruction.
     /// </summary>
@@ -108,6 +127,10 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after scheduling destruction of the animation controller.</param>
     public static void Destroy(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
+        if (anim is not CardAnimationController3D)
+        {
+            return;
+        }
         anim.Disable();
         UnityEngine.Object.Destroy(anim);
         Transform transform = anim.cardRenderer.transform;
@@ -167,6 +190,10 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after enabling the animation controller.</param>
     public static void Enable(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
+        if (anim is not CardAnimationController3D)
+        {
+            return;
+        }
         anim.enabled = true;
         if (anim is PaperCardAnimationController)
         {
@@ -218,6 +245,10 @@ public static class CardExtensions
     /// <param name="action">The callback action to perform after disabling the animation controller.</param>
     public static void Disable(this CardAnimationController anim, Action<CardAnimationController> action = null)
     {
+        if (anim is not CardAnimationController3D)
+        {
+            return;
+        }
         anim.enabled = false;
         if (anim is PaperCardAnimationController)
         {
@@ -255,24 +286,20 @@ public static class CardExtensions
         {
             anim.Disable();
         }
-        anim = card.Anim(temple, giant);
-        if (anim == null)
+        switch (temple)
         {
-            switch (temple)
-            {
-                case CardTemple.Nature:
-                    anim = giant ? card.Instantiate<GiantCardAnimationController>() : card.Instantiate<PaperCardAnimationController>();
-                    break;
-                case CardTemple.Undead:
-                    anim = giant ? card.Instantiate<GiantGravestoneCardAnimationController>() : card.Instantiate<GravestoneCardAnimationController>();
-                    break;
-                case CardTemple.Tech:
-                    anim = giant ? card.Instantiate<GiantDiskCardAnimationController>() : card.Instantiate<DiskCardAnimationController>();
-                    break;
-                case CardTemple.Wizard:
-                    anim = giant ? card.Instantiate<GiantWizardCardAnimationController>() : card.Instantiate<WizardCardAnimationController>();
-                    break;
-            }
+            case CardTemple.Nature:
+                anim = giant ? anim.Validate<GiantCardAnimationController>() : anim.Validate<PaperCardAnimationController>();
+                break;
+            case CardTemple.Undead:
+                anim = giant ? anim.Validate<GiantGravestoneCardAnimationController>() : anim.Validate<GravestoneCardAnimationController>();
+                break;
+            case CardTemple.Tech:
+                anim = giant ? anim.Validate<GiantDiskCardAnimationController>() : anim.Validate<DiskCardAnimationController>();
+                break;
+            case CardTemple.Wizard:
+                anim = giant ? anim.Validate<GiantWizardCardAnimationController>() : anim.Validate<WizardCardAnimationController>();
+                break;
         }
         anim.Enable();
     }

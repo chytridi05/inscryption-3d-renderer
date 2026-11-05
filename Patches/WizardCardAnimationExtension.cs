@@ -23,9 +23,12 @@ public static class WizardCardAnimationExtension
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<AudioKeyframeEvents>()), anim.gameObject.AddComponent<AudioKeyframeEvents>());
         }
-        if (anim is GiantWizardCardAnimationController && anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+        if (anim is GiantWizardCardAnimationController)
         {
-            anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+            if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
+            {
+                anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
+            }
         }
     }
     /// <summary>
@@ -54,7 +57,18 @@ public static class WizardCardAnimationExtension
         anim.GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
         anim.GetComponent<Animator>().enabled = true;
         anim.GetComponent<AudioKeyframeEvents>().enabled = true;
-        anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = (anim as GiantWizardCardAnimationController) != null;
+        if (anim is GiantWizardCardAnimationController)
+        {
+            cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[0]);
+            anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
+        }
+        else
+        {
+            cardRenderer.transform.localPosition -= GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE[1]);
+            anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
+        }
         SelectableCard selectableCard = anim.Card as SelectableCard;
         if (selectableCard != null)
         {
@@ -85,6 +99,12 @@ public static class WizardCardAnimationExtension
             renderer.forceRenderingOff = true;
         }
     }
+    private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
+    private static readonly Vector3[] GIANT_RENDERER_SCALE = new Vector3[]
+    {
+        new(4.4f, 2.1f, 1f),
+        new(1f / 4.4f, 1f / 2.1f, 1f),
+    };
 }
 
 /// <summary>
