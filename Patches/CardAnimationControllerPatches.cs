@@ -55,67 +55,43 @@ public static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeSound))]
     private static void PlaySacrificeSound(CardAnimationController __instance)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<PaperCardAnimationController>().PlaySacrificeSound();
-        }
+        (__instance as CardAnimationController3D)?.Validate<PaperCardAnimationController>().PlaySacrificeSound();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
     private static void SetShielded(CardAnimationController __instance, bool shielded)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<DiskCardAnimationController>().SetShielded(shielded);
-        }
+        (__instance as CardAnimationController3D)?.Validate<DiskCardAnimationController>().SetShielded(shielded);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetOverclocked))]
     private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<DiskCardAnimationController>().SetOverclocked(overclocked);
-        }
+        (__instance as CardAnimationController3D)?.Validate<DiskCardAnimationController>().SetOverclocked(overclocked);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetExplosive))]
     private static void SetExplosive(CardAnimationController __instance, bool explosive)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<DiskCardAnimationController>().SetExplosive(explosive);
-        }
+        (__instance as CardAnimationController3D)?.Validate<DiskCardAnimationController>().SetExplosive(explosive);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ClearLatchAbility))]
     private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
     {
         yield return original;
-        if (__instance is CardAnimationController3D)
-        {
-            yield return __instance.Validate<DiskCardAnimationController>().ClearLatchAbility();
-        }
+        yield return (__instance as CardAnimationController3D)?.Validate<DiskCardAnimationController>().ClearLatchAbility();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
     private static void ShowLatchAbility(CardAnimationController __instance)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<DiskCardAnimationController>().ShowLatchAbility();
-        }
+        (__instance as CardAnimationController3D)?.Validate<DiskCardAnimationController>().ShowLatchAbility();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayLandOnBoardEffects))]
     private static void PlayLandOnBoardEffects(CardAnimationController __instance)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<PaperCardAnimationController>().PlayLandOnBoardEffects();
-        }
+        (__instance as CardAnimationController3D)?.Validate<PaperCardAnimationController>().PlayLandOnBoardEffects();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeParticles))]
     private static void PlaySacrificeParticles(CardAnimationController __instance)
     {
-        if (__instance is CardAnimationController3D)
-        {
-            __instance.Validate<PaperCardAnimationController>().PlaySacrificeParticles();
-        }
+        (__instance as CardAnimationController3D)?.Validate<PaperCardAnimationController>().PlaySacrificeParticles();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayTransformAnimation))]
     private static void PlayTransformAnimation(CardAnimationController __instance)
