@@ -398,15 +398,15 @@ public static class CardExtensions
                 path += "_Grimora";
                 break;
             case CardTemple.Wizard:
-                path += "_Magnificus";
+                path += typeof(PlayableCard).IsAssignableFrom(type) ? "_Magnificus" : null;
                 break;
             case CardTemple.Tech:
                 path += "_Part3";
                 break;
         }
-        if (giant && typeof(PlayableCard).IsAssignableFrom(type)) // Giant prefab variants are selected only for playable card types.
+        if (giant)
         {
-            path += "_Giant";
+            path += typeof(PlayableCard).IsAssignableFrom(type) ? "_Giant" : null;
         }
         return Resources.Load<GameObject>(path).GetComponent(type);
     }

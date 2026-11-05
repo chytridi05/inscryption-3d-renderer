@@ -4,6 +4,8 @@ using BepInEx;
 using BepInEx.Logging;
 using DiskCardGame.Patches;
 using HarmonyLib;
+using System.Collections;
+using System.Diagnostics;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,18 +22,70 @@ public class Plugin : BaseUnityPlugin
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.2";
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
-    internal static ManualLogSource Log;
     internal static new class Config
     {
         internal static bool UsingWizard3DPortraits;
     }
     private void Awake() 
     {
-        Log = Logger;
         Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render 3d portraits for wizard card on board.").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
+        StartCoroutine(OnAwake());
         SceneManager.sceneLoaded += OnSceneLoaded;
-        Log.LogInfo("Loaded " + NAME + VERSION);
+        Logger.LogInfo("Loaded " + NAME + " " + VERSION);
+    }
+    private IEnumerator OnAwake()
+    {
+        Stopwatch stopwatch = Stopwatch.StartNew();
+        foreach (string path in new[]
+        {
+            "Prefabs/Cards/PlayableCard",
+            "Prefabs/Cards/PlayableCard_Grimora",
+            "Prefabs/Cards/PlayableCard_Magnificus",
+            "Prefabs/Cards/PlayableCard_Part3",
+            "Prefabs/Cards/SelectableCard",
+            "Prefabs/Cards/SelectableCard_Grimora",
+            "Prefabs/Cards/SelectableCard_Part3",
+        })
+        {
+            Card card = Resources.Load<GameObject>(path).GetComponent<Card>();
+            card.gameObject.SetActive(value: false);
+            card.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+            Transform anim = new GameObject("CardAnimationController").transform;
+            anim.SetParent(card.transform, false);
+            for (int i = 0; i < card.transform.childCount;)
+            {
+                Transform child = card.transform.GetChild(i);
+                if (child == anim || child.childCount == 0)
+                {
+                    i++;
+                    continue;
+                }
+                child.SetParent(anim);
+            }
+            foreach (Component comp in card.GetComponents<Component>())
+            {
+                if (comp == card || comp == card.transform || comp == card.GetComponent<BoxCollider>())
+                {
+                    continue;
+                }
+                if (comp is Animator)
+                {
+                    Animator animator = anim.gameObject.AddComponent<Animator>();
+                    animator.runtimeAnimatorController = (comp as Animator).runtimeAnimatorController;
+                    animator.applyRootMotion = (comp as Animator).applyRootMotion;
+                }
+                else
+                {
+                    JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim.gameObject.AddComponent(comp.GetType()));
+                }
+                Destroy(comp);
+            }
+            yield return new WaitUntil(() => card.GetComponent<CardAnimationController>() == null);
+            card.gameObject.SetActive(value: true);
+        }
+        stopwatch.Stop();
+        Logger.LogDebug($"Finished async loading in [{stopwatch.ElapsedMilliseconds}]ms");
     }
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -83,6 +137,7 @@ public class Plugin : BaseUnityPlugin
                 renderCamera.snapshotRenderTexture = renderTexture;
                 renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
             }
+            Logger.LogDebug("Instantiated card render cameras");
         }
         if (Config.UsingWizard3DPortraits && Singleton<BoardManager>.Instance != null)
         {
@@ -138,6 +193,7 @@ public class Plugin : BaseUnityPlugin
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_16"),
                 });
             }
+            Logger.LogDebug("Instantiated wizard portrait slot manager");
         }
     }
 #if DEBUG
