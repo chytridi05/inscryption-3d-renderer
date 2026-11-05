@@ -16,7 +16,7 @@ internal static class CardSpawnerPatches
             if (Singleton<CardSpawner>.Instance.PlayableCardPrefab != null)
             {
                 CardAnimationController3D anim = Singleton<CardSpawner>.Instance.PlayableCardPrefab.GetComponent<CardAnimationController3D>();
-                if (anim == null || anim.GetTemple() == info.temple)
+                if (anim == null || anim.Temple() == info.temple)
                 {
                     return;
                 }
@@ -28,7 +28,7 @@ internal static class CardSpawnerPatches
             if (Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab != null)
             {
                 CardAnimationController3D anim = Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab.GetComponent<CardAnimationController3D>();
-                if (anim == null || anim.GetTemple() == info.temple)
+                if (anim == null || anim.Temple() == info.temple)
                 {
                     return;
                 }

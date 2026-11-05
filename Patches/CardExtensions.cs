@@ -68,9 +68,9 @@ public static class CardExtensions
     public static T Validate<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
     public static Component Validate(this Card card, Type type, Action<Component> action = null)
     {
-        if (card.GetComponent(type) != null)
+        if (card.Anim(type.AnimTemple(), type.Giant()) != null)
         {
-            return card.GetComponent(type);
+            return card.Anim(type.AnimTemple(), type.Giant());
         }
         CardAnimationController3D comp = null;
         if (typeof(PaperCardAnimationController).IsAssignableFrom(type) || (typeof(WizardCardAnimationController).IsAssignableFrom(type) && card is SelectableCard))
@@ -293,7 +293,7 @@ public static class CardExtensions
         CardAnimationController3D anim = card.Anim();
         if (anim != null)
         {
-            if (anim.GetTemple() == temple && anim.IsGiant() == giant)
+            if (anim.Temple() == temple && anim.Giant() == giant)
             {
                 return;
             }
@@ -352,7 +352,7 @@ public static class CardExtensions
     public static RenderStatsLayer StatsLayer(this Card card)
     {
         Renderer cardRenderer = card.Anim().cardRenderer;
-        switch (card.Anim().GetTemple())
+        switch (card.Anim().Temple())
         {
             case CardTemple.Nature:
                 return cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
@@ -370,41 +370,43 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>The card temple matching the animation controller type, or default if the type is not recognized.</returns>
-    public static CardTemple GetTemple(this CardAnimationController3D anim)
+    public static CardTemple Temple(this CardAnimationController3D anim) => anim.GetType().AnimTemple();
+    public static CardTemple AnimTemple(this Type type)
     {
-        if (anim is PaperCardAnimationController)
+        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
         {
             return CardTemple.Nature;
         }
-        else if (anim is GravestoneCardAnimationController)
+        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
         {
             return CardTemple.Undead;
         }
-        else if (anim is DiskCardAnimationController)
+        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
         {
             return CardTemple.Tech;
         }
-        else if (anim is WizardCardAnimationController)
+        else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
         {
             return CardTemple.Wizard;
         }
         return default;
     }
-    public static CardTemple GetTemple(this RenderStatsLayer layer)
+    public static CardTemple Temple(this RenderStatsLayer layer) => layer.GetType().StatsLayerTemple();
+    public static CardTemple StatsLayerTemple(this Type type)
     {
-        if (layer is CanvasRenderStatsLayer)
+        if (typeof(CanvasRenderStatsLayer).IsAssignableFrom(type))
         {
             return CardTemple.Wizard;
         }
-        else if (layer is PaperRenderStatsLayer)
+        else if (typeof(PaperRenderStatsLayer).IsAssignableFrom(type))
         {
             return CardTemple.Nature;
         }
-        else if (layer is GravestoneRenderStatsLayer)
+        else if (typeof(GravestoneRenderStatsLayer).IsAssignableFrom(type))
         {
             return CardTemple.Undead;
         }
-        else if (layer is DiskRenderStatsLayer)
+        else if (typeof(DiskRenderStatsLayer).IsAssignableFrom(type))
         {
             return CardTemple.Tech;
         }
@@ -415,7 +417,8 @@ public static class CardExtensions
     /// </summary>
     /// <param name="anim">The 3d card animation controller component.</param>
     /// <returns>Whether the animation controller type is a supported giant animation controller type.</returns>
-    public static bool IsGiant(this CardAnimationController3D anim) => anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is GiantWizardCardAnimationController;
+    public static bool Giant(this CardAnimationController3D anim) => anim.GetType().Giant();
+    public static bool Giant(this Type type) => typeof(GiantCardAnimationController).IsAssignableFrom(type) || typeof(GiantGravestoneCardAnimationController).IsAssignableFrom(type) || typeof(GiantDiskCardAnimationController).IsAssignableFrom(type) || typeof(GiantWizardCardAnimationController).IsAssignableFrom(type);
     public static T Prefab<T>(CardTemple temple) where T : Card
     {
         switch (temple)

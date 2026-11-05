@@ -11,22 +11,22 @@ public static class CardRenderCameraPatches
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard))]
     private static void LiveRenderCard(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = CardRenderCameras[(int)layer.GetTemple()];
+        __instance = CardRenderCameras[(int)layer.Temple()];
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.GetLiveRenderCamera))]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = CardRenderCameras[(int)layer.GetTemple()];
+        __instance = CardRenderCameras[(int)layer.Temple()];
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.StopLiveRenderCard))]
     private static void StopLiveRenderCard(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = CardRenderCameras[(int)layer.GetTemple()];
+        __instance = CardRenderCameras[(int)layer.Temple()];
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender))]
     private static void QueueStatsLayerForRender(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
-        __instance = CardRenderCameras[(int)layer.GetTemple()];
+        __instance = CardRenderCameras[(int)layer.Temple()];
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardRenderCamera.TryCreateCameraForLiveRender))]
     private static void TryCreateCameraForLiveRender(CardRenderCamera __instance)
