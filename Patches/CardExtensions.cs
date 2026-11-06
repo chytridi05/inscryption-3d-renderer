@@ -152,13 +152,6 @@ public static class CardExtensions
     {
         anim.Disable();
         UnityEngine.Object.Destroy(anim);
-        //Transform transform = anim.cardRenderer.transform;
-        //while (transform.parent != anim.transform)
-        //{
-        //    transform = transform.parent;
-        //}
-        //transform.SetParent(null);
-        //UnityEngine.Object.Destroy(transform.gameObject);
         if (anim is PaperCardAnimationController)
         {
             (anim as PaperCardAnimationController).OnDestroyed();
@@ -306,7 +299,6 @@ public static class CardExtensions
             x.DoingAttackAnimation = anim.DoingAttackAnimation;
             x.FaceDown = anim.FaceDown;
             x.intendedRendererYPos = anim.intendedRendererYPos - (x.Giant() ? 0.52f : 0f) + (anim.Giant() ? 0.52f : 0f);
-            x.Enable();
         };
         switch (temple)
         {
@@ -323,6 +315,7 @@ public static class CardExtensions
                 anim = giant ? card.Validate<GiantWizardCardAnimationController>(action) : card.Validate<WizardCardAnimationController>(action);
                 break;
         }
+        anim.Enable();
     }
     /// <summary>
     /// Get the first enabled 3d card animation controller component on the card.

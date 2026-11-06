@@ -12,18 +12,14 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardBattlePortraitSlot))]
 internal static class WizardBattlePortraitSlotPatches
 {
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
-    private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve)), HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
+    private static void RespondsToOtherCard(PlayableCard otherCard, ref bool __result)
     {
-        __result &= otherCard.Info.temple == CardTemple.Wizard;
+        __result &= otherCard.Anim() is WizardCardAnimationController;
     }
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve))]
     private static IEnumerator OnOtherCardResolve(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
     {
-        if (ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + otherCard.Info.name) == null)
-        {
-            __instance.glitched = true;
-        }
         if (SaveManager.SaveFile.IsMagnificus)
         {
             yield return original;
@@ -43,41 +39,46 @@ internal static class WizardBattlePortraitSlotPatches
         }
         __instance.SummonPortraitForCard(otherCard);
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
-    private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonPortraitForCard))]
+    private static IEnumerable<CodeInstruction> SummonPortraitForCard(IEnumerable<CodeInstruction> instructions)
     {
-        __result &= card.Info.temple == CardTemple.Wizard;
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });
+        MethodInfo operand = new Func<string, GameObject>(static x => ResourceBank.Get<GameObject>(x) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched")).Method;
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method))
+            {
+                codes[i].opcode = OpCodes.Call;
+                codes[i].operand = operand;
+            }
+        }
+        return codes;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
     private static IEnumerable<CodeInstruction> PlayAttackAnimation(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo original1 = AccessTools.PropertyGetter(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.WizardPortrait));
-        MethodInfo original2 = AccessTools.PropertyGetter(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.ProjectileImpactPoint));
-        MethodInfo replacement = AccessTools.Method(typeof(WizardBattlePortraitSlotPatches), nameof(ProjectileImpactPoint));
+        MethodInfo getter1 = AccessTools.PropertyGetter(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.WizardPortrait));
+        MethodInfo getter2 = AccessTools.PropertyGetter(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.ProjectileImpactPoint));
+        MethodInfo operand = new Func<WizardBattlePortraitSlot, Vector3>(static x =>
+        {
+            if (x.WizardPortrait != null)
+            {
+                return x.WizardPortrait.ProjectileImpactPoint;
+            }
+            return x.CardSlot.transform.position;
+        }).Method;
         for (int i = 0; i + 1 < codes.Count; i++)
         {
-            if (codes[i].Calls(original1) && codes[i + 1].Calls(original2))
+            if (codes[i].Calls(getter1) && codes[i + 1].Calls(getter2))
             {
                 codes[i].opcode = OpCodes.Nop;
                 codes[i].operand = null;
                 codes[i + 1].opcode = OpCodes.Call;
-                codes[i + 1].operand = replacement;
+                codes[i + 1].operand = operand;
             }
         }
         return codes;
-    }
-    /// <summary>
-    /// Get the projectile impact point from the slot's wizard portrait, card position or slot position, in that order.
-    /// </summary>
-    /// <param name="slot">The target wizard battle portrait slot.</param>
-    /// <returns>The portrait's projectile impact point, or the card or slot world position when no portrait exists.</returns>
-    private static Vector3 ProjectileImpactPoint(WizardBattlePortraitSlot slot)
-    {
-        if (slot.WizardPortrait != null)
-        {
-            return slot.WizardPortrait.ProjectileImpactPoint;
-        }
-        return slot.CardSlot.Card != null ? slot.CardSlot.Card.transform.position : slot.CardSlot.transform.position;
     }
 }

@@ -30,7 +30,7 @@ public static class WizardCardAnimationExtension
             {
                 CanvasRenderStatsLayer layer = comp.gameObject.AddComponent<CanvasRenderStatsLayer>();
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), layer);
-                layer.Awake();
+                layer.bendable = layer.bendableCardRenderer != null;
             }
         }
         if (anim is GiantWizardCardAnimationController)
