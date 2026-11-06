@@ -109,14 +109,6 @@ public static class WizardCardAnimationExtension
             renderer.forceRenderingOff = true;
         }
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardCardAnimationController.PlayAttackAnimation))]
-    private static void PlayAttackAnimation(WizardCardAnimationController __instance)
-    {
-        if (__instance.WizardPortrait == null)
-        {
-            __instance.OnAttackImpact();
-        }
-    }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
 }
