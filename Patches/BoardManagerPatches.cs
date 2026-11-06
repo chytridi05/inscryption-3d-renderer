@@ -3,10 +3,10 @@ using System.Collections;
 
 namespace DiskCardGame.Patches;
 
-[HarmonyPatch(typeof(BoardManager3D))]
+[HarmonyPatch(typeof(BoardManager))]
 internal static class BoardManagerPatches
 {
-    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager3D.Initialize))]
+    [HarmonyPostfix, HarmonyPatch(typeof(BoardManager3D), nameof(BoardManager3D.Initialize))]
     private static IEnumerator Initialize(IEnumerator original, BoardManager3D __instance)
     {
         yield return original;
@@ -16,7 +16,7 @@ internal static class BoardManagerPatches
         }
         Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: true);
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager3D.CleanUp))]
+    [HarmonyPostfix, HarmonyPatch(typeof(BoardManager3D), nameof(BoardManager3D.CleanUp))]
     private static IEnumerator CleanUp(IEnumerator original, BoardManager3D __instance)
     {
         yield return original;
@@ -39,5 +39,22 @@ internal static class BoardManagerPatches
             }
         }
         Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: false);
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.CleanUp))]
+    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration = 0.1f, Action tweenCompleteCallback = null, bool resolveTriggers = true)
+    {
+        yield return original;
+        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
+        if (anim == null || anim.WizardPortrait == null)
+        {
+            yield break;
+        }
+        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot); // assume instance exists if a wizard portrait exists
+        if (portraitSlot.WizardPortrait != null)
+        {
+            portraitSlot.WizardPortrait = null;
+        }
+        portraitSlot.WizardPortrait = anim.WizardPortrait;
+        anim.WizardPortrait.transform.SetParent(portraitSlot.transform, worldPositionStays: true);
     }
 }

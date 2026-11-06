@@ -55,6 +55,8 @@ public static class WizardCardAnimationExtension
     public static void OnEnabled(this WizardCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
+        cardRenderer.transform.localPosition = Vector3.zero;
+        cardRenderer.transform.localScale = Vector3.one;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
@@ -69,14 +71,12 @@ public static class WizardCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>().enabled = true;
         if (anim is GiantWizardCardAnimationController)
         {
-            cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
-            cardRenderer.transform.localScale = GIANT_RENDERER_SCALE;
+            cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
         {
-            cardRenderer.transform.localPosition = Vector3.zero;
-            cardRenderer.transform.localScale = Vector3.one;
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
         SelectableCard card = anim.Card as SelectableCard;

@@ -39,8 +39,8 @@ internal static class WizardBattlePortraitSlotPatches
         }
         __instance.SummonPortraitForCard(otherCard);
     }
-    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonPortraitForCard))]
-    private static IEnumerable<CodeInstruction> SummonPortraitForCard(IEnumerable<CodeInstruction> instructions)
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
         MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });

@@ -69,6 +69,7 @@ public static class CardExtensions
         CardAnimationController3D comp = card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.GetType() == type);
         if (comp != null)
         {
+            action?.Invoke(comp);
             return comp;
         }
         if (typeof(PaperCardAnimationController).IsAssignableFrom(type))

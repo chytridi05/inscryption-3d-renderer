@@ -33,17 +33,6 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The gravestone card animation controller component being destroyed.</param>
     public static void OnDestroyed(this GravestoneCardAnimationController anim)
     {
-        //Transform armAnim = anim.armAnim?.transform;
-        //if (armAnim == null)
-        //{
-        //    return;
-        //}
-        //while (armAnim.parent != anim.transform)
-        //{
-        //    armAnim = armAnim.parent;
-        //}
-        //armAnim.SetParent(null);
-        //UnityEngine.Object.Destroy(armAnim.gameObject);
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is enabled.
@@ -52,6 +41,8 @@ public static class GravestoneCardAnimationExtension
     public static void OnEnabled(this GravestoneCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
+        cardRenderer.transform.localPosition = Vector3.zero;
+        cardRenderer.transform.localScale = Vector3.one;
         RenderStatsLayer layer = cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
         layer.enabled = true;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
@@ -66,14 +57,12 @@ public static class GravestoneCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
         if (anim is GiantGravestoneCardAnimationController)
         {
-            cardRenderer.transform.parent.parent.localPosition = GIANT_RENDERER_POSITION;
-            cardRenderer.transform.parent.parent.localScale = GIANT_RENDERER_SCALE;
+            cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
         {
-            cardRenderer.transform.parent.parent.localPosition = Vector3.zero;
-            cardRenderer.transform.parent.parent.localScale = Vector3.one;
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
         SelectableCard card = anim.Card as SelectableCard;
