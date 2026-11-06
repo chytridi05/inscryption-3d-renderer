@@ -45,7 +45,7 @@ public static class PaperCardAnimationExtension
     public static void OnEnabled(this PaperCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
-        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
+        RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
         layer.enabled = true;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
@@ -59,8 +59,8 @@ public static class PaperCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>().enabled = true;
         if (anim is GiantCardAnimationController)
         {
-            cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
-            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+            cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = GIANT_RENDERER_SCALE;
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
@@ -92,7 +92,7 @@ public static class PaperCardAnimationExtension
     public static void OnDisabled(this PaperCardAnimationController anim)
     {
         Renderer cardRenderer = anim.cardRenderer;
-        RenderStatsLayer layer = cardRenderer.GetComponentInChildren<PaperRenderStatsLayer>(includeInactive: true);
+        RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
         layer.enabled = false;
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {

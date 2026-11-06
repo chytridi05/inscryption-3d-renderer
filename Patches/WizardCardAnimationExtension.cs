@@ -63,8 +63,8 @@ public static class WizardCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>().enabled = true;
         if (anim is GiantWizardCardAnimationController)
         {
-            cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
-            cardRenderer.transform.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+            cardRenderer.transform.localPosition = GIANT_RENDERER_POSITION;
+            cardRenderer.transform.localScale = GIANT_RENDERER_SCALE;
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else

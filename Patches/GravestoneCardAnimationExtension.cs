@@ -33,17 +33,17 @@ public static class GravestoneCardAnimationExtension
     /// <param name="anim">The gravestone card animation controller component being destroyed.</param>
     public static void OnDestroyed(this GravestoneCardAnimationController anim)
     {
-        Transform armAnim = anim.armAnim?.transform;
-        if (armAnim == null)
-        {
-            return;
-        }
-        while (armAnim.parent != anim.transform)
-        {
-            armAnim = armAnim.parent;
-        }
-        armAnim.SetParent(null);
-        UnityEngine.Object.Destroy(armAnim.gameObject);
+        //Transform armAnim = anim.armAnim?.transform;
+        //if (armAnim == null)
+        //{
+        //    return;
+        //}
+        //while (armAnim.parent != anim.transform)
+        //{
+        //    armAnim = armAnim.parent;
+        //}
+        //armAnim.SetParent(null);
+        //UnityEngine.Object.Destroy(armAnim.gameObject);
     }
     /// <summary>
     /// The callback method when the gravestone card animation controller is enabled.
@@ -66,8 +66,8 @@ public static class GravestoneCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
         if (anim is GiantGravestoneCardAnimationController)
         {
-            cardRenderer.transform.parent.parent.localPosition += GIANT_RENDERER_POSITION;
-            cardRenderer.transform.parent.parent.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+            cardRenderer.transform.parent.parent.localPosition = GIANT_RENDERER_POSITION;
+            cardRenderer.transform.parent.parent.localScale = GIANT_RENDERER_SCALE;
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else

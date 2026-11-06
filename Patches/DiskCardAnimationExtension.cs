@@ -30,17 +30,17 @@ public static class DiskCardAnimationExtension
     /// <param name="anim">The disk card animation controller component being destroyed.</param>
     public static void OnDestroyed(this DiskCardAnimationController anim)
     {
-        Transform weaponAnim = anim.weaponAnim?.transform;
-        if (weaponAnim == null)
-        {
-            return;
-        }
-        while (weaponAnim.parent != anim.transform)
-        {
-            weaponAnim = weaponAnim.parent;
-        }
-        weaponAnim.SetParent(null);
-        UnityEngine.Object.Destroy(weaponAnim.gameObject);
+        //Transform weaponAnim = anim.weaponAnim?.transform;
+        //if (weaponAnim == null)
+        //{
+        //    return;
+        //}
+        //while (weaponAnim.parent != anim.transform)
+        //{
+        //    weaponAnim = weaponAnim.parent;
+        //}
+        //weaponAnim.SetParent(null);
+        //UnityEngine.Object.Destroy(weaponAnim.gameObject);
     }
     /// <summary>
     /// The callback method when the disk card animation controller is enabled.
@@ -69,8 +69,8 @@ public static class DiskCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
         if (anim is GiantDiskCardAnimationController)
         {
-            cardRenderer.transform.parent.parent.localPosition += GIANT_RENDERER_POSITION;
-            cardRenderer.transform.parent.parent.localScale = Vector3.Scale(cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+            cardRenderer.transform.parent.parent.localPosition = GIANT_RENDERER_POSITION;
+            cardRenderer.transform.parent.parent.localScale = Vector3.Scale(new(1.25f, 1.9f, 1f), GIANT_RENDERER_SCALE);
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
