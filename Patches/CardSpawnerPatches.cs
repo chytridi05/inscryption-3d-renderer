@@ -34,7 +34,6 @@ internal static class CardSpawnerPatches
                 }
             }
             Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = CardExtensions.Prefab<PlayableCard>(info.temple).gameObject;
-            Singleton<CardSpawner>.Instance.giantPlayableCardPrefab.GetComponent<PlayableCard>().SetAnim(info.temple, true);
         }
     }
 }

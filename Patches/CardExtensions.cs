@@ -66,11 +66,11 @@ public static class CardExtensions
     public static T Validate<T>(this CardAnimationController3D anim, Action<T> action = null) where T : CardAnimationController3D => anim.Card.Validate(action);
     public static Component Validate(this Card card, Type type, Action<Component> action = null)
     {
-        if (card.GetComponents(type).FirstOrDefault(type.IsInstanceOfType) != null)
+        CardAnimationController3D comp = card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.GetType() == type);
+        if (comp != null)
         {
-            return card.GetComponents(type).FirstOrDefault(type.IsInstanceOfType);
+            return comp;
         }
-        CardAnimationController3D comp = null;
         if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
         {
             comp = card.GetComponent<PaperCardAnimationController>();
@@ -301,7 +301,13 @@ public static class CardExtensions
             }
             anim.Disable();
         }
-        Action<CardAnimationController3D> action = x => x.intendedRendererYPos = anim.intendedRendererYPos;
+        Action<CardAnimationController3D> action = x =>
+        {
+            x.DoingAttackAnimation = anim.DoingAttackAnimation;
+            x.FaceDown = anim.FaceDown;
+            x.intendedRendererYPos = anim.intendedRendererYPos - (x.Giant() ? 0.52f : 0f) + (anim.Giant() ? 0.52f : 0f);
+            x.Enable();
+        };
         switch (temple)
         {
             case CardTemple.Nature:
@@ -317,7 +323,6 @@ public static class CardExtensions
                 anim = giant ? card.Validate<GiantWizardCardAnimationController>(action) : card.Validate<WizardCardAnimationController>(action);
                 break;
         }
-        anim.Enable();
     }
     /// <summary>
     /// Get the first enabled 3d card animation controller component on the card.

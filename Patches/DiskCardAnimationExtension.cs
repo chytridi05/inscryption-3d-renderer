@@ -69,14 +69,14 @@ public static class DiskCardAnimationExtension
         anim.GetComponent<AudioKeyframeEvents>()?.enabled = false;
         if (anim is GiantDiskCardAnimationController)
         {
-            cardRenderer.transform.parent.parent.localPosition = GIANT_RENDERER_POSITION;
-            cardRenderer.transform.parent.parent.localScale = Vector3.Scale(new(1.25f, 1.9f, 1f), GIANT_RENDERER_SCALE);
+            cardRenderer.transform.parent.localPosition = GIANT_RENDERER_POSITION;
+            cardRenderer.transform.parent.localScale = Vector3.Scale(new(1.25f, 1.9f, 1f), GIANT_RENDERER_SCALE);
             anim.GetComponent<TableAnimationKeyframeEvents>().enabled = true;
         }
         else
         {
-            cardRenderer.transform.parent.parent.localPosition = Vector3.zero;
-            cardRenderer.transform.parent.parent.localScale = new(1.25f, 1.9f, 1f);
+            cardRenderer.transform.parent.localPosition = Vector3.zero;
+            cardRenderer.transform.parent.localScale = new(1.25f, 1.9f, 1f);
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
         SelectableCard card = anim.Card as SelectableCard;

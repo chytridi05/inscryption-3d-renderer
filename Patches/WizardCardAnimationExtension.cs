@@ -25,7 +25,13 @@ public static class WizardCardAnimationExtension
         }
         if (anim.cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>() == null)
         {
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim.cardRenderer.GetComponentInChildren<RenderStatsLayer>()), anim.cardRenderer.gameObject.AddComponent<CanvasRenderStatsLayer>());
+            RenderStatsLayer comp = anim.cardRenderer.GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
+            if (comp != null)
+            {
+                CanvasRenderStatsLayer layer = comp.gameObject.AddComponent<CanvasRenderStatsLayer>();
+                JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), layer);
+                layer.Awake();
+            }
         }
         if (anim is GiantWizardCardAnimationController)
         {
@@ -101,6 +107,14 @@ public static class WizardCardAnimationExtension
         foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
         {
             renderer.forceRenderingOff = true;
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardCardAnimationController.PlayAttackAnimation))]
+    private static void PlayAttackAnimation(WizardCardAnimationController __instance)
+    {
+        if (__instance.WizardPortrait == null)
+        {
+            __instance.OnAttackImpact();
         }
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);

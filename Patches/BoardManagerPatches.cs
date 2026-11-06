@@ -10,15 +10,20 @@ internal static class BoardManagerPatches
     private static IEnumerator Initialize(IEnumerator original, BoardManager3D __instance)
     {
         yield return original;
-        if (__instance is not MagnificusBoardManager)
+        if (Singleton<WizardPortraitSlotManager>.Instance == null || __instance is MagnificusBoardManager)
         {
-            Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: true);
+            yield break;
         }
+        Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: true);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager3D.CleanUp))]
     private static IEnumerator CleanUp(IEnumerator original, BoardManager3D __instance)
     {
         yield return original;
+        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        {
+            yield break;
+        }
         foreach (WizardBattlePortraitSlot slot in Singleton<WizardPortraitSlotManager>.Instance.playerSlots)
         {
             if (slot.WizardPortrait != null)
