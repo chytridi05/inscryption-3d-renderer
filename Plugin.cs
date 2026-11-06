@@ -126,7 +126,7 @@ public class Plugin : BaseUnityPlugin
                 Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.opponentSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.opponentSlots[i].transform.position += renderer2.position - renderer1.position;
-                portraitSlots.playerSlots[i].numberMeshes.AddRange(new[]
+                portraitSlots.opponentSlots[i].numberMeshes.AddRange(new[]
                 {
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_11"),
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_14"),
@@ -261,18 +261,21 @@ public class Plugin : BaseUnityPlugin
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
     private static void NewRun(AscensionSaveData __instance)
     {
+        foreach (CardInfo card in __instance.currentRun.playerDeck.Cards)
+        {
+            __instance.currentRun.playerDeck.RemoveCard(card);
+        }
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Stoat"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Bullfrog"));
+        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Wolf"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Gravedigger"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
-        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("FrankNStein"));
-        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("BatteryBot"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Shieldbot"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("Sniper"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("CloserBot"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("JuniorSage"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("OrangeMage"));
-        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("RubyGolem"));
-        __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("GemFiend"));
         __instance.currentRun.playerDeck.AddCard(CardLoader.GetCardByName("BlueMage"));
         foreach (CardInfo item in __instance.currentRun.playerDeck.Cards)
         {
