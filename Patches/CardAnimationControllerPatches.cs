@@ -109,7 +109,7 @@ public static class CardAnimationControllerPatches
         }
         AudioController.Instance.PlaySound3D("wizard_cast", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.5f;
         GameObject projectile = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
-        projectile.transform.position = __instance.transform.position;
+        projectile.transform.position = __instance.PlayableCard.Slot.transform.position + Vector3.up * 1.1f + Vector3.back * 0.49f;
         Color color;
         GemType gemType = __instance.Card.Info.gemsCost != null ? __instance.Card.Info.gemsCost.FirstOrDefault() : default;
         switch (gemType)
@@ -131,7 +131,7 @@ public static class CardAnimationControllerPatches
             WizardBattlePortraitSlot projectileTargetSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(targetSlot);
             if (attackPlayer)
             {
-                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 5f;
+                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 1f;
             }
             else if (projectileTargetSlot.WizardPortrait != null)
             {
@@ -139,7 +139,7 @@ public static class CardAnimationControllerPatches
             }
             else
             {
-                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 5.5f + Vector3.forward * 2.43f;
+                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 1.1f + Vector3.back * 0.486f;
             }
             Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
             {
@@ -153,11 +153,11 @@ public static class CardAnimationControllerPatches
         {
             if (attackPlayer)
             {
-                projectileDestination = targetSlot.transform.position + Vector3.up * 5f;
+                projectileDestination = targetSlot.transform.position + Vector3.up * 1f;
             }
             else
             {
-                projectileDestination = targetSlot.transform.position;
+                projectileDestination = targetSlot.transform.position + Vector3.up * 1.1f + Vector3.back * 0.486f;
             }
             Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
             {
