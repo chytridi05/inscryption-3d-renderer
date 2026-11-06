@@ -109,6 +109,18 @@ public static class WizardCardAnimationExtension
             renderer.forceRenderingOff = true;
         }
     }
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardCardAnimationController.PlayHitAnimation))]
+    private static void PlayHitAnimation(WizardCardAnimationController __instance)
+    {
+        if (__instance.WizardPortrait == null)
+        {
+            if (!__instance.Anim.GetBool("dying"))
+            {
+                AudioController.Instance.PlaySound3D("card_attack_damage", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
+                __instance.Anim.SetTrigger("take_hit");
+            }
+        }
+    }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
 }

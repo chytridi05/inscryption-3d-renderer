@@ -13,9 +13,9 @@ namespace DiskCardGame.Patches;
 internal static class WizardBattlePortraitSlotPatches
 {
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve)), HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
-    private static void RespondsToOtherCard(PlayableCard otherCard, ref bool __result)
+    private static void RespondsToOtherCard(PlayableCard __0, ref bool __result)
     {
-        __result &= otherCard.Anim() is WizardCardAnimationController;
+        __result &= __0.Anim() is WizardCardAnimationController;
     }
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve))]
     private static IEnumerator OnOtherCardResolve(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
