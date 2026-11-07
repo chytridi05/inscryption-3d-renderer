@@ -68,7 +68,7 @@ public static class CardAnimationControllerPatches
         }
         AudioController.Instance.PlaySound3D("wizard_cast", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.5f;
         GameObject projectile = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
-        projectile.transform.position = __instance.PlayableCard.Slot.transform.position + Vector3.up * 1.1f + Vector3.forward * 0.49f * (__instance.PlayableCard.Slot.IsPlayerSlot ? 1f : -1f);
+        projectile.transform.position = __instance.PlayableCard.Slot.transform.position + Vector3.up * 1f;
         Color color;
         GemType gemType = __instance.Card.Info.gemsCost != null ? __instance.Card.Info.gemsCost.FirstOrDefault() : default;
         switch (gemType)
@@ -134,15 +134,12 @@ public static class CardAnimationControllerPatches
     private static IEnumerable<CodeInstruction> GlitchOut(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo operand = AccessTools.Method(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
         for (int i = 1; i < codes.Count; i++)
         {
             if (codes[i - 1].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i - 1].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
-                codes[i - 1].opcode = OpCodes.Isinst;
-                codes[i - 1].operand = typeof(CardAnimationController3D);
-                codes[i].opcode = OpCodes.Call;
-                codes[i].operand = operand;
+                codes[i - 1] = new CodeInstruction(OpCodes.Nop);
+                codes[i] = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
             }
         }
         return codes;
@@ -185,8 +182,7 @@ public static class CardAnimationControllerPatches
             {
                 if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
                 {
-                    codes[i].opcode = OpCodes.Ldnull;
-                    codes[i].operand = null;
+                    codes[i] = new CodeInstruction(OpCodes.Ldnull);
                     codes.Insert(++i, new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(type)));
                 }
             }

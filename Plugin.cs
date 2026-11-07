@@ -4,6 +4,7 @@ using BepInEx;
 using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

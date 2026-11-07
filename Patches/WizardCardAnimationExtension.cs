@@ -1,4 +1,6 @@
 ﻿using HarmonyLib;
+using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -120,6 +122,90 @@ public static class WizardCardAnimationExtension
                 __instance.Anim.SetTrigger("take_hit");
             }
         }
+    }
+    [HarmonyPrefix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
+    private static void Prefix(WizardBattle3DPortrait __instance, ref bool attackPlayer)
+    {
+        attackPlayer |= __instance.projectileTargetSlot.WizardPortrait == null;
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method = AccessTools.PropertyGetter(typeof(Vector3), nameof(Vector3.up));
+        Func<WizardBattle3DPortrait, float> closure = instance =>
+        {
+            return instance.transform.TransformVector(Vector3.up).magnitude;
+        };
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method))
+            {
+                codes.InsertRange(i + 1, new[]
+                {
+                    new CodeInstruction(OpCodes.Ldarg_0),
+                    CodeInstruction.CallClosure(closure),
+                    CodeInstruction.Call(typeof(Vector3), "op_Multiply", new[] { typeof(Vector3), typeof(float) })
+                });
+                i += 3;
+            }
+        }
+        return codes;
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve)), HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
+    private static void RespondsToOtherCard(PlayableCard __0, ref bool __result)
+    {
+        __result &= __0.Anim() is WizardCardAnimationController;
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
+        MethodInfo method2 = AccessTools.Method(typeof(ViewManager), nameof(ViewManager.SwitchToView));
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method1))
+            {
+                codes[i] = CodeInstruction.CallClosure<Action<MagnificusDuelDisk>>(instance =>
+                {
+                    if (instance != null)
+                    {
+                        instance.OnCardPlayed();
+                        return;
+                    }
+                    AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
+                });
+            }
+            else if (codes[i].Calls(method2))
+            {
+                codes[i] = CodeInstruction.CallClosure<Action<ViewManager, View, bool, bool>>((instance, view, immediate, lockAfter) =>
+                {
+                    if (SaveManager.saveFile.IsMagnificus)
+                    {
+                        instance.SwitchToView(view, immediate, lockAfter);
+                    }
+                });
+            }
+        }
+        return codes;
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get));
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method))
+            {
+                codes[i] = CodeInstruction.CallClosure<Func<string, GameObject>>(pathName =>
+                {
+                    return ResourceBank.Get<GameObject>(pathName) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+                });
+            }
+        }
+        return codes;
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);

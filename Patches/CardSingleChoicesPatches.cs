@@ -12,20 +12,17 @@ internal static class CardSingleChoicesPatches
     [HarmonyTranspiler, HarmonyPatch(nameof(CardSingleChoicesSequencer.CardSelectionSequence), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        foreach (var code in instructions)
+        List<CodeInstruction> codes = instructions.ToList();
+        for (int i = 0; i < codes.Count; i++)
         {
-            if (code.Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
+            if (codes[i].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
-                code.opcode = OpCodes.Call;
-                code.operand = AccessTools.Method(typeof(CardSingleChoicesPatches),nameof(AlwaysNull));
+                codes[i] = CodeInstruction.CallClosure<Func<CardAnimationController, GravestoneCardAnimationController>>(instance =>
+                {
+                    return null;
+                });
             }
-            yield return code;
         }
+        return codes;
     }
-    /// <summary>
-    /// Return null in place of a gravestone animation controller cast to bypass the glitch branch.
-    /// </summary>
-    /// <param name="_">The ignored object.</param>
-    /// <returns>Always null.</returns>
-    private static GravestoneCardAnimationController AlwaysNull(object _) => null;
 }
