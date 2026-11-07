@@ -88,7 +88,11 @@ public static class CardAnimationControllerPatches
         if (Singleton<WizardPortraitSlotManager>.Instance != null)
         {
             WizardBattlePortraitSlot projectileTargetSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(targetSlot);
-            if (!attackPlayer && projectileTargetSlot.WizardPortrait != null)
+            if (attackPlayer || projectileTargetSlot.WizardPortrait == null)
+            {
+                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 5f * projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
+            }
+            else
             {
                 projectileDestination = projectileTargetSlot.WizardPortrait.ProjectileImpactPoint;
             }
@@ -131,15 +135,18 @@ public static class CardAnimationControllerPatches
         GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard)), HarmonyPatch(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> GlitchOut(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> PlayGlitchOutAnimationPatch(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
+        CodeInstruction code = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
         for (int i = 1; i < codes.Count; i++)
         {
             if (codes[i - 1].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i - 1].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
-                codes[i - 1] = new CodeInstruction(OpCodes.Nop);
-                codes[i] = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
+                codes[i - 1].opcode = OpCodes.Nop;
+                codes[i - 1].operand = null;
+                codes[i].opcode = code.opcode;
+                codes[i].operand = code.operand;
             }
         }
         return codes;
@@ -177,13 +184,14 @@ public static class CardAnimationControllerPatches
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             List<CodeInstruction> codes = instructions.ToList();
-            MethodInfo insert = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>((CardAnimationController3D)null)).GetGenericMethodDefinition();
+            MethodInfo method = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>((CardAnimationController3D)null)).GetGenericMethodDefinition();
             for (int i = 0; i < codes.Count; i++)
             {
                 if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
                 {
-                    codes[i] = new CodeInstruction(OpCodes.Ldnull);
-                    codes.Insert(++i, new CodeInstruction(OpCodes.Call, insert.MakeGenericMethod(type)));
+                    codes[i].opcode = OpCodes.Ldnull;
+                    codes[i].operand = null;
+                    codes.Insert(++i, new CodeInstruction(OpCodes.Call, method.MakeGenericMethod(type)));
                 }
             }
             return codes;

@@ -43,7 +43,7 @@ internal static class BoardManagerPatches
         Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: false);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
-    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, Action tweenCompleteCallback)
+    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration)
     {
         WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
         if (anim == null || anim.WizardPortrait == null)
@@ -58,16 +58,15 @@ internal static class BoardManagerPatches
         WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
         if (portraitSlot.WizardPortrait != null)
         {
-            portraitSlot.WizardPortrait.CleanUpAndDestroy();
+            portraitSlot.WizardPortrait = null;
         }
         portraitSlot.WizardPortrait = anim.WizardPortrait;
         anim.WizardPortrait.transform.parent = portraitSlot.transform;
         Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None, null, delegate
         {
-            tweenCompleteCallback?.Invoke();
             card.Anim.PlayRiffleSound();
         });
-        Tween.Rotation(anim.WizardPortrait.transform, slot.transform.GetChild(0).rotation, transitionDuration, 0f, Tween.EaseOut);
+        Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation, transitionDuration, 0f, Tween.EaseOut);
         yield return original;
     }
 }

@@ -13,14 +13,16 @@ internal static class CardSingleChoicesPatches
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
+        CodeInstruction code = CodeInstruction.CallClosure<Func<CardAnimationController, GravestoneCardAnimationController>>(_ =>
+        {
+            return null;
+        });
         for (int i = 0; i < codes.Count; i++)
         {
             if (codes[i].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
             {
-                codes[i] = CodeInstruction.CallClosure<Func<CardAnimationController, GravestoneCardAnimationController>>(instance =>
-                {
-                    return null;
-                });
+                codes[i].opcode = code.opcode;
+                codes[i].operand = code.operand;
             }
         }
         return codes;

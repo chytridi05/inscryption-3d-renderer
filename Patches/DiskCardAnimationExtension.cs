@@ -104,17 +104,19 @@ public static class DiskCardAnimationExtension
     {
         List<CodeInstruction> codes = instructions.ToList();
         MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
+        CodeInstruction code = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
+        {
+            if (instance != null)
+            {
+                instance.ThumpTable(intensity);
+            }
+        });
         for (int i = 0; i < codes.Count; i++)
         {
             if (codes[i].Calls(method))
             {
-                codes[i] = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
-                {
-                    if (instance != null)
-                    {
-                        instance.ThumpTable(intensity);
-                    }
-                });
+                codes[i].opcode = code.opcode;
+                codes[i].operand = code.operand;
             }
         }
         return codes;
