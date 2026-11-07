@@ -1,5 +1,7 @@
 ﻿using HarmonyLib;
+using Pixelplacement;
 using System.Collections;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -43,23 +45,24 @@ internal static class BoardManagerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration = 0.1f, Action tweenCompleteCallback = null, bool resolveTriggers = true)
     {
-        yield return original;
         WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
         if (anim == null || anim.WizardPortrait == null)
         {
+            yield return original;
             yield break;
         }
-        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
-        if (portraitSlot.WizardPortrait != null)
+        if (card.Slot != null)
         {
-            portraitSlot.WizardPortrait = null;
+            Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot).WizardPortrait = null;
         }
-        portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
+        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
         if (portraitSlot.WizardPortrait != null)
         {
-            portraitSlot.WizardPortrait = null;
+            portraitSlot.WizardPortrait.CleanUpAndDestroy();
         }
         portraitSlot.WizardPortrait = anim.WizardPortrait;
-        anim.WizardPortrait.transform.SetParent(portraitSlot.transform, worldPositionStays: true);
+        anim.WizardPortrait.transform.parent = portraitSlot.transform;
+        Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None);
+        yield return original;
     }
 }

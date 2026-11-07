@@ -152,23 +152,6 @@ public static class CardAnimationControllerPatches
     {
         return __instance.cardRenderer != null; // finally we want to remove this patch when safety is ensured
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.ManagedUpdate))]
-    private static void ManagedUpdate(CardAnimationController3D __instance)
-    {
-        WizardCardAnimationController anim = __instance as WizardCardAnimationController;
-        if (anim != null && anim.cardRenderer != null && anim.WizardPortrait != null)
-        {
-            anim.WizardPortrait.transform.localPosition = new Vector3(anim.WizardPortrait.transform.localPosition.x, anim.cardRenderer.transform.localPosition.y, anim.WizardPortrait.transform.localPosition.z);
-        }
-    }
-    //[HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.SetRendererYPos))]
-    //private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
-    //{
-    //    foreach (CardAnimationController3D anim in __instance.GetComponents<CardAnimationController3D>())
-    //    {
-    //        anim.intendedRendererYPos = yPos;
-    //    }
-    //}
     /// <summary>
     /// Extension methods for using temple-specific card animation effects across card models.
     /// </summary>
