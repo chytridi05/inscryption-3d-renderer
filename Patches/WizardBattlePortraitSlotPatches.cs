@@ -67,7 +67,7 @@ internal static class WizardBattlePortraitSlotPatches
             {
                 return x.WizardPortrait.ProjectileImpactPoint;
             }
-            return x.CardSlot.transform.position;
+            return x.CardSlot.transform.position + Vector3.up * 1f;
         }).Method;
         for (int i = 0; i + 1 < codes.Count; i++)
         {

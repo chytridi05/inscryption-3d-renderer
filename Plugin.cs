@@ -103,15 +103,6 @@ public class Plugin : BaseUnityPlugin
                 Transform renderer2 = Singleton<BoardManager>.Instance.playerSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.playerSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.playerSlots[i].transform.position += renderer2.position - renderer1.position;
-                portraitSlots.playerSlots[i].numberMeshes.AddRange(new[]
-                {
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_11"),
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_14"),
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_9"),
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font"),
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_4"),
-                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_16"),
-                });
             }
             for (int i = 0; i < Singleton<BoardManager>.Instance.opponentSlots.Count; i++)
             {
@@ -126,6 +117,21 @@ public class Plugin : BaseUnityPlugin
                 Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.opponentSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.opponentSlots[i].transform.position += renderer2.position - renderer1.position;
+            }
+            for (int i = 0; i < Singleton<BoardManager>.Instance.playerSlots.Count; i++)
+            {
+                portraitSlots.playerSlots[i].numberMeshes.AddRange(new[]
+                {
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_11"),
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_14"),
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_9"),
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font"),
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_4"),
+                    Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_16"),
+                });
+            }
+            for (int i = 0; i < Singleton<BoardManager>.Instance.opponentSlots.Count; i++)
+            {
                 portraitSlots.opponentSlots[i].numberMeshes.AddRange(new[]
                 {
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_11"),

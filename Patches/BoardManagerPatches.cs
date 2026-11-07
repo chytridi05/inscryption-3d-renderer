@@ -40,7 +40,7 @@ internal static class BoardManagerPatches
         }
         Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: false);
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.CleanUp))]
+    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration = 0.1f, Action tweenCompleteCallback = null, bool resolveTriggers = true)
     {
         yield return original;
@@ -49,7 +49,12 @@ internal static class BoardManagerPatches
         {
             yield break;
         }
-        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot); // assume instance exists if a wizard portrait exists
+        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
+        if (portraitSlot.WizardPortrait != null)
+        {
+            portraitSlot.WizardPortrait = null;
+        }
+        portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
         if (portraitSlot.WizardPortrait != null)
         {
             portraitSlot.WizardPortrait = null;

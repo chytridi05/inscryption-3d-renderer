@@ -297,7 +297,7 @@ public static class CardExtensions
         }
         Action<CardAnimationController3D> action = x =>
         {
-            x.DoingAttackAnimation = anim.DoingAttackAnimation;
+            //x.DoingAttackAnimation = anim.DoingAttackAnimation;
             x.FaceDown = anim.FaceDown;
             x.intendedRendererYPos = anim.intendedRendererYPos - (x.Giant() ? 0.52f : 0f) + (anim.Giant() ? 0.52f : 0f);
         };
@@ -480,5 +480,13 @@ public static class CardExtensions
             return;
         }
         __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
+        WizardCardAnimationController anim = __instance.Anim() as WizardCardAnimationController;
+        if (anim == null || anim.WizardPortrait == null)
+        {
+            return;
+        }
+        anim.WizardPortrait.PlayDeathAnimation(0.3f);
+        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot((__instance as PlayableCard).Slot);
+        portraitSlot.SummonPortraitForCard(__instance as PlayableCard);
     }
 }

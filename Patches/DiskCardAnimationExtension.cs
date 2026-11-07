@@ -1,4 +1,6 @@
 ﻿using HarmonyLib;
+using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -96,6 +98,29 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
+    }
+    [HarmonyTranspiler, HarmonyPatch(nameof(DiskCardAnimationController.PlayHitAnimation))]
+    private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
+        MethodInfo operand = new Action<TableVisualEffectsManager, float>(static (x, intensity) =>
+        {
+            if (x == null)
+            {
+                return;
+            }
+            x.ThumpTable(intensity);
+        }).Method;
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method))
+            {
+                codes[i].opcode = OpCodes.Call;
+                codes[i].operand = operand;
+            }
+        }
+        return codes;
     }
     /// <summary>
     /// The immediate child object names whose renderers are shown or hidden with the disk stats layer.

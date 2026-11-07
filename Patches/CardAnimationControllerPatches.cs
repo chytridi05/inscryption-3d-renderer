@@ -84,15 +84,7 @@ public static class CardAnimationControllerPatches
                 break;
         }
         projectile.GetComponent<Renderer>().material.color = color;
-        Vector3 projectileDestination;
-        if (attackPlayer)
-        {
-            projectileDestination = targetSlot.transform.position + Vector3.up * 1f;
-        }
-        else
-        {
-            projectileDestination = targetSlot.transform.position + Vector3.up * 1.1f + Vector3.forward * 0.486f * (targetSlot.IsPlayerSlot ? 1f : -1f);
-        }
+        Vector3 projectileDestination = targetSlot.transform.position + Vector3.up * 1f;
         if (Singleton<WizardPortraitSlotManager>.Instance != null)
         {
             WizardBattlePortraitSlot projectileTargetSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(targetSlot);
