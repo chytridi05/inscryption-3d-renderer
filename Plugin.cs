@@ -4,7 +4,6 @@ using BepInEx;
 using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
-using System.Reflection.Emit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,13 +19,21 @@ public class Plugin : BaseUnityPlugin
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.2";
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
-    internal static new class Config
+    public static new class Config
     {
-        internal static bool UsingWizard3DPortraits;
+        public static bool UsingDiskShielded;
+        public static bool UsingDiskOverclocked;
+        public static bool UsingDiskExplosive;
+        public static bool UsingDiskLatchAbility;
+        public static bool UsingWizard3DPortraits;
     }
     private void Awake() 
     {
-        Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render 3d portraits for wizard card on board.").Value;
+        Config.UsingDiskShielded = base.Config.Bind("Renderer", "Using Disk Shielded", true, "Toggle whether to use disk renderer for shielded.").Value;
+        Config.UsingDiskOverclocked = base.Config.Bind("Renderer", "Using Disk Overclocked", true, "Toggle whether to use disk renderer for overclocked.").Value;
+        Config.UsingDiskExplosive = base.Config.Bind("Renderer", "Using Disk Explosive", true, "Toggle whether to use disk renderer for explosive.").Value;
+        Config.UsingDiskLatchAbility = base.Config.Bind("Renderer", "Using Disk Latch Ability", true, "Toggle whether to use disk renderer for latch ability.").Value;
+        Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render wizard 3d portraits on board.").Value;
         harmony.PatchAll(Assembly.GetExecutingAssembly());
         SceneManager.sceneLoaded += OnSceneLoaded;
         Logger.LogInfo("Loaded " + NAME + " " + VERSION);

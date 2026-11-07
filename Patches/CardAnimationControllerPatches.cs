@@ -21,16 +21,28 @@ public static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
     private static void SetShielded(CardAnimationController __instance, bool shielded)
     {
+        if (!Config.UsingDiskShielded || __instance is DiskCardAnimationController)
+        {
+            return;
+        }
         __instance.Card.Validate<DiskCardAnimationController>().SetShielded(shielded);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetOverclocked))]
     private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
     {
+        if (!Config.UsingDiskOverclocked || __instance is DiskCardAnimationController)
+        {
+            return;
+        }
         __instance.Card.Validate<DiskCardAnimationController>().SetOverclocked(overclocked);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetExplosive))]
     private static void SetExplosive(CardAnimationController __instance, bool explosive)
     {
+        if (!Config.UsingDiskExplosive || __instance is DiskCardAnimationController)
+        {
+            return;
+        }
         __instance.Card.Validate<DiskCardAnimationController>().SetExplosive(explosive);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ClearLatchAbility))]
