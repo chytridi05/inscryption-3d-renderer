@@ -134,9 +134,9 @@ public static class WizardCardAnimationExtension
     {
         List<CodeInstruction> codes = instructions.ToList();
         MethodInfo method = AccessTools.PropertyGetter(typeof(Vector3), nameof(Vector3.up));
-        CodeInstruction code = CodeInstruction.CallClosure<Action<WizardBattle3DPortrait, Vector3>>((instance, vector) =>
+        CodeInstruction code = CodeInstruction.CallClosure<Func<Vector3, WizardBattle3DPortrait, Vector3>>((vector, instance) =>
         {
-            vector *= instance.transform.TransformVector(Vector3.up).magnitude;
+            return vector *= instance.projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
         });
         for (int i = 0; i < codes.Count; i++)
         {

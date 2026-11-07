@@ -475,20 +475,33 @@ public static class CardExtensions
     [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
     private static void SetInfo(Card __instance, CardInfo info)
     {
+        CardAnimationController3D anim = __instance.Anim();
         if (__instance.GetComponent<CardAnimationController3D>() == null)
         {
             return;
         }
-        __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
-        WizardCardAnimationController anim = __instance.Anim() as WizardCardAnimationController;
-        if (anim == null || anim.WizardPortrait == null)
+        bool flag1 = anim.Temple() == CardTemple.Wizard && (info.temple != CardTemple.Wizard || __instance.Info.name != info.name);
+        bool flag2 = info.temple == CardTemple.Wizard && (anim.Temple() != CardTemple.Wizard || __instance.Info.name != info.name);
+        if (flag1 && (anim as WizardCardAnimationController).WizardPortrait != null)
         {
-            return;
+            UnityEngine.Object.Destroy((anim as WizardCardAnimationController).WizardPortrait.gameObject);
         }
-        PlayableCard card = __instance as PlayableCard;
-        UnityEngine.Object.Destroy(anim.WizardPortrait.gameObject);
-        GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-        Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot).InstantiateWizardPortrait(card, prefab);
-        anim.WizardPortrait.PlaySpawnAnimation(immediate: true);
+        __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
+        if (flag2)
+        {
+            PlayableCard card = __instance as PlayableCard;
+            if (card == null || card.Slot == null)
+            {
+                return;
+            }
+            GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
+            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
+            if (prefab == null || portraitSlot.glitched)
+            {
+                prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+            }
+            portraitSlot.InstantiateWizardPortrait(card, prefab);
+            (__instance.Anim() as WizardCardAnimationController).WizardPortrait.PlaySpawnAnimation(immediate: true);
+        }
     }
 }

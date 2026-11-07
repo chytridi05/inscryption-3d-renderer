@@ -66,7 +66,7 @@ internal static class BoardManagerPatches
         {
             card.Anim.PlayRiffleSound();
         });
-        Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation, transitionDuration, 0f, Tween.EaseOut);
+        Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * portraitSlot.WizardPortrait.transform.localRotation, transitionDuration, 0f, Tween.EaseOut);
         yield return original;
     }
 }
