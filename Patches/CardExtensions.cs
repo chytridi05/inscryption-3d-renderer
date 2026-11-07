@@ -485,8 +485,10 @@ public static class CardExtensions
         {
             return;
         }
-        anim.WizardPortrait.PlayDeathAnimation(0.3f);
-        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot((__instance as PlayableCard).Slot);
-        portraitSlot.SummonPortraitForCard(__instance as PlayableCard);
+        PlayableCard card = __instance as PlayableCard;
+        UnityEngine.Object.Destroy(anim.WizardPortrait.gameObject);
+        GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+        Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot).InstantiateWizardPortrait(card, prefab);
+        anim.WizardPortrait.PlaySpawnAnimation(immediate: true);
     }
 }
