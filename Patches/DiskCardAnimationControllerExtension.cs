@@ -1,15 +1,11 @@
-﻿using HarmonyLib;
-using System.Reflection;
-using System.Reflection.Emit;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 /// <summary>
 /// Extension callbacks for managing the lifetime and display settings of disk card models.
 /// </summary>
-[HarmonyPatch(typeof(DiskCardAnimationController))]
-public static class DiskCardAnimationExtension
+public static class DiskCardAnimationControllerExtension
 {
     /// <summary>
     /// The callback method when the disk card animation controller is instantiated.
@@ -98,28 +94,6 @@ public static class DiskCardAnimationExtension
                 }
             }
         }
-    }
-    [HarmonyTranspiler, HarmonyPatch(nameof(DiskCardAnimationController.PlayHitAnimation))]
-    private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
-    {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
-        CodeInstruction code = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
-        {
-            if (instance != null)
-            {
-                instance.ThumpTable(intensity);
-            }
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method))
-            {
-                codes[i].opcode = code.opcode;
-                codes[i].operand = code.operand;
-            }
-        }
-        return codes;
     }
     /// <summary>
     /// The immediate child object names whose renderers are shown or hidden with the disk stats layer.

@@ -1,13 +1,11 @@
-﻿using HarmonyLib;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 /// <summary>
 /// Extension callbacks for managing the lifetime and display settings of gravestone card models.
 /// </summary>
-[HarmonyPatch(typeof(GravestoneCardAnimationController))]
-public static class GravestoneCardAnimationExtension
+public static class GravestoneCardAnimationControllerExtension
 {
     /// <summary>
     /// The callback method when the gravestone card animation controller is instantiated.
@@ -86,16 +84,6 @@ public static class GravestoneCardAnimationExtension
         {
             renderer.forceRenderingOff = true;
         }
-    }
-    [HarmonyPrefix, HarmonyPatch(nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
-    private static bool Prefix(GravestoneCardAnimationController __instance)
-    {
-        if (__instance.PlayableCard != null)
-        {
-            return true;
-        }
-        __instance.PlayGlitchOutAnimation();
-        return false;
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);

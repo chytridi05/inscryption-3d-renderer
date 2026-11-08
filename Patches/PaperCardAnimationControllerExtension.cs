@@ -7,7 +7,7 @@ namespace DiskCardGame.Patches;
 /// Extension callbacks for managing the lifetime and display settings of paper card models.
 /// </summary>
 [HarmonyPatch(typeof(PaperCardAnimationController))]
-public static class PaperCardAnimationExtension
+public static class PaperCardAnimationControllerExtension
 {
     /// <summary>
     /// The callback method when the paper card animation controller is instantiated.

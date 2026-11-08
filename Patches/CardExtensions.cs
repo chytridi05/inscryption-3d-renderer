@@ -1,12 +1,10 @@
-﻿using HarmonyLib;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 /// <summary>
 /// Extension methods for constructing, selecting and managing 3d card models.
 /// </summary>
-[HarmonyPatch(typeof(Card))]
 public static class CardExtensions
 {
     /// <summary>
@@ -63,7 +61,7 @@ public static class CardExtensions
         return anim;
     }
     public static T Validate<T>(this Card card, Action<T> action = null) where T : CardAnimationController3D => card.Validate(typeof(T), x => action?.Invoke(x as T)) as T;
-    public static T Validate<T>(this CardAnimationController3D anim, Action<T> action = null) where T : CardAnimationController3D => anim.Card.Validate(action);
+    public static T Validate<T>(this CardAnimationController anim, Action<T> action = null) where T : CardAnimationController3D => anim.Card.Validate(action);
     public static Component Validate(this Card card, Type type, Action<Component> action = null)
     {
         CardAnimationController3D comp = card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.GetType() == type);
@@ -456,72 +454,5 @@ public static class CardExtensions
             path += "_Magnificus";
         }
         return Resources.Load<GameObject>(path).GetComponent(cardType);
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(Card.Anim), MethodType.Getter)]
-    private static void Anim(Card __instance, ref CardAnimationController __result)
-    {
-        if (__instance.GetComponent<CardAnimationController3D>() == null)
-        {
-            return;
-        }
-        __result = __instance.Anim();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(Card.StatsLayer), MethodType.Getter)]
-    private static void StatsLayer(Card __instance, ref RenderStatsLayer __result)
-    {
-        if (__instance.GetComponent<CardAnimationController3D>() == null)
-        {
-            return;
-        }
-        __result = __instance.StatsLayer();
-    }
-    [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
-    private static void SetInfo(Card __instance, CardInfo info)
-    {
-        CardAnimationController3D anim = __instance.Anim();
-        if (anim == null)
-        {
-            return;
-        }
-        PlayableCard card = __instance as PlayableCard;
-        if (card == null || card.Slot == null || Singleton<WizardPortraitSlotManager>.Instance == null)
-        {
-            __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
-            return;
-        }
-        WizardCardAnimationController wizard = anim as WizardCardAnimationController;
-        if (wizard != null && wizard.WizardPortrait != null && (__instance.Info == null || __instance.Info.name != info.name))
-        {
-            UnityEngine.Object.Destroy((anim as WizardCardAnimationController).WizardPortrait.gameObject);
-        }
-        __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
-        wizard = __instance.Anim() as WizardCardAnimationController;
-        if (wizard != null && wizard.WizardPortrait == null)
-        {
-            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
-            GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
-            if (prefab == null || portraitSlot.glitched)
-            {
-                prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-            }
-            portraitSlot.InstantiateWizardPortrait(card, prefab);
-            wizard.WizardPortrait.PlaySpawnAnimation(immediate: true);
-        }
-    }
-    [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
-    private static void UnassignFromSlot(PlayableCard __instance)
-    {
-        if (Singleton<WizardPortraitSlotManager>.Instance == null)
-        {
-            return;
-        }
-        if (__instance.OnBoard)
-        {
-            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.Slot);
-            if (portraitSlot.WizardPortrait != null)
-            {
-                portraitSlot.WizardPortrait.CleanUpAndDestroy();
-            }
-        }
     }
 }
