@@ -45,31 +45,29 @@ internal static class BoardManagerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
     {
-        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
-        if (anim == null || Singleton<WizardPortraitSlotManager>.Instance == null)
-        {
-            yield return original;
-            yield break;
-        }
         CardSlot slot2 = card.Slot;
-        if (slot2 != null)
+        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
+        if (anim != null && anim.WizardPortrait != null)
         {
-            Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot2).WizardPortrait = null;
+            if (slot2 != null)
+            {
+                Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot2).WizardPortrait = null;
+            }
+            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
+            if (portraitSlot.WizardPortrait != null)
+            {
+                portraitSlot.WizardPortrait = null;
+            }
+            portraitSlot.WizardPortrait = anim.WizardPortrait;
+            anim.WizardPortrait.transform.parent = portraitSlot.transform;
+            Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None, null, delegate
+            {
+                card.Anim.PlayRiffleSound();
+            });
+            Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * portraitSlot.WizardPortrait.transform.localRotation, transitionDuration, 0f, Tween.EaseOut);
         }
-        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
-        if (portraitSlot.WizardPortrait != null)
-        {
-            portraitSlot.WizardPortrait = null;
-        }
-        portraitSlot.WizardPortrait = anim.WizardPortrait;
-        anim.WizardPortrait.transform.parent = portraitSlot.transform;
-        Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None, null, delegate
-        {
-            card.Anim.PlayRiffleSound();
-        });
-        Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * portraitSlot.WizardPortrait.transform.localRotation, transitionDuration, 0f, Tween.EaseOut);
         yield return original;
-        if (!resolveTriggers && slot2 != card.Slot)
+        if (Singleton<WizardPortraitSlotManager>.Instance != null && !resolveTriggers && slot2 != card.Slot)
         {
             foreach (WizardBattlePortraitSlot item in Singleton<WizardPortraitSlotManager>.Instance.playerSlots)
             {
