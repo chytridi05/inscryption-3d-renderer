@@ -16,6 +16,10 @@ public static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeSound))]
     private static void PlaySacrificeSound(CardAnimationController __instance)
     {
+        if (__instance is PaperCardAnimationController)
+        {
+            return;
+        }
         __instance.Validate<PaperCardAnimationController>().PlaySacrificeSound();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
@@ -49,21 +53,37 @@ public static class CardAnimationControllerPatches
     private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
     {
         yield return original;
+        if (!Config.UsingDiskLatchAbility || __instance is DiskCardAnimationController)
+        {
+            yield break;
+        }
         yield return __instance.Validate<DiskCardAnimationController>().ClearLatchAbility();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
     private static void ShowLatchAbility(CardAnimationController __instance)
     {
+        if (!Config.UsingDiskLatchAbility || __instance is DiskCardAnimationController)
+        {
+            return;
+        }
         __instance.Validate<DiskCardAnimationController>().ShowLatchAbility();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayLandOnBoardEffects))]
     private static void PlayLandOnBoardEffects(CardAnimationController __instance)
     {
+        if (__instance is PaperCardAnimationController)
+        {
+            return;
+        }
         __instance.Validate<PaperCardAnimationController>().PlayLandOnBoardEffects();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeParticles))]
     private static void PlaySacrificeParticles(CardAnimationController __instance)
     {
+        if (__instance is PaperCardAnimationController)
+        {
+            return;
+        }
         __instance.Validate<PaperCardAnimationController>().PlaySacrificeParticles();
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayTransformAnimation))]
