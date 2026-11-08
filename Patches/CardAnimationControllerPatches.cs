@@ -134,15 +134,26 @@ public static class CardAnimationControllerPatches
     /// <param name="anim">The card animation controller whose card should perform the effect.</param>
     public static void PlayGlitchOutAnimation(this CardAnimationController anim)
     {
-        if ((anim as PaperCardAnimationController) != null)
+        if (anim is PaperCardAnimationController)
         {
             (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
             return;
         }
-        if ((anim as GravestoneCardAnimationController) != null)
+        if (anim is GravestoneCardAnimationController)
         {
             (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
             return;
+        }
+        if (anim is WizardCardAnimationController)
+        {
+            CustomCoroutine.WaitThenExecute(0.2f, delegate
+            {
+                Transform transform = (anim as WizardCardAnimationController).WizardPortrait.transform;
+                if (transform != null)
+                {
+                    UnityEngine.Object.Destroy(transform.gameObject);
+                }
+            }, unscaledTime: true);
         }
         GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
     }
@@ -196,7 +207,7 @@ public static class CardAnimationControllerPatches
                 if (codes[i].opcode == OpCodes.Isinst)
                 {
                     Type type = codes[i].operand as Type;
-                    if (typeof(CardAnimationController3D).IsAssignableFrom(type))
+                    if (!typeof(CardAnimationController3D).IsAssignableFrom(type))
                     {
                         continue;
                     }

@@ -99,30 +99,27 @@ internal static class CardAbilityIconsPatches
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Ldarg_3),
                     new CodeInstruction(code1)
                 });
-                i += 3;
+                i += 2;
             }
             else if (codes[i].LoadsField(field2))
             {
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Ldarg_3),
                     new CodeInstruction(code2)
                 });
-                i += 3;
+                i += 2;
             }
             else if (codes[i].LoadsField(field3))
             {
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Ldarg_3),
                     new CodeInstruction(code3)
                 });
-                i += 3;
+                i += 2;
             }
         }
         return codes;

@@ -43,17 +43,18 @@ internal static class BoardManagerPatches
         Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: false);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
-    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration)
+    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
     {
         WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
-        if (anim == null || anim.WizardPortrait == null)
+        if (anim == null || Singleton<WizardPortraitSlotManager>.Instance == null)
         {
             yield return original;
             yield break;
         }
-        if (card.Slot != null)
+        CardSlot slot2 = card.Slot;
+        if (slot2 != null)
         {
-            Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot).WizardPortrait = null;
+            Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot2).WizardPortrait = null;
         }
         WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
         if (portraitSlot.WizardPortrait != null)
@@ -68,5 +69,22 @@ internal static class BoardManagerPatches
         });
         Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * portraitSlot.WizardPortrait.transform.localRotation, transitionDuration, 0f, Tween.EaseOut);
         yield return original;
+        if (!resolveTriggers && slot2 != card.Slot)
+        {
+            foreach (WizardBattlePortraitSlot item in Singleton<WizardPortraitSlotManager>.Instance.playerSlots)
+            {
+                if (item.RespondsToOtherCardResolve(card))
+                {
+                    yield return item.OnOtherCardResolve(card);
+                }
+            }
+            foreach (WizardBattlePortraitSlot item in Singleton<WizardPortraitSlotManager>.Instance.opponentSlots)
+            {
+                if (item.RespondsToOtherCardResolve(card))
+                {
+                    yield return item.OnOtherCardResolve(card);
+                }
+            }
+        }
     }
 }

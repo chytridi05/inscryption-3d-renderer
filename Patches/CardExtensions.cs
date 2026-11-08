@@ -505,7 +505,7 @@ public static class CardExtensions
                 prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
             }
             portraitSlot.InstantiateWizardPortrait(card, prefab);
-            (anim as WizardCardAnimationController).WizardPortrait.PlaySpawnAnimation(immediate: true);
+            wizard.WizardPortrait.PlaySpawnAnimation(immediate: true);
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]

@@ -152,10 +152,17 @@ public static class WizardCardAnimationExtension
         }
         return codes;
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve)), HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
-    private static void RespondsToOtherCard(PlayableCard __0, ref bool __result)
+    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
+    private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
     {
-        __result &= __0.Anim() is WizardCardAnimationController;
+        WizardCardAnimationController anim = otherCard.Anim() as WizardCardAnimationController;
+        __result &= anim != null && anim.WizardPortrait == null;
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
+    private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
+    {
+        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
+        __result &= anim != null;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
