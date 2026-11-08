@@ -21,6 +21,8 @@ public class Plugin : BaseUnityPlugin
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
     public static new class Config
     {
+        public static bool UsingPaperMergeAbilities;
+        public static bool UsingPaperTotemAbilities;
         public static bool UsingDiskShielded;
         public static bool UsingDiskOverclocked;
         public static bool UsingDiskExplosive;
@@ -29,6 +31,8 @@ public class Plugin : BaseUnityPlugin
     }
     private void Awake() 
     {
+        Config.UsingPaperMergeAbilities = base.Config.Bind("Renderer", "Using Paper Merge Abilities", true, "Toggle whether to use paper renderer for merge abilities.").Value;
+        Config.UsingPaperTotemAbilities = base.Config.Bind("Renderer", "Using Paper Totem Abilities", true, "Toggle whether to use paper renderer for totem abilities.").Value;
         Config.UsingDiskShielded = base.Config.Bind("Renderer", "Using Disk Shielded", true, "Toggle whether to use disk renderer for shielded.").Value;
         Config.UsingDiskOverclocked = base.Config.Bind("Renderer", "Using Disk Overclocked", true, "Toggle whether to use disk renderer for overclocked.").Value;
         Config.UsingDiskExplosive = base.Config.Bind("Renderer", "Using Disk Explosive", true, "Toggle whether to use disk renderer for explosive.").Value;
