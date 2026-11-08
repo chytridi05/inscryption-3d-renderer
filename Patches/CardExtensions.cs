@@ -297,7 +297,10 @@ public static class CardExtensions
         }
         Action<CardAnimationController3D> action = x =>
         {
-            //x.DoingAttackAnimation = anim.DoingAttackAnimation;
+            if (x.FaceDown != anim.FaceDown)
+            {
+                x.PlayFaceDownAnimation(anim.FaceDown, true);
+            }
             x.FaceDown = anim.FaceDown;
             x.intendedRendererYPos = anim.intendedRendererYPos - (x.Giant() ? 0.52f : 0f) + (anim.Giant() ? 0.52f : 0f);
         };
@@ -503,6 +506,22 @@ public static class CardExtensions
             }
             portraitSlot.InstantiateWizardPortrait(card, prefab);
             (anim as WizardCardAnimationController).WizardPortrait.PlaySpawnAnimation(immediate: true);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
+    private static void UnassignFromSlot(PlayableCard __instance)
+    {
+        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        {
+            return;
+        }
+        if (__instance.OnBoard)
+        {
+            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.Slot);
+            if (portraitSlot.WizardPortrait != null)
+            {
+                portraitSlot.WizardPortrait.CleanUpAndDestroy();
+            }
         }
     }
 }

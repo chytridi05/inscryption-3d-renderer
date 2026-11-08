@@ -146,22 +146,19 @@ public static class CardAnimationControllerPatches
         }
         GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard)), HarmonyPatch(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> PlayGlitchOutAnimationPatch(IEnumerable<CodeInstruction> instructions)
+    public static void Expand(this CardAnimationController anim, bool immediate = false)
     {
-        List<CodeInstruction> codes = instructions.ToList();
-        CodeInstruction code = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
-        for (int i = 1; i < codes.Count; i++)
+        if (anim is DiskCardAnimationController)
         {
-            if (codes[i - 1].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i - 1].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
-            {
-                codes[i - 1].opcode = OpCodes.Nop;
-                codes[i - 1].operand = null;
-                codes[i].opcode = code.opcode;
-                codes[i].operand = code.operand;
-            }
+            (anim as DiskCardAnimationController).Expand(immediate);
         }
-        return codes;
+    }
+    public static void Contract(this CardAnimationController anim)
+    {
+        if (anim is DiskCardAnimationController)
+        {
+            (anim as DiskCardAnimationController).Contract();
+        }
     }
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
@@ -184,11 +181,8 @@ public static class CardAnimationControllerPatches
             yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
             yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
             yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Latch), nameof(Latch.OnPreDeathAnimation)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
         }
@@ -199,15 +193,75 @@ public static class CardAnimationControllerPatches
             MethodInfo method = SymbolExtensions.GetMethodInfo(() => CardExtensions.Validate<CardAnimationController3D>((CardAnimationController3D)null)).GetGenericMethodDefinition();
             for (int i = 0; i < codes.Count; i++)
             {
-                if (codes[i].opcode == OpCodes.Isinst && codes[i].operand is Type type && typeof(CardAnimationController3D).IsAssignableFrom(type))
+                if (codes[i].opcode == OpCodes.Isinst)
                 {
-                    codes[i].opcode = OpCodes.Ldnull;
-                    codes[i].operand = null;
-                    codes.Insert(++i, new CodeInstruction(OpCodes.Call, method.MakeGenericMethod(type)));
+                    Type type = codes[i].operand as Type;
+                    if (typeof(CardAnimationController3D).IsAssignableFrom(type))
+                    {
+                        continue;
+                    }
+                    codes[i].operand = typeof(CardAnimationController3D);
+                    codes.InsertRange(i + 1, new[]
+                    {
+                        new CodeInstruction(OpCodes.Ldnull),
+                        new CodeInstruction(OpCodes.Call, method.MakeGenericMethod(type))
+                    });
                 }
             }
             return codes;
         }
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard)), HarmonyPatch(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> PlayGlitchOutAnimationPatch(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        CodeInstruction code = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
+        for (int i = 0; i + 1 < codes.Count; i++)
+        {
+            if (codes[i].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
+            {
+                codes[i].opcode = OpCodes.Nop;
+                codes[i].operand = null;
+                codes[i + 1].opcode = code.opcode;
+                codes[i + 1].operand = code.operand;
+            }
+        }
+        return codes;
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence), MethodType.Enumerator), HarmonyPatch(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard), MethodType.Enumerator), HarmonyPatch(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> ExpandAndContractPatch(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> codes = instructions.ToList();
+        MethodInfo method1 = AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Expand));
+        MethodInfo method2 = AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Contract));
+        CodeInstruction code1 = CodeInstruction.CallClosure<Action<DiskCardAnimationController, bool>>((instance, immediate) =>
+        {
+            if (instance != null)
+            {
+                instance.Expand(immediate);
+            }
+        });
+        CodeInstruction code2 = CodeInstruction.CallClosure<Action<DiskCardAnimationController>>((instance) =>
+        {
+            if (instance != null)
+            {
+                instance.Contract();
+            }
+        });
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].Calls(method1))
+            {
+                codes[i].opcode = code1.opcode;
+                codes[i].operand = code1.operand;
+            }
+            else if (codes[i].Calls(method2))
+            {
+                codes[i].opcode = code2.opcode;
+                codes[i].operand = code2.operand;
+            }
+        }
+        return codes;
     }
 }
 
