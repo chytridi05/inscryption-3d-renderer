@@ -102,7 +102,7 @@ public static class CardAnimationControllerPatches
         GameObject projectile = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
         projectile.transform.position = __instance.PlayableCard.Slot.transform.position + Vector3.up * 1f;
         Color color;
-        GemType gemType = __instance.Card.Info.gemsCost != null ? __instance.Card.Info.gemsCost.FirstOrDefault() : default;
+        GemType gemType = __instance.Card.RenderInfo.baseInfo.gemsCost != null ? __instance.Card.RenderInfo.baseInfo.gemsCost.FirstOrDefault() : default;
         switch (gemType)
         {
             default:

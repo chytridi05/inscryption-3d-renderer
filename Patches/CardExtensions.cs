@@ -275,7 +275,7 @@ public static class CardExtensions
     /// Sync the card's displayed temple and giant state with its card info.
     /// </summary>
     /// <param name="card">The card whose displayed model should match its card info.</param>
-    public static void SyncAnim(this Card card) => card.SetAnim(card.Info.temple, card.Info.HasTrait(Trait.Giant));
+    public static void SyncAnim(this Card card) => card.SetAnim(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
     /// <summary>
     /// Set the card's displayed temple and giant state, instantiating the required 3d card animation controller if it does not exist.
     /// </summary>
@@ -284,7 +284,7 @@ public static class CardExtensions
     /// <param name="giant">Whether to display the card as a giant card.</param>
     public static void SetAnim(this Card card, CardTemple temple, bool giant = false)
     {
-        if (temple == card.Info.temple && giant == card.Info.HasTrait(Trait.Giant))
+        if (temple == card.RenderInfo.baseInfo.temple && giant == card.RenderInfo.baseInfo.HasTrait(Trait.Giant))
         {
             return;
         }
@@ -300,7 +300,7 @@ public static class CardExtensions
                 x.PlayFaceDownAnimation(anim.FaceDown, true);
             }
             x.FaceDown = anim.FaceDown;
-            x.intendedRendererYPos = anim.intendedRendererYPos - (giant ? 0.52f : 0f) + (card.Info.HasTrait(Trait.Giant) ? 0.52f : 0f);
+            x.intendedRendererYPos = anim.intendedRendererYPos - (giant ? 0.52f : 0f) + (card.RenderInfo.baseInfo.HasTrait(Trait.Giant) ? 0.52f : 0f);
         };
         switch (temple)
         {
@@ -324,9 +324,9 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the animation controller from.</param>
     /// <returns>The first enabled 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D Anim(this Card card) => card.Anim(card.Info.temple, card.Info.HasTrait(Trait.Giant));
-    public static CardAnimationController3D Anim(this Card card, bool giant) => card.Anim(card.Info.temple, giant);
-    public static CardAnimationController3D Anim(this Card card, CardTemple temple) => card.Anim(temple, card.Info.HasTrait(Trait.Giant));
+    public static CardAnimationController3D Anim(this Card card) => card.Anim(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
+    public static CardAnimationController3D Anim(this Card card, bool giant) => card.Anim(card.RenderInfo.baseInfo.temple, giant);
+    public static CardAnimationController3D Anim(this Card card, CardTemple temple) => card.Anim(temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
     //public static CardAnimationController3D Anim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
     /// <summary>
     /// Get the 3d card animation controller matching the given card temple and giant state, including disabled components.
@@ -355,9 +355,9 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.Info.temple, card.Info.HasTrait(Trait.Giant));
-    public static RenderStatsLayer StatsLayer(this Card card, bool giant) => card.StatsLayer(card.Info.temple, giant);
-    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple) => card.StatsLayer(temple, card.Info.HasTrait(Trait.Giant));
+    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
+    public static RenderStatsLayer StatsLayer(this Card card, bool giant) => card.StatsLayer(card.RenderInfo.baseInfo.temple, giant);
+    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple) => card.StatsLayer(temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
     public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple, bool giant)
     {
         Renderer cardRenderer = card.Anim(temple, giant).cardRenderer;

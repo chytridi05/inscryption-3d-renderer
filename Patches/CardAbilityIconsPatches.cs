@@ -20,7 +20,7 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.Info.temple != CardTemple.Nature)
+            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Nature)
             {
                 flag &= Config.UsingPaperMergeAbilities;
                 if (flag)
@@ -44,7 +44,7 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.Anim() is not PaperCardAnimationController)
+            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Nature)
             {
                 flag &= Config.UsingPaperTotemAbilities;
                 if (flag)
@@ -76,7 +76,7 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code3 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.Anim() is not PaperCardAnimationController)
+            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Tech)
             {
                 flag &= Config.UsingDiskLatchAbility;
                 if (flag)

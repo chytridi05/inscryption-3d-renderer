@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -41,7 +40,7 @@ internal static class CardPatches
     [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
     private static void RenderCard(Card __instance)
     {
-        if (__instance.Info.temple != CardTemple.Nature)
+        if (__instance.RenderInfo.baseInfo.temple != CardTemple.Nature)
         {
             RenderStatsLayer layer = __instance.StatsLayer(CardTemple.Nature);
             if (layer != null)
