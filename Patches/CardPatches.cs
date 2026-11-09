@@ -40,13 +40,10 @@ internal static class CardPatches
     [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
     private static void RenderCard(Card __instance)
     {
-        if (__instance.RenderInfo.baseInfo.temple != CardTemple.Nature)
+        RenderStatsLayer main = __instance.StatsLayer;
+        foreach (RenderStatsLayer layer in __instance.GetComponentsInChildren<RenderStatsLayer>().Where(x => x.enabled && x != main))
         {
-            RenderStatsLayer layer = __instance.StatsLayer(CardTemple.Nature);
-            if (layer != null)
-            {
-                layer.RenderCard(__instance.RenderInfo);
-            }
+            layer.RenderCard(__instance.RenderInfo);
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
