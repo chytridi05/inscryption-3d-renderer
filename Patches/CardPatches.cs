@@ -32,36 +32,11 @@ internal static class CardPatches
         {
             return;
         }
-        PlayableCard card = __instance as PlayableCard;
-        if (card == null || !card.OnBoard || Singleton<WizardPortraitSlotManager>.Instance == null)
+        if (__instance.RenderInfo.baseInfo.temple == CardTemple.Wizard && info.temple == CardTemple.Wizard)
         {
-            __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
-            return;
-        }
-        if (__instance.RenderInfo.baseInfo.temple == CardTemple.Wizard)
-        {
-            WizardCardAnimationController wizard = anim as WizardCardAnimationController;
-            if (wizard != null && wizard.WizardPortrait != null && (__instance.Info == null || __instance.Info.name != info.name))
-            {
-                UnityEngine.Object.Destroy((anim as WizardCardAnimationController).WizardPortrait.gameObject);
-            }
+            (anim as WizardCardAnimationController).OnSetInfo(info);
         }
         __instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
-        if (__instance.RenderInfo.baseInfo.temple == CardTemple.Wizard)
-        {
-            WizardCardAnimationController wizard = __instance.Anim() as WizardCardAnimationController;
-            if (wizard != null && wizard.WizardPortrait == null)
-            {
-                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
-                GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
-                if (prefab == null || portraitSlot.glitched)
-                {
-                    prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-                }
-                portraitSlot.InstantiateWizardPortrait(card, prefab);
-                wizard.WizardPortrait.PlaySpawnAnimation(immediate: true);
-            }
-        }
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
     private static void RenderCard(Card __instance)

@@ -77,19 +77,37 @@ public static class WizardCardAnimationControllerExtension
         {
             anim.GetComponent<TableAnimationKeyframeEvents>()?.enabled = false;
         }
-        SelectableCard card = anim.Card as SelectableCard;
-        if (card != null)
+        if (anim.PlayableCard != null)
         {
-            card.animationParent = anim.cardRenderer.transform;
-            card.localRotationOffset = Vector3.zero;
-            for (int i = 0; i < card.transform.childCount; i++)
+            PlayableCard card = anim.PlayableCard;
+            if (card != null && card.OnBoard && anim.WizardPortrait == null)
             {
-                if (card.dustParticles != null)
+                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
+                GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + card.RenderInfo.baseInfo.name);
+                if (prefab == null || portraitSlot.glitched)
                 {
-                    break;
+                    prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
                 }
-                Transform child = card.transform.GetChild(i);
-                card.dustParticles = child.GetComponent<ParticleSystem>();
+                portraitSlot.InstantiateWizardPortrait(card, prefab);
+                anim.WizardPortrait.PlaySpawnAnimation(immediate: true);
+            }
+        }
+        else
+        {
+            SelectableCard card = anim.Card as SelectableCard;
+            if (card != null)
+            {
+                card.animationParent = anim.cardRenderer.transform;
+                card.localRotationOffset = Vector3.zero;
+                for (int i = 0; i < card.transform.childCount; i++)
+                {
+                    if (card.dustParticles != null)
+                    {
+                        break;
+                    }
+                    Transform child = card.transform.GetChild(i);
+                    card.dustParticles = child.GetComponent<ParticleSystem>();
+                }
             }
         }
     }
@@ -104,7 +122,29 @@ public static class WizardCardAnimationControllerExtension
         layer.enabled = false;
         if (anim.WizardPortrait != null)
         {
-
+            UnityEngine.Object.Destroy(anim.WizardPortrait.gameObject);
+        }
+    }
+    public static void OnSetInfo(this WizardCardAnimationController anim, CardInfo info)
+    {
+        PlayableCard card = anim.PlayableCard;
+        if (card != null && card.OnBoard)
+        {
+            if (anim.WizardPortrait != null && card.RenderInfo.baseInfo.name != info.name)
+            {
+                UnityEngine.Object.Destroy(anim.WizardPortrait.gameObject);
+            }
+            if (anim.WizardPortrait == null)
+            {
+                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(card.Slot);
+                GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
+                if (prefab == null || portraitSlot.glitched)
+                {
+                    prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+                }
+                portraitSlot.InstantiateWizardPortrait(card, prefab);
+                anim.WizardPortrait.PlaySpawnAnimation(immediate: true);
+            }
         }
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
