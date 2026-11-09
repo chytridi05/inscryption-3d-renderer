@@ -94,10 +94,6 @@ public static class PaperCardAnimationControllerExtension
         Renderer cardRenderer = anim.cardRenderer;
         RenderStatsLayer layer = cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
         layer.enabled = false;
-        //foreach (Renderer renderer in layer.GetComponentsInChildren<Renderer>(includeInactive: true))
-        //{
-        //    renderer.forceRenderingOff = true;
-        //}
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);

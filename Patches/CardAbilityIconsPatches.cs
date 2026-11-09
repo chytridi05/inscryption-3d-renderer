@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using System.Reflection;
 using System.Reflection.Emit;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -15,30 +16,25 @@ internal static class CardAbilityIconsPatches
         FieldInfo field2 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromTotem));
         FieldInfo field3 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromLatch));
         FieldInfo field4 = AccessTools.Field(typeof(CardAbilityIcons), nameof(CardAbilityIcons.defaultIconGroups));
-        MethodInfo method = AccessTools.PropertyGetter(typeof(List<>), nameof(List<>.Count));
+        MethodInfo method = AccessTools.PropertyGetter(typeof(List<GameObject>), nameof(List<>.Count));
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.Anim() is not PaperCardAnimationController)
+            if (card != null && card.abilityIcons == instance && card.Info.temple != CardTemple.Nature)
             {
                 flag &= Config.UsingPaperMergeAbilities;
                 if (flag)
                 {
-                    CardAbilityIcons abilityIcons = null;
+                    CardAbilityIcons abilityIcons = card.Validate<PaperCardAnimationController>(x =>
+                    {
+                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.mergeIcons == null || instance.mergeIcons.Count == 0)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.mergeIcons = abilityIcons.mergeIcons;
                     }
                     if (instance.emissiveIconMat == null)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.emissiveIconMat = abilityIcons.emissiveIconMat;
                     }
                 }
@@ -53,37 +49,24 @@ internal static class CardAbilityIconsPatches
                 flag &= Config.UsingPaperTotemAbilities;
                 if (flag)
                 {
-                    CardAbilityIcons abilityIcons = null;
+                    CardAbilityIcons abilityIcons = card.Validate<PaperCardAnimationController>(x =>
+                    {
+                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.totemIcons == null || instance.totemIcons.Count == 0)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.totemIcons = abilityIcons.totemIcons;
                     }
                     if (instance.emissiveTotemIcons == null || instance.emissiveTotemIcons.Count == 0)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.emissiveTotemIcons = abilityIcons.emissiveTotemIcons;
                     }
                     if (instance.emissiveIconMat == null)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.emissiveIconMat = abilityIcons.emissiveIconMat;
                     }
                     if (instance.totemIconMat == null)
                     {
-                        abilityIcons ??= card.Validate<PaperCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.totemIconMat = abilityIcons.totemIconMat;
                     }
                 }
@@ -98,13 +81,12 @@ internal static class CardAbilityIconsPatches
                 flag &= Config.UsingDiskLatchAbility;
                 if (flag)
                 {
-                    CardAbilityIcons abilityIcons = null;
+                    CardAbilityIcons abilityIcons = card.Validate<DiskCardAnimationController>(x =>
+                    {
+                        x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true).enabled = true;
+                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.latchIcon == null)
                     {
-                        abilityIcons ??= card.Validate<DiskCardAnimationController>(x =>
-                        {
-                            x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true).enabled = true;
-                        }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                         instance.latchIcon = abilityIcons.latchIcon;
                     }
                 }
@@ -151,13 +133,13 @@ internal static class CardAbilityIconsPatches
             }
             else if (codes[i].LoadsField(field4) && i + 1 < codes.Count && codes[i + 1].Calls(method))
             {
-                codes.InsertRange(i + 1, new[]
+                codes.InsertRange(i + 2, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
                     new CodeInstruction(OpCodes.Ldarg_1),
                     new CodeInstruction(code4)
                 });
-                i += 3;
+                i += 4;
             }
         }
         return codes;

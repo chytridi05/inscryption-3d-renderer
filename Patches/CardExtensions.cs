@@ -284,13 +284,13 @@ public static class CardExtensions
     /// <param name="giant">Whether to display the card as a giant card.</param>
     public static void SetAnim(this Card card, CardTemple temple, bool giant = false)
     {
+        if (temple == card.Info.temple && giant == card.Info.HasTrait(Trait.Giant))
+        {
+            return;
+        }
         CardAnimationController3D anim = card.Anim();
         if (anim != null)
         {
-            if (anim.Temple() == temple && anim.Giant() == giant)
-            {
-                return;
-            }
             anim.Disable();
         }
         Action<CardAnimationController3D> action = x =>
@@ -300,7 +300,7 @@ public static class CardExtensions
                 x.PlayFaceDownAnimation(anim.FaceDown, true);
             }
             x.FaceDown = anim.FaceDown;
-            x.intendedRendererYPos = anim.intendedRendererYPos - (x.Giant() ? 0.52f : 0f) + (anim.Giant() ? 0.52f : 0f);
+            x.intendedRendererYPos = anim.intendedRendererYPos - (giant ? 0.52f : 0f) + (card.Info.HasTrait(Trait.Giant) ? 0.52f : 0f);
         };
         switch (temple)
         {
@@ -324,7 +324,10 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the animation controller from.</param>
     /// <returns>The first enabled 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D Anim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
+    public static CardAnimationController3D Anim(this Card card) => card.Anim(card.Info.temple, card.Info.HasTrait(Trait.Giant));
+    public static CardAnimationController3D Anim(this Card card, bool giant) => card.Anim(card.Info.temple, giant);
+    public static CardAnimationController3D Anim(this Card card, CardTemple temple) => card.Anim(temple, card.Info.HasTrait(Trait.Giant));
+    //public static CardAnimationController3D Anim(this Card card) => card.GetComponents<CardAnimationController3D>().FirstOrDefault(x => x.enabled);
     /// <summary>
     /// Get the 3d card animation controller matching the given card temple and giant state, including disabled components.
     /// </summary>
@@ -332,7 +335,7 @@ public static class CardExtensions
     /// <param name="temple">The card temple of the animation controller.</param>
     /// <param name="giant">Whether to get a giant animation controller.</param>
     /// <returns>The matching 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D Anim(this Card card, CardTemple temple, bool giant = false)
+    public static CardAnimationController3D Anim(this Card card, CardTemple temple, bool giant)
     {
         switch (temple)
         {
@@ -352,10 +355,13 @@ public static class CardExtensions
     /// </summary>
     /// <param name="card">The card to get the render stats layer from.</param>
     /// <returns>The first enabled render stats layer component, or null if none exists.</returns>
-    public static RenderStatsLayer StatsLayer(this Card card)
+    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.Info.temple, card.Info.HasTrait(Trait.Giant));
+    public static RenderStatsLayer StatsLayer(this Card card, bool giant) => card.StatsLayer(card.Info.temple, giant);
+    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple) => card.StatsLayer(temple, card.Info.HasTrait(Trait.Giant));
+    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple, bool giant)
     {
-        Renderer cardRenderer = card.Anim().cardRenderer;
-        switch (card.Anim().Temple())
+        Renderer cardRenderer = card.Anim(temple, giant).cardRenderer;
+        switch (temple)
         {
             case CardTemple.Nature:
                 return cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
