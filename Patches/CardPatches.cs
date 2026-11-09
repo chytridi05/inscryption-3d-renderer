@@ -1,4 +1,6 @@
 ﻿using HarmonyLib;
+using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -55,6 +57,21 @@ internal static class CardPatches
             }
             portraitSlot.InstantiateWizardPortrait(card, prefab);
             wizard.WizardPortrait.PlaySpawnAnimation(immediate: true);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
+    private static void RenderCard(Card __instance)
+    {
+        RenderStatsLayer layer = __instance.StatsLayer;
+        foreach (CardAnimationController3D anim in __instance.GetComponents<CardAnimationController3D>())
+        {
+            foreach (RenderStatsLayer layer2 in anim.cardRenderer.GetComponentsInChildren<RenderStatsLayer>(includeInactive: true))
+            {
+                if (layer2.enabled && layer2 != layer)
+                {
+                    layer2.RenderCard(__instance.RenderInfo);
+                }
+            }
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
