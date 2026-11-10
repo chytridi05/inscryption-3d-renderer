@@ -30,26 +30,19 @@ public static class CardExtensions
         }
         return null;
     }
-    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
-    public static RenderStatsLayer StatsLayer(this Card card, bool giant) => card.StatsLayer(card.RenderInfo.baseInfo.temple, giant);
-    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple) => card.StatsLayer(temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
-    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple, bool giant)
+    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.RenderInfo.baseInfo.temple);
+    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple)
     {
-        Renderer cardRenderer = card.Anim(temple, giant).cardRenderer;
-        if (cardRenderer == null)
-        {
-            return null;
-        }
         switch (temple)
         {
             case CardTemple.Nature:
-                return cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+                return card.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
             case CardTemple.Undead:
-                return cardRenderer.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+                return card.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
             case CardTemple.Tech:
-                return cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+                return card.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
             case CardTemple.Wizard:
-                return cardRenderer.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+                return card.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
         }
         return null;
     }
@@ -118,17 +111,35 @@ public static class CardExtensions
         {
             return null;
         }
-        Component prefab = card.GetType().Prefab(type);
-        prefab.gameObject.SetActive(value: false);
-        Component comp = UnityEngine.Object.Instantiate(prefab);
-        prefab.gameObject.SetActive(value: true);
-        while (comp.transform.childCount > 0)
+        CardAnimationController3D comp = null;
+        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
         {
-            Transform child = comp.transform.GetChild(0);
-            child.SetParent(anim.transform, false);
+            comp = card.GetComponent<PaperCardAnimationController>();
+        }
+        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
+        {
+            comp = card.GetComponent<GravestoneCardAnimationController>();
+        }
+        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
+        {
+            comp = card.GetComponent<DiskCardAnimationController>();
+        }
+        else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
+        {
+            comp = card.GetComponent<WizardCardAnimationController>() ?? card.Validate<PaperCardAnimationController>() as CardAnimationController3D;
+        }
+        else
+        {
+            comp = UnityEngine.Object.Instantiate(card.GetType().Prefab(type).GetComponent<CardAnimationController3D>());
+            while (comp.transform.childCount > 0)
+            {
+                Transform child = comp.transform.GetChild(0);
+                child.SetParent(anim.transform, false);
+            }
+            UnityEngine.Object.Destroy(comp.gameObject);
         }
         JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp.GetComponent<CardAnimationController3D>()), anim);
-        UnityEngine.Object.Destroy(comp.gameObject);
+        anim.intendedRendererYPos = comp.intendedRendererYPos;
         if (anim is PaperCardAnimationController)
         {
             (anim as PaperCardAnimationController).OnInstantiated();
@@ -158,51 +169,6 @@ public static class CardExtensions
         {
             action?.Invoke(comp);
             return comp;
-        }
-        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
-        {
-            comp = card.GetComponent<PaperCardAnimationController>();
-        }
-        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
-        {
-            comp = card.GetComponent<GravestoneCardAnimationController>();
-        }
-        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
-        {
-            comp = card.GetComponent<DiskCardAnimationController>();
-        }
-        else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
-        {
-            comp = card.GetComponent<WizardCardAnimationController>();
-            if (card is SelectableCard)
-            {
-                comp ??= card.Validate<PaperCardAnimationController>();
-            }
-        }
-        if (comp != null)
-        {
-            CardAnimationController3D anim = comp.Card.gameObject.AddComponent(type) as CardAnimationController3D;
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
-            anim.intendedRendererYPos = comp.intendedRendererYPos;
-            if (anim is PaperCardAnimationController)
-            {
-                (anim as PaperCardAnimationController).OnInstantiated();
-            }
-            else if (anim is GravestoneCardAnimationController)
-            {
-                (anim as GravestoneCardAnimationController).OnInstantiated();
-            }
-            else if (anim is DiskCardAnimationController)
-            {
-                (anim as DiskCardAnimationController).OnInstantiated();
-            }
-            else if (anim is WizardCardAnimationController)
-            {
-                (anim as WizardCardAnimationController).OnInstantiated();
-            }
-            anim.Disable();
-            action?.Invoke(anim);
-            return anim;
         }
         return card.Instantiate(type, action);
     }
@@ -445,10 +411,6 @@ public static class CardExtensions
         else if (typeof(DiskCardAnimationController).IsAssignableFrom(animType))
         {
             path += "_Part3";
-        }
-        else if (typeof(WizardCardAnimationController).IsAssignableFrom(animType) && typeof(PlayableCard).IsAssignableFrom(cardType))
-        {
-            path += "_Magnificus";
         }
         return Resources.Load<GameObject>(path).GetComponent(cardType);
     }

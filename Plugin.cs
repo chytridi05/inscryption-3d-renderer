@@ -76,6 +76,30 @@ public class Plugin : BaseUnityPlugin
             {
                 CardRenderCamera renderCamera = CardRenderCameras[i];
                 renderCamera.transform.localPosition += Vector3.up * 20f * i;
+                CardDisplayer displayer = renderCamera.cardDisplayer;
+                if (i == 0)
+                {
+                    displayer.gemCostTextures = CardRenderCameras[3].cardDisplayer.gemCostTextures;
+                }
+                else if (i == 3)
+                {
+                    CardAbilityIcons abilityIcons1 = displayer.GetComponentInChildren<CardAbilityIcons>(true);
+                    CardAbilityIcons abilityIcons2 = Instantiate(CardRenderCameras[1].cardDisplayer.GetComponentInChildren<CardAbilityIcons>(true), displayer.transform);
+                    abilityIcons1.mergeIcons = abilityIcons2.mergeIcons;
+                    abilityIcons1.totemIcons = abilityIcons2.totemIcons;
+                    abilityIcons1.emissiveTotemIcons = abilityIcons2.emissiveTotemIcons;
+                    abilityIcons1.boonIcon = abilityIcons2.boonIcon;
+                    abilityIcons1.emissiveIconMat = abilityIcons2.emissiveIconMat;
+                    abilityIcons1.totemIconMat = abilityIcons2.totemIconMat;
+                    while (abilityIcons2.transform.childCount > 0)
+                    {
+                        Transform child = abilityIcons2.transform.GetChild(0);
+                        child.SetParent(abilityIcons1.transform, true);
+                    }
+                    Destroy(abilityIcons2.gameObject);
+                    displayer.costTextures = CardRenderCameras[1].cardDisplayer.costTextures;
+                    displayer.boneCostTextures = CardRenderCameras[1].cardDisplayer.boneCostTextures;
+                }
                 RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
                 RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
                 foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))

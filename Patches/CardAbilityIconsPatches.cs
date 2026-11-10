@@ -98,7 +98,7 @@ internal static class CardAbilityIconsPatches
             CardRenderCamera camera = instance.GetComponentInParent<CardRenderCamera>();
             if (camera != null && camera != CardRenderCameras[(int)info.temple])
             {
-                return 0; // not to display default icon groups in auxiliary cameras
+                return 0;
             }
             return count;
         });

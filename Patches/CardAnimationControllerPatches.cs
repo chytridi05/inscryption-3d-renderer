@@ -180,7 +180,7 @@ public static class CardAnimationControllerPatches
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
     {
-        return __instance.cardRenderer != null; // finally we want to remove this patch when safety is ensured
+        return __instance.cardRenderer != null;
     }
     /// <summary>
     /// Extension methods for using temple-specific card animation effects across card models.
