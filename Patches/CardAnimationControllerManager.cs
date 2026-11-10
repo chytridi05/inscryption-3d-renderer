@@ -28,6 +28,33 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         anims.Add(anim);
     }
+    public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
+    public CardAnimationController SetAnim(Type type, Action<CardAnimationController> _ = null)
+    {
+        CardAnimationController anim = AddAnim(type);
+        foreach (CardAnimationController item in anims)
+        {
+            item.enabled = false;
+        }
+        anim.enabled = true;
+        if (type == typeof(PaperCardAnimationController))
+        {
+            // TODO
+        }
+        else if (type == typeof(GravestoneCardAnimationController))
+        {
+            // TODO
+        }
+        else if (type == typeof(DiskCardAnimationController))
+        {
+            // TODO
+        }
+        else if (type == typeof(WizardCardAnimationController))
+        {
+            // TODO
+        }
+        return anim;
+    }
     public T AddAnim<T>(Action<T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController AddAnim(Type type, Action<CardAnimationController> _ = null)
     {
@@ -109,8 +136,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), @new);
             (@new as CardAnimationController3D).intendedRendererYPos = (anim as CardAnimationController3D).intendedRendererYPos;
         }
-        @new.enabled = false;
-        bool flag = anim.enabled;
+        bool flag = @new.enabled = false;
         foreach (CardAnimationController item in anims)
         {
             if (!item.enabled)
@@ -128,9 +154,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         if (!flag)
         {
-            anim.enabled = true;
+            @new.enabled = true;
         }
-        anims.Add(anim);
+        anims.Add(@new);
         return @new;
     }
     public CardAnimationController GetAnim(Type type)
