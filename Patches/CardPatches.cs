@@ -31,6 +31,25 @@ internal static class CardPatches
         {
             return;
         }
+        if (__instance.RenderInfo.baseInfo == null)
+        {
+            __instance.RenderInfo.baseInfo = info;
+            __instance.RenderInfo.baseInfo.temple = anim.Temple();
+            if (anim.Giant())
+            {
+                if (!__instance.RenderInfo.baseInfo.HasTrait(Trait.Giant))
+                {
+                    __instance.RenderInfo.baseInfo.traits.Add(Trait.Giant);
+                }
+            }
+            else
+            {
+                if (__instance.RenderInfo.baseInfo.HasTrait(Trait.Giant))
+                {
+                    __instance.RenderInfo.baseInfo.traits.Remove(Trait.Giant);
+                }
+            }
+        }
         if (__instance.RenderInfo.baseInfo.temple == CardTemple.Wizard && info.temple == CardTemple.Wizard)
         {
             (anim as WizardCardAnimationController).OnSetInfo(info);

@@ -106,11 +106,6 @@ public static class CardExtensions
     /// <returns>The instantiated 3d card animation controller component.</returns>
     public static Component Instantiate(this Card card, Type type, Action<Component> action = null)
     {
-        CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
-        if (anim == null)
-        {
-            return null;
-        }
         CardAnimationController3D comp = null;
         if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
         {
@@ -134,11 +129,12 @@ public static class CardExtensions
             while (comp.transform.childCount > 0)
             {
                 Transform child = comp.transform.GetChild(0);
-                child.SetParent(anim.transform, false);
+                child.SetParent(card.transform, false);
             }
             UnityEngine.Object.Destroy(comp.gameObject);
         }
-        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp.GetComponent<CardAnimationController3D>()), anim);
+        CardAnimationController3D anim = card.gameObject.AddComponent(type) as CardAnimationController3D;
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(comp), anim);
         anim.intendedRendererYPos = comp.intendedRendererYPos;
         if (anim is PaperCardAnimationController)
         {

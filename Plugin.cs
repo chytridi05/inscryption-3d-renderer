@@ -84,7 +84,7 @@ public class Plugin : BaseUnityPlugin
                 else if (i == 3)
                 {
                     CardAbilityIcons abilityIcons1 = displayer.GetComponentInChildren<CardAbilityIcons>(true);
-                    CardAbilityIcons abilityIcons2 = Instantiate(CardRenderCameras[1].cardDisplayer.GetComponentInChildren<CardAbilityIcons>(true), displayer.transform);
+                    CardAbilityIcons abilityIcons2 = Instantiate(CardRenderCameras[0].cardDisplayer.GetComponentInChildren<CardAbilityIcons>(true), displayer.transform);
                     abilityIcons1.mergeIcons = abilityIcons2.mergeIcons;
                     abilityIcons1.totemIcons = abilityIcons2.totemIcons;
                     abilityIcons1.emissiveTotemIcons = abilityIcons2.emissiveTotemIcons;

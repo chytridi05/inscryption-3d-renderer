@@ -20,7 +20,7 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Nature)
+            if (card != null && card.abilityIcons == instance && (card.RenderInfo.baseInfo.temple == CardTemple.Undead || card.RenderInfo.baseInfo.temple == CardTemple.Tech))
             {
                 flag &= Config.UsingPaperMergeAbilities;
                 if (flag)
@@ -44,7 +44,7 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Nature)
+            if (card != null && card.abilityIcons == instance && (card.RenderInfo.baseInfo.temple == CardTemple.Undead || card.RenderInfo.baseInfo.temple == CardTemple.Tech))
             {
                 flag &= Config.UsingPaperTotemAbilities;
                 if (flag)

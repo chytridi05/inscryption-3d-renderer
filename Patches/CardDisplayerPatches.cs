@@ -17,11 +17,11 @@ internal static class CardDisplayerPatches
         {
             bool enabled = camera == CardRenderCameras[(int)renderInfo.baseInfo.temple];
             __instance.BaseRenderer.enabled = enabled;
-            __instance.nameGraphicRenderer.enabled = false;
-            __instance.portraitRenderer.gameObject.SetActive(false);
-            __instance.emissivePortraitRenderer.gameObject.SetActive(false);
             if (!enabled)
             {
+                __instance.nameGraphicRenderer?.enabled = false;
+                __instance.portraitRenderer?.gameObject.SetActive(false);
+                __instance.emissivePortraitRenderer?.gameObject.SetActive(false);
                 __instance.DisplayNull();
             }
         }
