@@ -9,6 +9,30 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
     public CardAnimationController Anim => anims.Single(x => x.enabled);
+    public RenderStatsLayer StatsLayer
+    {
+        get
+        {
+            CardAnimationController anim = Anim;
+            if (anim is PaperCardAnimationController)
+            {
+                return GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+            }
+            else if (anim is GravestoneCardAnimationController)
+            {
+                return GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
+            }
+            else if (anim is DiskCardAnimationController)
+            {
+                return GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
+            }
+            else if (anim is WizardCardAnimationController)
+            {
+                return GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
+            }
+            return null;
+        }
+    }
     private void Awake()
     {
         CardAnimationController anim = GetComponent<CardAnimationController>();
@@ -32,6 +56,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> _ = null)
     {
         CardAnimationController anim = AddAnim(type);
+        if (anim.enabled == true)
+        {
+            return anim;
+        }
         foreach (CardAnimationController item in anims)
         {
             item.enabled = false;

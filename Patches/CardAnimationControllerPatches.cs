@@ -180,6 +180,10 @@ public static class CardAnimationControllerPatches
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
     {
+        if (__instance.GetComponent<CardAnimationControllerManager>() == null)
+        {
+            __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        }
         return __instance.cardRenderer != null;
     }
     /// <summary>
