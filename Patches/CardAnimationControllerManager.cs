@@ -30,7 +30,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             {
                 return GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
             }
-            return null;
+            return GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
         }
     }
     private void Awake()
@@ -102,6 +102,21 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         });
+    }
+    // TODO: whenever derived classes have different implements of CardAnimationController methods, do patch to them
+    public void EnterBoard(float tweenLength, Vector3 startPointOffset)
+    {
+        CardAnimationController anim = Anim;
+        anim.EnterBoard(tweenLength, startPointOffset);
+    }
+    public virtual void ExitBoard(float tweenLength, Vector3 destinationOffset)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController && GetAnim<DiskCardAnimationController>() is DiskCardAnimationController anim3)
+        {
+            StartCoroutine(anim3.ClearLatchAbility());
+        }
+        anim.ExitBoard(tweenLength, destinationOffset);
     }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
@@ -283,7 +298,30 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = GetAnim(type);
         if (anim != null)
         {
-            action?.Invoke(anim);
+            action += x =>
+            {
+                bool flag = false;
+                foreach (CardAnimationController item in anims)
+                {
+                    if (!item.enabled)
+                    {
+                        continue;
+                    }
+                    if (flag)
+                    {
+                        item.enabled = false;
+                    }
+                    else
+                    {
+                        flag = true;
+                    }
+                }
+                if (!flag)
+                {
+                    x.enabled = true;
+                }
+            };
+            action.Invoke(anim);
             return anim;
         }
         CardAnimationController @new = gameObject.AddComponent(type) as CardAnimationController;
@@ -404,30 +442,31 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), @new);
         }
-        bool flag = false;
-        foreach (CardAnimationController item in anims)
-        {
-            if (!item.enabled)
-            {
-                continue;
-            }
-            if (flag)
-            {
-                item.enabled = false;
-            }
-            else
-            {
-                flag = true;
-            }
-        }
         action += x =>
         {
+            bool flag = false;
+            foreach (CardAnimationController item in anims)
+            {
+                if (!item.enabled)
+                {
+                    continue;
+                }
+                if (flag)
+                {
+                    item.enabled = false;
+                }
+                else
+                {
+                    flag = true;
+                }
+            }
             x.enabled = !flag;
             anims.Add(x);
         };
         action.Invoke(@new);
         return @new;
     }
+    public T GetAnim<T>() where T : CardAnimationController3D => GetAnim(typeof(T)) as T;
     public CardAnimationController GetAnim(Type type)
     {
         return anims.SingleOrDefault(x => x.GetType() == type);
