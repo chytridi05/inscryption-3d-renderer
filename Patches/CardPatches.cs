@@ -33,53 +33,7 @@ internal static class CardPatches
         {
             return;
         }
-        Type type = null;
-        switch (info.temple)
-        {
-            case CardTemple.Nature:
-                type = info.HasTrait(Trait.Giant) ? typeof(GiantCardAnimationController) : typeof(PaperCardAnimationController);
-                break;
-            case CardTemple.Undead:
-                type = info.HasTrait(Trait.Giant) ? typeof(GiantGravestoneCardAnimationController) : typeof(GravestoneCardAnimationController);
-                break;
-            case CardTemple.Tech:
-                type = info.HasTrait(Trait.Giant) ? typeof(GiantDiskCardAnimationController) : typeof(DiskCardAnimationController);
-                break;
-            case CardTemple.Wizard:
-                type = info.HasTrait(Trait.Giant) ? typeof(GiantWizardCardAnimationController) : typeof(WizardCardAnimationController);
-                break;
-        }
-        manager.SetAnim(type);
-
-        //CardAnimationController3D anim = __instance.Anim();
-        //if (anim == null)
-        //{
-        //    return;
-        //}
-        //if (__instance.RenderInfo.baseInfo == null)
-        //{
-        //    __instance.RenderInfo.baseInfo = info;
-        //    __instance.RenderInfo.baseInfo.temple = anim.Temple();
-        //    if (anim.Giant())
-        //    {
-        //        if (!__instance.RenderInfo.baseInfo.HasTrait(Trait.Giant))
-        //        {
-        //            __instance.RenderInfo.baseInfo.traits.Add(Trait.Giant);
-        //        }
-        //    }
-        //    else
-        //    {
-        //        if (__instance.RenderInfo.baseInfo.HasTrait(Trait.Giant))
-        //        {
-        //            __instance.RenderInfo.baseInfo.traits.Remove(Trait.Giant);
-        //        }
-        //    }
-        //}
-        //if (__instance.RenderInfo.baseInfo.temple == CardTemple.Wizard && info.temple == CardTemple.Wizard)
-        //{
-        //    (anim as WizardCardAnimationController).OnSetInfo(info);
-        //}
-        //__instance.SetAnim(info.temple, info.HasTrait(Trait.Giant));
+        manager.SetInfo(info);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
     private static void RenderCard(Card __instance)
