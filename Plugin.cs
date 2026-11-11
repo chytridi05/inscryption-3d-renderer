@@ -23,6 +23,7 @@ public class Plugin : BaseUnityPlugin
     {
         public static bool UsingPaperMergeAbilities;
         public static bool UsingPaperTotemAbilities;
+        public static bool UsingPaperDustParticles;
         public static bool UsingDiskShielded;
         public static bool UsingDiskOverclocked;
         public static bool UsingDiskExplosive;
