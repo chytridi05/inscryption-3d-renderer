@@ -48,9 +48,12 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 Destroy(child.gameObject);
             }
             Destroy(anim);
-            anim = AddAnim<WizardCardAnimationController>();
+            anim = SetAnim<WizardCardAnimationController>();
         }
-        anims.Add(anim);
+        else
+        {
+            anims.Add(anim);
+        }
     }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
@@ -253,11 +256,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return anim;
         }
         CardAnimationController @new = gameObject.AddComponent(type) as CardAnimationController;
-        if (typeof(PaperCardAnimationController).IsAssignableFrom(type))
+        if (@new is PaperCardAnimationController)
         {
-            if (typeof(PaperCardAnimationController).Equals(type))
+            if (type != typeof(PaperCardAnimationController))
             {
-                anim = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/" + Card.GetType()).GetComponent<CardAnimationController3D>());
+                anim = AddAnim<PaperCardAnimationController>();
+                if (@new is GiantCardAnimationController)
+                {
+                    if (GetComponent<TableAnimationKeyframeEvents>() == null)
+                    {
+                        gameObject.AddComponent<TableAnimationKeyframeEvents>();
+                    }
+                }
+            }
+            else /// type == typeof(PaperCardAnimationController)
+            {
+                anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard" : "Prefabs/Cards/PlayableCard").GetComponent<CardAnimationController>());
                 while (anim.transform.childCount > 0)
                 {
                     Transform child = anim.transform.GetChild(0);
@@ -271,25 +285,25 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 {
                     JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim.GetComponent<AudioKeyframeEvents>()), gameObject.AddComponent<AudioKeyframeEvents>());
                 }
-                if (typeof(GiantCardAnimationController).IsAssignableFrom(type))
+                Destroy(anim.gameObject);
+            }
+        }
+        else if (@new is GravestoneCardAnimationController)
+        {
+            if (type != typeof(GravestoneCardAnimationController))
+            {
+                anim = AddAnim<GravestoneCardAnimationController>();
+                if (@new is GiantGravestoneCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
                     {
                         gameObject.AddComponent<TableAnimationKeyframeEvents>();
                     }
                 }
-                Destroy(anim.gameObject);
             }
-            else
+            else /// type == typeof(GravestoneCardAnimationController)
             {
-                anim = AddAnim<PaperCardAnimationController>();
-            }
-        }
-        else if (typeof(GravestoneCardAnimationController).IsAssignableFrom(type))
-        {
-            if (typeof(GravestoneCardAnimationController).Equals(type))
-            {
-                anim = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/" + Card.GetType() + "_Grimora").GetComponent<CardAnimationController3D>());
+                anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Grimora" : "Prefabs/Cards/PlayableCard_Grimora").GetComponent<CardAnimationController>());
                 while (anim.transform.childCount > 0)
                 {
                     Transform child = anim.transform.GetChild(0);
@@ -299,62 +313,67 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 {
                     gameObject.AddComponent<Animator>();
                 }
-                if (typeof(GiantGravestoneCardAnimationController).IsAssignableFrom(type))
+                Destroy(anim.gameObject);
+            }
+        }
+        else if (@new is DiskCardAnimationController)
+        {
+            if (type != typeof(DiskCardAnimationController))
+            {
+                anim = AddAnim<DiskCardAnimationController>();
+                if (@new is GiantDiskCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
                     {
                         gameObject.AddComponent<TableAnimationKeyframeEvents>();
                     }
                 }
-                Destroy(anim.gameObject);
             }
-            else
+            else /// type == typeof(DiskCardAnimationController)
             {
-                anim = AddAnim<GravestoneCardAnimationController>();
-            }
-        }
-        else if (typeof(DiskCardAnimationController).IsAssignableFrom(type))
-        {
-            if (typeof(DiskCardAnimationController).Equals(type))
-            {
-                anim = Instantiate(Resources.Load<GameObject>("Prefabs/Cards/" + Card.GetType() + "_Part3").GetComponent<CardAnimationController3D>());
-                anim.GetComponentInChildren<DiskRenderStatsLayer>(true).conduitParent.GetComponent<DiskCardConduitIcon>().card = PlayableCard;
+                anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Part3" : "Prefabs/Cards/PlayableCard_Part3").GetComponent<CardAnimationController>());
                 while (anim.transform.childCount > 0)
                 {
                     Transform child = anim.transform.GetChild(0);
                     child.SetParent(transform, false);
                 }
-                if (typeof(GiantDiskCardAnimationController).IsAssignableFrom(type))
-                {
-                    if (anim.GetComponent<TableAnimationKeyframeEvents>() == null)
-                    {
-                        anim.gameObject.AddComponent<TableAnimationKeyframeEvents>();
-                    }
-                }
                 Destroy(anim.gameObject);
-            }
-            else
-            {
-                anim = AddAnim<DiskCardAnimationController>();
+                GetComponentInChildren<DiskRenderStatsLayer>(true).conduitParent.GetComponent<DiskCardConduitIcon>().card = PlayableCard;
             }
         }
-        else if (typeof(WizardCardAnimationController).IsAssignableFrom(type))
+        else if (@new is WizardCardAnimationController)
         {
-            if (typeof(WizardCardAnimationController).Equals(type))
-            {
-                anim = AddAnim<PaperCardAnimationController>();
-            }
-            else
+            if (type != typeof(WizardCardAnimationController))
             {
                 anim = AddAnim<WizardCardAnimationController>();
+                if (@new is GiantWizardCardAnimationController)
+                {
+                    if (GetComponent<TableAnimationKeyframeEvents>() == null)
+                    {
+                        gameObject.AddComponent<TableAnimationKeyframeEvents>();
+                    }
+                }
+            }
+            else /// type == typeof(WizardCardAnimationController)
+            {
+                anim = AddAnim<PaperCardAnimationController>();
+                if (GetComponentInChildren<CanvasRenderStatsLayer>(true) == null)
+                {
+                    RenderStatsLayer layer1 = GetComponentInChildren<PaperRenderStatsLayer>(true);
+                    if (layer1 != null)
+                    {
+                        CanvasRenderStatsLayer layer2 = layer1.gameObject.AddComponent<CanvasRenderStatsLayer>();
+                        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
+                        layer2.bendable = layer2.bendableCardRenderer != null;
+                    }
+                }
             }
         }
         if (anim != null)
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), @new);
         }
-        action?.Invoke(anim);
-        bool flag = @new.enabled = false;
+        bool flag = false;
         foreach (CardAnimationController item in anims)
         {
             if (!item.enabled)
@@ -370,11 +389,12 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 flag = true;
             }
         }
-        if (!flag)
+        action += x =>
         {
-            @new.enabled = true;
-        }
-        anims.Add(@new);
+            x.enabled = !flag;
+            anims.Add(x);
+        };
+        action.Invoke(@new);
         return @new;
     }
     public CardAnimationController GetAnim(Type type)
