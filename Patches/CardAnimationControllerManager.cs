@@ -337,6 +337,43 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         yield return anim.FlipInAir();
     }
+    public void PlayDeathAnimation(bool playSound = true)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not PaperCardAnimationController && GetAnim<PaperCardAnimationController>() is PaperCardAnimationController anim1)
+        {
+            if (anim1.fishHookMarker != null)
+            {
+                anim1.fishHookMarker.gameObject.SetActive(value: false);
+            }
+            RenderStatsLayer componentInChildren = GetComponentInChildren<RenderStatsLayer>();
+            if (componentInChildren != null && componentInChildren is PaperRenderStatsLayer)
+            {
+                (componentInChildren as PaperRenderStatsLayer).SetBendable(bendable: false);
+            }
+            anim1.deathAnimationStarted = true;
+        }
+        anim.PlayDeathAnimation(playSound);
+    }
+    public void PlayPermaDeathAnimation(bool playSound = true)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            // TODO: implement for non-disk card animation controllers
+        }
+        anim.PlayDeathAnimation(playSound);
+    }
+    public virtual void PlayQueuedDeathAnimation(bool playSound = true)
+    {
+        CardAnimationController anim = Anim;
+        anim.PlayQueuedDeathAnimation(playSound);
+    }
+    public virtual void NonsacrificableAttemptSacrifice()
+    {
+        CardAnimationController anim = Anim;
+        anim.NonsacrificableAttemptSacrifice();
+    }
     public void SetRendererYPos(float yPos)
     {
         intendedRendererYPos = yPos;
