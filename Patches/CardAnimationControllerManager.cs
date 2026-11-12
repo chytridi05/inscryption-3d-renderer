@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
+using static UnityEngine.GraphicsBuffer;
 
 namespace DiskCardGame.Patches;
 
@@ -446,6 +447,76 @@ public class CardAnimationControllerManager : ManagedBehaviour
             anim = AddAnim<PaperCardAnimationController>();
         }
         (anim as PaperCardAnimationController).SetMarkedForFishHook(marked);
+    }
+    public void SpawnHoloPortrait(GameObject prefab)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).SpawnHoloPortrait(prefab);
+    }
+    public void SetWeaponMesh(DiskCardWeapon weapon)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).SetWeaponMesh(weapon);
+    }
+    public void ShowWeaponAnim()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).ShowWeaponAnim();
+    }
+    public void HideWeaponAnim()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).HideWeaponAnim();
+    }
+    public void AimWeaponAnim(Vector3 target)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).AimWeaponAnim(target);
+    }
+    public void Expand(bool immediate = false)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is DiskCardAnimationController)
+        {
+            (anim as DiskCardAnimationController).Expand(immediate);
+        }
+    }
+    public void Contract()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is DiskCardAnimationController)
+        {
+            (anim as DiskCardAnimationController).Contract();
+        }
+    }
+    public void SetHologramShown(bool shown, Material hologramMaterial = null)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        (anim as DiskCardAnimationController).SetHologramShown(shown, hologramMaterial);
     }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
