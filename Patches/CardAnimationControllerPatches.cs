@@ -1,9 +1,6 @@
 ﻿using HarmonyLib;
-using Pixelplacement;
-using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
-using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -13,170 +10,6 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController))]
 public static class CardAnimationControllerPatches
 {
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeSound))]
-    private static void PlaySacrificeSound(CardAnimationController __instance)
-    {
-        if (__instance is PaperCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<PaperCardAnimationController>().PlaySacrificeSound();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
-    private static void SetShielded(CardAnimationController __instance, bool shielded)
-    {
-        if (!Config.UsingDiskShielded || __instance is DiskCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<DiskCardAnimationController>().SetShielded(shielded);
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetOverclocked))]
-    private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
-    {
-        if (!Config.UsingDiskOverclocked || __instance is DiskCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<DiskCardAnimationController>().SetOverclocked(overclocked);
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetExplosive))]
-    private static void SetExplosive(CardAnimationController __instance, bool explosive)
-    {
-        if (!Config.UsingDiskExplosive || __instance is DiskCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<DiskCardAnimationController>().SetExplosive(explosive);
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ClearLatchAbility))]
-    private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
-    {
-        yield return original;
-        if (!Config.UsingDiskLatchAbility || __instance is DiskCardAnimationController)
-        {
-            yield break;
-        }
-        yield return __instance.Validate<DiskCardAnimationController>().ClearLatchAbility();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
-    private static void ShowLatchAbility(CardAnimationController __instance)
-    {
-        if (!Config.UsingDiskLatchAbility || __instance is DiskCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<DiskCardAnimationController>().ShowLatchAbility();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayLandOnBoardEffects))]
-    private static void PlayLandOnBoardEffects(CardAnimationController __instance)
-    {
-        if (__instance is PaperCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<PaperCardAnimationController>().PlayLandOnBoardEffects();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeParticles))]
-    private static void PlaySacrificeParticles(CardAnimationController __instance)
-    {
-        if (__instance is PaperCardAnimationController)
-        {
-            return;
-        }
-        __instance.Validate<PaperCardAnimationController>().PlaySacrificeParticles();
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayTransformAnimation))]
-    private static void PlayTransformAnimation(CardAnimationController __instance)
-    {
-    }
-    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController), nameof(CardAnimationController.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
-    private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot)
-    {
-        WizardCardAnimationController anim = __instance as WizardCardAnimationController;
-        if (anim == null || anim.WizardPortrait != null)
-        {
-            return;
-        }
-        AudioController.Instance.PlaySound3D("wizard_cast", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.5f;
-        GameObject projectile = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
-        projectile.transform.position = __instance.PlayableCard.Slot.transform.position + Vector3.up * 1f;
-        Color color;
-        GemType gemType = __instance.Card.RenderInfo.baseInfo.gemsCost != null ? __instance.Card.RenderInfo.baseInfo.gemsCost.FirstOrDefault() : default;
-        switch (gemType)
-        {
-            default:
-                color = GameColors.Instance.limeGreen;
-                break;
-            case GemType.Orange:
-                color = GameColors.Instance.gold;
-                break;
-            case GemType.Blue:
-                color = GameColors.Instance.brightBlue;
-                break;
-        }
-        projectile.GetComponent<Renderer>().material.color = color;
-        Vector3 projectileDestination = targetSlot.transform.position + Vector3.up * 1f;
-        if (Singleton<WizardPortraitSlotManager>.Instance != null)
-        {
-            WizardBattlePortraitSlot projectileTargetSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(targetSlot);
-            if (attackPlayer || projectileTargetSlot.WizardPortrait == null)
-            {
-                projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 5f * projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
-            }
-            else
-            {
-                projectileDestination = projectileTargetSlot.WizardPortrait.ProjectileImpactPoint;
-            }
-            Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
-            {
-                __instance.OnAttackImpact();
-                projectileTargetSlot.PlayProjectileImpact(projectileDestination, gemType);
-                Tween.LocalScale(projectile.transform, Vector3.zero, 0.1f, 0f, Tween.EaseIn);
-                UnityEngine.Object.Destroy(projectile.gameObject, 0.2f);
-            });
-        }
-        else
-        {
-            Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
-            {
-                __instance.OnAttackImpact();
-                AudioController.Instance.PlaySound3D("wizard_projectileimpact", MixerGroup.TableObjectsSFX, projectileDestination, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
-                Singleton<CameraEffects>.Instance.Shake(0.08f, 0.25f);
-                Tween.LocalScale(projectile.transform, Vector3.zero, 0.1f, 0f, Tween.EaseIn);
-                UnityEngine.Object.Destroy(projectile.gameObject, 0.2f);
-            });
-        }
-    }
-    /// <summary>
-    /// Play the glitch-out animation for the card.
-    /// </summary>
-    /// <param name="anim">The card animation controller whose card should perform the effect.</param>
-    public static void PlayGlitchOutAnimation(this CardAnimationController anim)
-    {
-        if (anim is PaperCardAnimationController)
-        {
-            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
-            return;
-        }
-        if (anim is GravestoneCardAnimationController)
-        {
-            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
-            return;
-        }
-        if (anim is WizardCardAnimationController)
-        {
-            CustomCoroutine.WaitThenExecute(0.2f, delegate
-            {
-                Transform transform = (anim as WizardCardAnimationController).WizardPortrait.transform;
-                if (transform != null)
-                {
-                    UnityEngine.Object.Destroy(transform.gameObject);
-                }
-            }, unscaledTime: true);
-        }
-        GlitchOutAssetEffect.GlitchModel(anim.cardRenderer.transform);
-    }
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
     {
@@ -223,23 +56,6 @@ public static class CardAnimationControllerPatches
             }
             return codes;
         }
-    }
-    [HarmonyTranspiler, HarmonyPatch(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard)), HarmonyPatch(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> PlayGlitchOutAnimationPatch(IEnumerable<CodeInstruction> instructions)
-    {
-        List<CodeInstruction> codes = instructions.ToList();
-        CodeInstruction code = CodeInstruction.Call(typeof(CardAnimationControllerPatches), nameof(PlayGlitchOutAnimation));
-        for (int i = 0; i + 1 < codes.Count; i++)
-        {
-            if (codes[i].Is(OpCodes.Isinst, typeof(PaperCardAnimationController)) || codes[i].Is(OpCodes.Isinst, typeof(GravestoneCardAnimationController)))
-            {
-                codes[i].opcode = OpCodes.Nop;
-                codes[i].operand = null;
-                codes[i + 1].opcode = code.opcode;
-                codes[i + 1].operand = code.operand;
-            }
-        }
-        return codes;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence), MethodType.Enumerator), HarmonyPatch(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard), MethodType.Enumerator), HarmonyPatch(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> ExpandAndContractPatch(IEnumerable<CodeInstruction> instructions)
