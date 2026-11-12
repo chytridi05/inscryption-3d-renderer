@@ -1,11 +1,15 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace DiskCardGame.Patches;
 
 public class CardAnimationControllerManager : ManagedBehaviour
 {
     public List<CardAnimationController> anims = new();
+    private float intendedRendererYPos = 0f;
+    private bool hovering;
+    private bool deathAnimationStarted;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -40,6 +44,19 @@ public class CardAnimationControllerManager : ManagedBehaviour
         if (anim == null)
         {
             return;
+        }
+        if (anim is CardAnimationController3D anim1)
+        {
+            intendedRendererYPos = anim1.intendedRendererYPos;
+            if (anim1 is GiantCardAnimationController || anim1 is GiantGravestoneCardAnimationController || anim1 is GiantDiskCardAnimationController || anim1 is GiantWizardCardAnimationController)
+            {
+                intendedRendererYPos += 0.52f;
+            }
+            if (anim1 is PaperCardAnimationController anim2)
+            {
+                hovering = anim2.hovering;
+                deathAnimationStarted = anim2.deathAnimationStarted;
+            }
         }
         if (anim is WizardCardAnimationController)
         {
@@ -204,16 +221,12 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public void SetHovering(bool hovering)
     {
         CardAnimationController anim = Anim;
-        if (anim is WizardCardAnimationController)
+        if (!Config.UsingWizard3DPortraits && anim is WizardCardAnimationController)
         {
-            if (hovering)
-            {
-                GetComponent<Animator>().ResetTrigger("hover");
-                GetComponent<Animator>().SetTrigger("hover");
-            }
-            GetComponent<Animator>().SetBool("hovering", hovering);
+            anim = AddAnim<PaperCardAnimationController>();
         }
         anim.SetHovering(hovering);
+        this.hovering = anim is PaperCardAnimationController ? (anim as PaperCardAnimationController).hovering : hovering;
     }
     public virtual void SetShielded(bool shielded)
     {
@@ -245,6 +258,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public void SetShaking(bool shaking)
     {
         CardAnimationController anim = Anim;
+        if (!Config.UsingWizard3DPortraits && anim is WizardCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
         anim.SetShaking(shaking);
     }
     public void ShowLatchAbility()
@@ -265,6 +282,72 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         yield return anim.ClearLatchAbility();
     }
+    public void PlayLandOnBoardEffects()
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingPaperDustParticles && anim is not PaperCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        anim.PlayLandOnBoardEffects();
+    }
+    public void PlaySacrificeParticles()
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingPaperSacrificeParticles && anim is not PaperCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        anim.PlaySacrificeParticles();
+    }
+    public void PlayJumpAnimation()
+    {
+        CardAnimationController anim = Anim;
+        if (!Config.UsingWizard3DPortraits && anim is WizardCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        anim.PlayJumpAnimation();
+    }
+    public void PlayAttackInAirAnimation()
+    {
+        CardAnimationController anim = Anim;
+        if (!Config.UsingWizard3DPortraits && anim is WizardCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        anim.PlayAttackInAirAnimation();
+    }
+    public void PlayHitAnimation()
+    {
+        CardAnimationController anim = Anim;
+        anim.PlayHitAnimation();
+    }
+    public virtual IEnumerator FlipInAir()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is GravestoneCardAnimationController)
+        {
+            yield return new WaitForSeconds(0.95f);
+            anim.LightNegationEffect();
+        }
+        else if (anim is WizardCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        yield return anim.FlipInAir();
+    }
+    public void SetRendererYPos(float yPos)
+    {
+        intendedRendererYPos = yPos;
+        foreach (CardAnimationController item in anims)
+        {
+            if (item is CardAnimationController3D anim)
+            {
+                anim.intendedRendererYPos = yPos;
+            }
+        }
+    }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
     {
@@ -275,18 +358,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return @new;
         }
         CardAnimationController anim = Anim;
-        float intendedRendererYPos = 0f;
-        if (anim is PaperCardAnimationController anim1)
+        if (anim is DiskCardAnimationController anim3)
         {
-            intendedRendererYPos = anim1.intendedRendererYPos + (anim1 is GiantCardAnimationController ? 0.52f : 0f);
-        }
-        else if (anim is GravestoneCardAnimationController anim2)
-        {
-            intendedRendererYPos = anim2.intendedRendererYPos + (anim2 is GiantGravestoneCardAnimationController ? 0.52f : 0f);
-        }
-        else if (anim is DiskCardAnimationController anim3)
-        {
-            intendedRendererYPos = anim3.intendedRendererYPos + (anim3 is GiantDiskCardAnimationController ? 0.52f : 0f);
             RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
             for (int i = 0; i < layer.transform.childCount; i++)
             {
@@ -300,15 +373,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
-        else if (anim is WizardCardAnimationController anim4)
-        {
-            intendedRendererYPos = anim4.intendedRendererYPos + (anim4 is GiantWizardCardAnimationController ? 0.52f : 0f);
-        }
         @new.cardRenderer.transform.localPosition = Vector3.zero;
         @new.cardRenderer.transform.localScale = Vector3.one;
         if (@new is PaperCardAnimationController new1)
         {
-            new1.intendedRendererYPos = intendedRendererYPos;
             Card.abilityIcons = new1.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new1.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
@@ -335,7 +403,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is GravestoneCardAnimationController new2)
         {
-            new2.intendedRendererYPos = intendedRendererYPos;
             Card.abilityIcons = new2.cardRenderer.transform.parent.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = null;
             Card.defaultCardback = null;
@@ -361,7 +428,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is DiskCardAnimationController new3)
         {
-            new3.intendedRendererYPos = intendedRendererYPos;
             RenderStatsLayer layer = new3.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(true);
             for (int i = 0; i < layer.transform.childCount; i++)
             {
@@ -398,7 +464,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is WizardCardAnimationController new4)
         {
-            new4.intendedRendererYPos = intendedRendererYPos;
             Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
             Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
@@ -461,6 +526,19 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     else
                     {
                         flag = true;
+                    }
+                }
+                if (x is CardAnimationController3D x1)
+                {
+                    x1.intendedRendererYPos = intendedRendererYPos;
+                    if (x1 is GiantCardAnimationController || x1 is GiantGravestoneCardAnimationController || x1 is GiantDiskCardAnimationController || x1 is GiantWizardCardAnimationController)
+                    {
+                        intendedRendererYPos -= 0.52f;
+                    }
+                    if (x1 is PaperCardAnimationController x2)
+                    {
+                        x2.hovering = hovering;
+                        x2.deathAnimationStarted = deathAnimationStarted;
                     }
                 }
                 if (!flag)
@@ -605,6 +683,19 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 else
                 {
                     flag = true;
+                }
+            }
+            if (x is CardAnimationController3D x1)
+            {
+                x1.intendedRendererYPos = intendedRendererYPos;
+                if (x1 is GiantCardAnimationController || x1 is GiantGravestoneCardAnimationController || x1 is GiantDiskCardAnimationController || x1 is GiantWizardCardAnimationController)
+                {
+                    intendedRendererYPos -= 0.52f;
+                }
+                if (x1 is PaperCardAnimationController x2)
+                {
+                    x2.hovering = hovering;
+                    x2.deathAnimationStarted = deathAnimationStarted;
                 }
             }
             x.enabled = !flag;
