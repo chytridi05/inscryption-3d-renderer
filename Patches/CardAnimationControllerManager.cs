@@ -413,6 +413,40 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         }
     }
+    public void PlayGlitchOutAnimation()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is PaperCardAnimationController)
+        {
+            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
+        }
+        else if (anim is GravestoneCardAnimationController)
+        {
+            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
+        }
+        else
+        {
+            GlitchOutAssetEffect.GlitchModel(PlayableCard.StatsLayer.Renderer.transform);
+        }
+    }
+    public void PlayBloodCostParticles()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not PaperCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        (anim as PaperCardAnimationController).PlayBloodCostParticles();
+    }
+    public void SetMarkedForFishHook(bool marked)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not PaperCardAnimationController)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
+        (anim as PaperCardAnimationController).SetMarkedForFishHook(marked);
+    }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
     {
