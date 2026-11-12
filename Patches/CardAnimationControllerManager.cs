@@ -121,7 +121,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         });
     }
-    // TODO: whenever derived classes have different implements of CardAnimationController methods, do patch to them
     public void EnterBoard(float tweenLength, Vector3 startPointOffset)
     {
         CardAnimationController anim = Anim;
@@ -364,15 +363,44 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         anim.PlayDeathAnimation(playSound);
     }
-    public virtual void PlayQueuedDeathAnimation(bool playSound = true)
+    public void PlayQueuedDeathAnimation(bool playSound = true)
     {
         CardAnimationController anim = Anim;
         anim.PlayQueuedDeathAnimation(playSound);
     }
-    public virtual void NonsacrificableAttemptSacrifice()
+    public void NonsacrificableAttemptSacrifice()
     {
         CardAnimationController anim = Anim;
         anim.NonsacrificableAttemptSacrifice();
+    }
+    public void NegationEffect(bool strong)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is WizardCardAnimationController)
+        {
+            // TODO: implement for wizard card animation controllers
+        }
+        anim.NegationEffect(strong);
+    }
+    public void PlayAttackAnimation(bool attackPlayer, CardSlot targetSlot)
+    {
+        CardAnimationController anim = Anim;
+        anim.PlayAttackAnimation(attackPlayer, targetSlot);
+    }
+    public void OnAttackImpactKeyframe(bool attackPlayer)
+    {
+        CardAnimationController anim = Anim;
+        anim.OnAttackImpactKeyframe(attackPlayer);
+    }
+    public void PlayFaceDownAnimation(bool faceDown, bool immediate)
+    {
+        CardAnimationController anim = Anim;
+        anim.PlayFaceDownAnimation(faceDown, immediate);
+    }
+    public void OnAttackImpact()
+    {
+        CardAnimationController anim = Anim;
+        anim.OnAttackImpact();
     }
     public void SetRendererYPos(float yPos)
     {
