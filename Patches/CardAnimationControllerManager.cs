@@ -1,8 +1,6 @@
 ﻿using Pixelplacement;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.UIElements;
-using static UnityEngine.GraphicsBuffer;
 
 namespace DiskCardGame.Patches;
 
@@ -10,8 +8,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
 {
     public List<CardAnimationController> anims = new();
     private float intendedRendererYPos = 0f;
-    private bool hovering;
-    private bool deathAnimationStarted;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -53,11 +49,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             if (anim1 is GiantCardAnimationController || anim1 is GiantGravestoneCardAnimationController || anim1 is GiantDiskCardAnimationController || anim1 is GiantWizardCardAnimationController)
             {
                 intendedRendererYPos += 0.52f;
-            }
-            if (anim1 is PaperCardAnimationController anim2)
-            {
-                hovering = anim2.hovering;
-                deathAnimationStarted = anim2.deathAnimationStarted;
             }
         }
         if (anim is WizardCardAnimationController)
@@ -293,7 +284,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             anim = AddAnim<PaperCardAnimationController>();
         }
         anim.SetHovering(hovering);
-        this.hovering = anim is PaperCardAnimationController ? (anim as PaperCardAnimationController).hovering : hovering;
     }
     public virtual void SetShielded(bool shielded)
     {
@@ -485,12 +475,17 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     public void SetRendererYPos(float yPos)
     {
+        CardAnimationController anim = Anim;
         intendedRendererYPos = yPos;
+        if (anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is GiantWizardCardAnimationController)
+        {
+            intendedRendererYPos += 0.52f;
+        }
         foreach (CardAnimationController item in anims)
         {
-            if (item is CardAnimationController3D anim)
+            if (item is CardAnimationController3D item2)
             {
-                anim.intendedRendererYPos = yPos;
+                item2.intendedRendererYPos = yPos;
             }
         }
     }
@@ -634,6 +629,14 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
+        else if (anim is WizardCardAnimationController anim4)
+        {
+            if (PlayableCard != null && PlayableCard.OnBoard && anim4.WizardPortrait != null)
+            {
+                Destroy(anim4.WizardPortrait.gameObject);
+                anim4.WizardPortrait = null;
+            }
+        }
         @new.cardRenderer.transform.localPosition = Vector3.zero;
         @new.cardRenderer.transform.localScale = Vector3.one;
         if (@new is PaperCardAnimationController new1)
@@ -689,6 +692,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is DiskCardAnimationController new3)
         {
+            new3.cardRenderer.transform.localScale = Vector3.Scale(new3.cardRenderer.transform.localScale, DISK_RENDERER_SCALE);
             RenderStatsLayer layer = new3.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(true);
             for (int i = 0; i < layer.transform.childCount; i++)
             {
@@ -737,6 +741,17 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 new4.intendedRendererYPos -= 0.52f;
                 new4.cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
                 new4.cardRenderer.transform.localScale = Vector3.Scale(new4.cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
+            }
+            if (PlayableCard != null && PlayableCard.OnBoard && new4.WizardPortrait == null)
+            {
+                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(PlayableCard.Slot);
+                GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + PlayableCard.Info.name);
+                if (prefab == null || portraitSlot.glitched)
+                {
+                    prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+                }
+                portraitSlot.InstantiateWizardPortrait(PlayableCard, prefab);
+                new4.WizardPortrait.PlaySpawnAnimation(immediate: true);
             }
             if (SelectableCard != null)
             {
@@ -795,11 +810,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     if (x1 is GiantCardAnimationController || x1 is GiantGravestoneCardAnimationController || x1 is GiantDiskCardAnimationController || x1 is GiantWizardCardAnimationController)
                     {
                         intendedRendererYPos -= 0.52f;
-                    }
-                    if (x1 is PaperCardAnimationController x2)
-                    {
-                        x2.hovering = hovering;
-                        x2.deathAnimationStarted = deathAnimationStarted;
                     }
                 }
                 if (!flag)
@@ -953,11 +963,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 {
                     intendedRendererYPos -= 0.52f;
                 }
-                if (x1 is PaperCardAnimationController x2)
-                {
-                    x2.hovering = hovering;
-                    x2.deathAnimationStarted = deathAnimationStarted;
-                }
             }
             x.enabled = !flag;
             anims.Add(x);
@@ -972,6 +977,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
+    private static readonly Vector3 DISK_RENDERER_SCALE = new(0.5263159f, 0.8000001f, 1f);
     private static readonly string[] DISK_SPECIFIC_RENDERERS = new[]
     {
         "Rails",
