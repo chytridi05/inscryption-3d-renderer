@@ -88,31 +88,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             return;
         }
-        CardAnimationController anim = SetAnim(type, x =>
-        {
-            if (x is WizardCardAnimationController anim)
-            {
-                if (PlayableCard != null && PlayableCard.OnBoard)
-                {
-                    if (anim.WizardPortrait != null && PlayableCard.Info.name != info.name)
-                    {
-                        Destroy(anim.WizardPortrait.gameObject);
-                        anim.WizardPortrait = null;
-                    }
-                    if (anim.WizardPortrait == null)
-                    {
-                        WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(PlayableCard.Slot);
-                        GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + PlayableCard.Info.name);
-                        if (prefab == null || portraitSlot.glitched)
-                        {
-                            prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-                        }
-                        portraitSlot.InstantiateWizardPortrait(PlayableCard, prefab);
-                        portraitSlot.WizardPortrait.PlaySpawnAnimation(immediate: true);
-                    }
-                }
-            }
-        });
+        CardAnimationController anim = SetAnim(type);
     }
     public void PlayAttackAnimation(bool attackPlayer, CardSlot targetSlot, Action impactCallback)
     {
@@ -614,6 +590,11 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return @new;
         }
         CardAnimationController anim = Anim;
+        foreach (CardAnimationController item in anims)
+        {
+            item.enabled = false;
+        }
+        @new.enabled = true;
         if (anim is DiskCardAnimationController anim3)
         {
             RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
@@ -667,6 +648,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is GravestoneCardAnimationController new2)
         {
+            new2.cardRenderer.transform.localScale = Vector3.Scale(new2.cardRenderer.transform.localScale, GRAVESTONE_RENDERER_SCALE);
             Card.abilityIcons = new2.cardRenderer.transform.parent.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = null;
             Card.defaultCardback = null;
@@ -773,11 +755,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             x.FaceDown = anim.FaceDown;
         };
         action.Invoke(@new);
-        foreach (CardAnimationController item in anims)
-        {
-            item.enabled = false;
-        }
-        @new.enabled = true;
         return @new;
     }
     public T AddAnim<T>(Action<T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), x => action?.Invoke(x as T)) as T;
@@ -977,6 +954,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
+    private static readonly Vector3 GRAVESTONE_RENDERER_SCALE = new(0.635f, 0.6350002f, 0.2000001f);
     private static readonly Vector3 DISK_RENDERER_SCALE = new(0.5263159f, 0.8000001f, 1f);
     private static readonly string[] DISK_SPECIFIC_RENDERERS = new[]
     {
