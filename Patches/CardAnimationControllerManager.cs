@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -140,7 +141,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public void SetMarkedForSacrifice(bool marked)
     {
         CardAnimationController anim = Anim;
-        if (anim.sacrificeMarker == null)
+        if (marked && anim.sacrificeMarker == null)
         {
             AddAnim<PaperCardAnimationController>(x =>
             {
@@ -153,7 +154,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public void SetSacrificeHoverMarkerShown(bool shown)
     {
         CardAnimationController anim = Anim;
-        if (anim.sacrificeHoveringMarker == null)
+        if (shown && anim.sacrificeHoveringMarker == null)
         {
             AddAnim<PaperCardAnimationController>(x =>
             {
@@ -162,6 +163,107 @@ public class CardAnimationControllerManager : ManagedBehaviour
             });
         }
         anim.SetSacrificeHoverMarkerShown(shown);
+    }
+    public void DeactivateSacrificeHoverMarker()
+    {
+        CardAnimationController anim = Anim;
+        anim.DeactivateSacrificeHoverMarker();
+    }
+    public void PlayRiffleSound()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is WizardCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("card", MixerGroup.CardPaperSFX, transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
+        }
+        anim.PlayRiffleSound();
+    }
+    public void PlayQuickRiffleSound()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is WizardCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("cardquick", MixerGroup.CardPaperSFX, transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
+        }
+        anim.PlayQuickRiffleSound();
+    }
+    public void PlaySacrificeSound()
+    {
+        CardAnimationController anim = Anim;
+        if (anim is not PaperCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("sacrifice_default", MixerGroup.TableObjectsSFX, transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
+        }
+        anim.PlaySacrificeSound();
+    }
+    public void SetSelectedToPlay(bool selected)
+    {
+        CardAnimationController anim = Anim;
+        anim.SetSelectedToPlay(selected);
+    }
+    public void SetHovering(bool hovering)
+    {
+        CardAnimationController anim = Anim;
+        if (anim is WizardCardAnimationController)
+        {
+            if (hovering)
+            {
+                GetComponent<Animator>().ResetTrigger("hover");
+                GetComponent<Animator>().SetTrigger("hover");
+            }
+            GetComponent<Animator>().SetBool("hovering", hovering);
+        }
+        anim.SetHovering(hovering);
+    }
+    public virtual void SetShielded(bool shielded)
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingDiskShielded && anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        anim.SetShielded(shielded);
+    }
+    public void SetOverclocked(bool overclocked)
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingDiskOverclocked && anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        anim.SetOverclocked(overclocked);
+    }
+    public void SetExplosive(bool explosive)
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingDiskExplosive && anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        anim.SetExplosive(explosive);
+    }
+    public void SetShaking(bool shaking)
+    {
+        CardAnimationController anim = Anim;
+        anim.SetShaking(shaking);
+    }
+    public void ShowLatchAbility()
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingDiskLatchAbility && anim is not DiskCardAnimationController)
+        {
+            anim = AddAnim<DiskCardAnimationController>();
+        }
+        anim.ShowLatchAbility();
+    }
+    public IEnumerator ClearLatchAbility()
+    {
+        CardAnimationController anim = Anim;
+        if (Config.UsingDiskLatchAbility && anim is not DiskCardAnimationController)
+        {
+            anim = GetAnim<DiskCardAnimationController>() ?? anim;
+        }
+        yield return anim.ClearLatchAbility();
     }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
