@@ -109,7 +109,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         anim.EnterBoard(tweenLength, startPointOffset);
     }
-    public virtual void ExitBoard(float tweenLength, Vector3 destinationOffset)
+    public void ExitBoard(float tweenLength, Vector3 destinationOffset)
     {
         CardAnimationController anim = Anim;
         if (anim is not DiskCardAnimationController && GetAnim<DiskCardAnimationController>() is DiskCardAnimationController anim3)
@@ -117,6 +117,51 @@ public class CardAnimationControllerManager : ManagedBehaviour
             StartCoroutine(anim3.ClearLatchAbility());
         }
         anim.ExitBoard(tweenLength, destinationOffset);
+    }
+    public void SetCardRendererFlipped(bool flipped)
+    {
+        foreach (CardAnimationController item in anims)
+        {
+            item.SetCardRendererFlipped(flipped);
+        }
+    }
+    public void FakeFlipFacedown(bool immediate = false)
+    {
+        CardAnimationController anim = Anim;
+        foreach (CardAnimationController item in anims)
+        {
+            if (item != anim)
+            {
+                item.FaceDown = true;
+            }
+        }
+        anim.FakeFlipFacedown(immediate);
+    }
+    public void SetMarkedForSacrifice(bool marked)
+    {
+        CardAnimationController anim = Anim;
+        if (anim.sacrificeMarker == null)
+        {
+            AddAnim<PaperCardAnimationController>(x =>
+            {
+                anim.sacrificeMarker = x.sacrificeMarker;
+                anim.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
+            });
+        }
+        anim.SetMarkedForSacrifice(marked);
+    }
+    public void SetSacrificeHoverMarkerShown(bool shown)
+    {
+        CardAnimationController anim = Anim;
+        if (anim.sacrificeHoveringMarker == null)
+        {
+            AddAnim<PaperCardAnimationController>(x =>
+            {
+                anim.sacrificeMarker = x.sacrificeMarker;
+                anim.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
+            });
+        }
+        anim.SetSacrificeHoverMarkerShown(shown);
     }
     public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
