@@ -8,88 +8,6 @@ namespace DiskCardGame.Patches;
 public static class CardExtensions
 {
     /// <summary>
-    /// Get the first enabled 3d card animation controller component on the card.
-    /// </summary>
-    /// <param name="card">The card to get the animation controller from.</param>
-    /// <returns>The first enabled 3d card animation controller component, or null if none exists.</returns>
-    public static CardAnimationController3D Anim(this Card card) => card.Anim(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
-    public static CardAnimationController3D Anim(this Card card, bool giant) => card.Anim(card.RenderInfo.baseInfo.temple, giant);
-    public static CardAnimationController3D Anim(this Card card, CardTemple temple) => card.Anim(temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
-    public static CardAnimationController3D Anim(this Card card, CardTemple temple, bool giant)
-    {
-        switch (temple)
-        {
-            case CardTemple.Nature:
-                return giant ? card.GetComponent<GiantCardAnimationController>() : card.GetComponents<PaperCardAnimationController>().FirstOrDefault(x => x is not GiantCardAnimationController);
-            case CardTemple.Undead:
-                return giant ? card.GetComponent<GiantGravestoneCardAnimationController>() : card.GetComponents<GravestoneCardAnimationController>().FirstOrDefault(x => x is not GiantGravestoneCardAnimationController);
-            case CardTemple.Tech:
-                return giant ? card.GetComponent<GiantDiskCardAnimationController>() : card.GetComponents<DiskCardAnimationController>().FirstOrDefault(x => x is not GiantDiskCardAnimationController);
-            case CardTemple.Wizard:
-                return giant ? card.GetComponent<GiantWizardCardAnimationController>() : card.GetComponents<WizardCardAnimationController>().FirstOrDefault(x => x is not GiantWizardCardAnimationController);
-        }
-        return null;
-    }
-    public static RenderStatsLayer StatsLayer(this Card card) => card.StatsLayer(card.RenderInfo.baseInfo.temple);
-    public static RenderStatsLayer StatsLayer(this Card card, CardTemple temple)
-    {
-        switch (temple)
-        {
-            case CardTemple.Nature:
-                return card.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-            case CardTemple.Undead:
-                return card.GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
-            case CardTemple.Tech:
-                return card.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
-            case CardTemple.Wizard:
-                return card.GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
-        }
-        return null;
-    }
-    /// <summary>
-    /// Set the card's displayed temple and giant state, instantiating the required 3d card animation controller if it does not exist.
-    /// </summary>
-    /// <param name="card">The card whose displayed model should be set.</param>
-    /// <param name="temple">The card temple to display.</param>
-    /// <param name="giant">Whether to display the card as a giant card.</param>
-    public static void SetAnim(this Card card, CardTemple temple, bool giant = false)
-    {
-        if (temple == card.RenderInfo.baseInfo.temple && giant == card.RenderInfo.baseInfo.HasTrait(Trait.Giant))
-        {
-            return;
-        }
-        CardAnimationController3D anim = card.Anim();
-        if (anim != null)
-        {
-            anim.Disable();
-        }
-        Action<CardAnimationController3D> action = x =>
-        {
-            if (x.FaceDown != anim.FaceDown)
-            {
-                x.PlayFaceDownAnimation(anim.FaceDown, true);
-            }
-            x.FaceDown = anim.FaceDown;
-            x.intendedRendererYPos = anim.intendedRendererYPos - (giant ? 0.52f : 0f) + (card.RenderInfo.baseInfo.HasTrait(Trait.Giant) ? 0.52f : 0f);
-        };
-        switch (temple)
-        {
-            case CardTemple.Nature:
-                anim = giant ? card.Validate<GiantCardAnimationController>(action) : card.Validate<PaperCardAnimationController>(action);
-                break;
-            case CardTemple.Undead:
-                anim = giant ? card.Validate<GiantGravestoneCardAnimationController>(action) : card.Validate<GravestoneCardAnimationController>(action);
-                break;
-            case CardTemple.Tech:
-                anim = giant ? card.Validate<GiantDiskCardAnimationController>(action) : card.Validate<DiskCardAnimationController>(action);
-                break;
-            case CardTemple.Wizard:
-                anim = giant ? card.Validate<GiantWizardCardAnimationController>(action) : card.Validate<WizardCardAnimationController>(action);
-                break;
-        }
-        anim.Enable();
-    }
-    /// <summary>
     /// Instantiate a 3d card animation controller component from its corresponding card prefab and disable it before invoking the callback.
     /// </summary>
     /// <typeparam name="T">The type of the 3d card animation controller.</typeparam>
@@ -322,11 +240,6 @@ public static class CardExtensions
         }
         action?.Invoke(anim);
     }
-    /// <summary>
-    /// Sync the card's displayed temple and giant state with its card info.
-    /// </summary>
-    /// <param name="card">The card whose displayed model should match its card info.</param>
-    public static void SyncAnim(this Card card) => card.SetAnim(card.RenderInfo.baseInfo.temple, card.RenderInfo.baseInfo.HasTrait(Trait.Giant));
     /// <summary>
     /// Get the card temple of the 3d card animation controller.
     /// </summary>

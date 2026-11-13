@@ -51,13 +51,23 @@ internal class WizardCardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
     private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
     {
-        WizardCardAnimationController anim = otherCard.Anim() as WizardCardAnimationController;
+        CardAnimationControllerManager manager = otherCard.GetComponent<CardAnimationControllerManager>();
+        if (manager == null)
+        {
+            return;
+        }
+        WizardCardAnimationController anim = manager.GetAnim<WizardCardAnimationController>();
         __result &= anim != null && anim.WizardPortrait == null;
     }
     [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
     private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
     {
-        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
+        CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+        if (manager == null)
+        {
+            return;
+        }
+        WizardCardAnimationController anim = manager.GetAnim<WizardCardAnimationController>();
         __result &= anim != null;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]

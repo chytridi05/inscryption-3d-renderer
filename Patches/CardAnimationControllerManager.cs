@@ -6,8 +6,9 @@ namespace DiskCardGame.Patches;
 
 public class CardAnimationControllerManager : ManagedBehaviour
 {
-    public List<CardAnimationController> anims = new();
-    private float intendedRendererYPos = 0f;
+    internal List<CardAnimationController> anims = new();
+    internal bool patched = false;
+    internal float intendedRendererYPos = 0f;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -100,10 +101,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
             GameObject projectile = Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
             projectile.transform.position = PlayableCard.Slot.transform.position + Vector3.up * 1f;
             Color color;
-            GemType gemType = Card.Info.gemsCost != null ? Card.Info.gemsCost.FirstOrDefault() : default;
+            GemType gemType = Card.Info.gemsCost != null || Card.Info.gemsCost.Count == 0 ? Card.Info.gemsCost.First() : (GemType)3;
             switch (gemType)
             {
                 default:
+                    color = GameColors.Instance.lightGray;
+                    break;
+                case GemType.Green:
                     color = GameColors.Instance.limeGreen;
                     break;
                 case GemType.Orange:

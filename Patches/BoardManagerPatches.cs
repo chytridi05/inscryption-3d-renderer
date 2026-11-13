@@ -45,8 +45,13 @@ internal static class BoardManagerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
     {
+        CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+        if (manager == null)
+        {
+            yield return original;
+        }
         CardSlot slot2 = card.Slot;
-        WizardCardAnimationController anim = card.Anim() as WizardCardAnimationController;
+        WizardCardAnimationController anim = manager.GetAnim<WizardCardAnimationController>();
         if (anim != null && anim.WizardPortrait != null)
         {
             if (slot2 != null)
