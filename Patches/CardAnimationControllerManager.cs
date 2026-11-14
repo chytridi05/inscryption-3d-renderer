@@ -381,7 +381,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             yield return new WaitForSeconds(0.95f);
             anim.LightNegationEffect();
         }
-        else if (anim is WizardCardAnimationController)
+        else if (anim is WizardCardAnimationController anim2 && anim2.WizardPortrait == null)
         {
             anim = AddAnim<PaperCardAnimationController>();
         }
@@ -396,10 +396,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
             {
                 anim1.fishHookMarker.gameObject.SetActive(value: false);
             }
-            RenderStatsLayer componentInChildren = GetComponentInChildren<RenderStatsLayer>();
-            if (componentInChildren != null && componentInChildren is PaperRenderStatsLayer)
+            PaperRenderStatsLayer componentInChildren = GetComponentInChildren<PaperRenderStatsLayer>();
+            if (componentInChildren != null)
             {
-                (componentInChildren as PaperRenderStatsLayer).SetBendable(bendable: false);
+                componentInChildren.SetBendable(bendable: false);
             }
             anim1.deathAnimationStarted = true;
         }
@@ -412,7 +412,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             // TODO: implement for non-disk card animation controllers
         }
-        anim.PlayDeathAnimation(playSound);
+        anim.PlayPermaDeathAnimation(playSound);
     }
     public void PlayQueuedDeathAnimation(bool playSound = true)
     {
@@ -465,7 +465,11 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             if (item is CardAnimationController3D item2)
             {
-                item2.intendedRendererYPos = yPos;
+                item2.intendedRendererYPos = intendedRendererYPos;
+                if (anim is GiantCardAnimationController || anim is GiantGravestoneCardAnimationController || anim is GiantDiskCardAnimationController || anim is GiantWizardCardAnimationController)
+                {
+                    item2.intendedRendererYPos -= 0.52f;
+                }
             }
         }
     }
