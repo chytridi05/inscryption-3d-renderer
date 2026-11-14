@@ -1,7 +1,9 @@
 ﻿using HarmonyLib;
+using Steamworks;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
+using static UnityEngine.UIElements.StyleVariableResolver;
 
 namespace DiskCardGame.Patches;
 
@@ -62,9 +64,19 @@ public static class CardAnimationControllerPatches
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetHologramShown));
         }
         [HarmonyPrefix]
-        private static bool Prefix(CardAnimationController __instance, object[] __args, MethodBase __originalMethod, out bool? __state)
+        private static MethodInfo Prefix(MethodBase original)
+        {
+            Type type = ((MethodInfo)original).ReturnType;
+            if (type == typeof(void))
+            {
+                return AccessTools.Method(typeof(MainPatches), nameof(RoutePrefix), new[] { typeof(CardAnimationController), typeof(object[]), typeof(MethodBase), typeof(bool?).MakeByRefType() });
+            }
+            return AccessTools.FirstMethod(typeof(MainPatches), method => method.Name == nameof(RoutePrefix) && method.IsGenericMethodDefinition).MakeGenericMethod(type);
+        }
+        private static bool RoutePrefix<T>(CardAnimationController __instance, object[] __args, MethodBase __originalMethod, out bool? __state, out T __result)
         {
             __state = null;
+            __result = default;
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
             if (manager == null)
             {
@@ -87,9 +99,10 @@ public static class CardAnimationControllerPatches
                 throw new MissingMethodException(typeof(CardAnimationControllerManager).FullName, original.Name);
             }
             manager.patched = true;
-            method.Invoke(manager, __args);
+            __result = (T)method.Invoke(manager, __args);
             return false;
         }
+        private static bool RoutePrefix(CardAnimationController __instance, object[] __args, MethodBase __originalMethod, out bool? __state) => RoutePrefix<object>(__instance, __args, __originalMethod, out __state, out _);
         [HarmonyFinalizer]
         private static void Finalizer(CardAnimationController __instance, bool? __state)
         {
