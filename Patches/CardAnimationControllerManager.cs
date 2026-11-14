@@ -371,6 +371,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public void PlayHitAnimation()
     {
         CardAnimationController anim = Anim;
+        if (anim is WizardCardAnimationController anim4 && anim4.WizardPortrait == null)
+        {
+            anim = AddAnim<PaperCardAnimationController>();
+        }
         anim.PlayHitAnimation();
     }
     public virtual IEnumerator FlipInAir()

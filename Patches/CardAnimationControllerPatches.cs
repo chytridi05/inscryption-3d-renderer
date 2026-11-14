@@ -1,9 +1,7 @@
 ﻿using HarmonyLib;
-using Steamworks;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
-using static UnityEngine.UIElements.StyleVariableResolver;
 
 namespace DiskCardGame.Patches;
 
@@ -135,9 +133,6 @@ public static class CardAnimationControllerPatches
             return false;
         }
     }
-    /// <summary>
-    /// Extension methods for using temple-specific card animation effects across card models.
-    /// </summary>
     [HarmonyPatch]
     public static class ExtendedPatches
     {
@@ -156,62 +151,31 @@ public static class CardAnimationControllerPatches
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
         }
-        private static IEnumerable<MethodBase> ReplacementMethods()
-        {
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayGlitchOutAnimation));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayBloodCostParticles));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetMarkedForFishHook));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SpawnHoloPortrait));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetWeaponMesh));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.ShowWeaponAnim));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.HideWeaponAnim));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.AimWeaponAnim));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.Expand));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.Contract));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetHologramShown));
-        }
         [HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            List<CodeInstruction> codes = instructions.ToList();
-            for (int i = 0; i < codes.Count; i++)
+            MethodInfo method = AccessTools.Method(typeof(ExtendedPatches), nameof(Resolve));
+            foreach (CodeInstruction code in instructions)
             {
-                if ((codes[i].opcode == OpCodes.Call || codes[i].opcode == OpCodes.Callvirt) && codes[i].operand is MethodInfo original)
+                if (code.opcode == OpCodes.Isinst && code.operand is Type type && (type == typeof(PaperCardAnimationController) || type == typeof(DiskCardAnimationController)))
                 {
-                    MethodInfo method = ReplacementMethods().FirstOrDefault(x => x.Name == original.Name) as MethodInfo;
-                    if (method == null)
-                    {
-                        continue;
-                    }
-                    Type[] types = new[] { original.DeclaringType }.Concat(original.GetParameters().Select(p => p.ParameterType)).ToArray();
-                    ParameterExpression[] parameters = types.Select((t, i) => Expression.Parameter(t, "arg" + i)).ToArray();
-                    CodeInstruction code = (CodeInstruction)AccessTools.Method(typeof(Transpilers), nameof(Transpilers.EmitDelegate)).MakeGenericMethod(Expression.GetActionType(types)).Invoke(null, new[]
-                    {
-                        Expression.Lambda(Expression.GetActionType(types), Expression.Call(
-                            AccessTools.Method(typeof(ExtendedPatches), nameof(Dispatch)),
-                            Expression.Constant(original),
-                            Expression.Constant(method),
-                            Expression.Convert(parameters[0], typeof(CardAnimationController)),
-                            Expression.NewArrayInit(typeof(object), parameters.Skip(1).Select(p => Expression.Convert(p, typeof(object))))
-                        ), parameters).Compile()
-                    });
-                    codes[i].opcode = code.opcode;
-                    codes[i].operand = code.operand;
+                    code.opcode = OpCodes.Call;
+                    code.operand = method.MakeGenericMethod(type);
                 }
+                yield return code;
             }
-            return codes;
         }
-        private static void Dispatch(MethodInfo original, MethodInfo replacement, CardAnimationController instance, object[] args)
+        private static T Resolve<T>(CardAnimationController instance) where T : CardAnimationController3D
         {
-            CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
-            if (manager == null)
+            if (instance == null)
             {
-                original.Invoke(instance, args);
+                return null;
             }
-            else
+            if (instance is T anim)
             {
-                replacement.Invoke(manager, args);
+                return anim;
             }
+            return instance.GetComponent<CardAnimationControllerManager>()?.AddAnim<T>();
         }
     }
     /// the following patch is not yet confirmed

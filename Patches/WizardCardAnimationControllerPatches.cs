@@ -6,20 +6,8 @@ using UnityEngine;
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(WizardCardAnimationController))]
-internal class WizardCardAnimationControllerPatches
+internal static class WizardCardAnimationControllerPatches
 {
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardCardAnimationController.PlayHitAnimation))]
-    private static void PlayHitAnimation(WizardCardAnimationController __instance)
-    {
-        if (__instance.WizardPortrait == null)
-        {
-            if (!__instance.Anim.GetBool("dying"))
-            {
-                AudioController.Instance.PlaySound3D("card_attack_damage", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
-                __instance.Anim.SetTrigger("take_hit");
-            }
-        }
-    }
     [HarmonyPrefix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
     private static void Prefix(ref bool attackPlayer, CardSlot target)
     {
