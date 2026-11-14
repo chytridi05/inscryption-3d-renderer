@@ -1,5 +1,4 @@
 ﻿using HarmonyLib;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
 
@@ -146,8 +145,11 @@ public static class CardAnimationControllerPatches
             yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
             yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
             yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
+            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Latch), nameof(Latch.OnPreDeathAnimation)));
+            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
+            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
         }
@@ -177,42 +179,6 @@ public static class CardAnimationControllerPatches
             }
             return instance.GetComponent<CardAnimationControllerManager>()?.AddAnim<T>();
         }
-    }
-    /// the following patch is not yet confirmed
-    [HarmonyTranspiler, HarmonyPatch(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence), MethodType.Enumerator), HarmonyPatch(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard), MethodType.Enumerator), HarmonyPatch(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> ExpandAndContractPatch(IEnumerable<CodeInstruction> instructions)
-    {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method1 = AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Expand));
-        MethodInfo method2 = AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Contract));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Action<DiskCardAnimationController, bool>>((instance, immediate) =>
-        {
-            if (instance != null)
-            {
-                instance.Expand(immediate);
-            }
-        });
-        CodeInstruction code2 = CodeInstruction.CallClosure<Action<DiskCardAnimationController>>((instance) =>
-        {
-            if (instance != null)
-            {
-                instance.Contract();
-            }
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method1))
-            {
-                codes[i].opcode = code1.opcode;
-                codes[i].operand = code1.operand;
-            }
-            else if (codes[i].Calls(method2))
-            {
-                codes[i].opcode = code2.opcode;
-                codes[i].operand = code2.operand;
-            }
-        }
-        return codes;
     }
 }
 
