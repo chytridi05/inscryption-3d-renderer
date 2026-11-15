@@ -207,7 +207,20 @@ public static class CardAnimationControllerPatches
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
             yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
-            /// complete extended target methods here, delete this commemt after it's done
+            yield return AccessTools.Method(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard));
+            yield return AccessTools.Method(typeof(HologramPortrait), nameof(HologramPortrait.ApplyAppearance));
+            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
+            foreach (Type type in typeof(TelegrapherBossOpponent).GetNestedTypes(AccessTools.all).Append(typeof(TelegrapherBossOpponent)))
+            {
+                foreach (MethodInfo method in AccessTools.GetDeclaredMethods(type))
+                {
+                    if (method.Name.StartsWith($"<{nameof(TelegrapherBossOpponent.SendCardSequence)}>", StringComparison.Ordinal)
+                        && PatchProcessor.GetOriginalInstructions(method).Any(code => code.Is(OpCodes.Isinst, typeof(DiskCardAnimationController))))
+                    {
+                        yield return method;
+                    }
+                }
+            }
         }
         [HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
@@ -215,7 +228,7 @@ public static class CardAnimationControllerPatches
             MethodInfo method = AccessTools.Method(typeof(ExtendedPatches), nameof(Resolve));
             foreach (CodeInstruction code in instructions)
             {
-                if (code.opcode == OpCodes.Isinst && code.operand is Type type && (type == typeof(PaperCardAnimationController) || type == typeof(DiskCardAnimationController)))
+                if (code.opcode == OpCodes.Isinst && code.operand is Type type && (type == typeof(PaperCardAnimationController) || type == typeof(DiskCardAnimationController) || type == typeof(GravestoneCardAnimationController)))
                 {
                     code.opcode = OpCodes.Call;
                     code.operand = method.MakeGenericMethod(type);
@@ -237,5 +250,6 @@ public static class CardAnimationControllerPatches
         }
     }
 }
+
 
 
