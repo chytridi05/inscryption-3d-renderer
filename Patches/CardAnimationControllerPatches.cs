@@ -26,6 +26,52 @@ public static class CardAnimationControllerPatches
         private static IEnumerable<MethodBase> TargetMethods()
         {
             yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot), typeof(Action) });
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetFaceDown));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.EnterBoard));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.ExitBoard));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetCardRendererFlipped));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.FakeFlipFacedown));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetMarkedForSacrifice));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetSacrificeHoverMarkerShown));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.DeactivateSacrificeHoverMarker));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayRiffleSound));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayQuickRiffleSound));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlaySacrificeSound));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetSelectedToPlay));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetHovering));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetShielded));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetOverclocked));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetExplosive));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.SetShaking));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.ShowLatchAbility));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.ClearLatchAbility));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayLandOnBoardEffects));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlaySacrificeParticles));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayTransformAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayJumpAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayAttackInAirAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayHitAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.FlipInAir));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayDeathAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayPermaDeathAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayQueuedDeathAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.NonsacrificableAttemptSacrifice));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.NegationEffect));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot) });
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.OnAttackImpactKeyframe));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayFaceDownAnimation));
+            yield return AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.OnAttackImpact));
+            yield return AccessTools.Method(typeof(CardAnimationController3D), nameof(CardAnimationController3D.SetRendererYPos));
+            yield return AccessTools.Method(typeof(CardAnimationController3D), nameof(CardAnimationController3D.NegationEffect));
+            yield return AccessTools.Method(typeof(CardAnimationController3D), nameof(CardAnimationController3D.PlayFaceDownAnimation));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.SpawnHoloPortrait));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.SetWeaponMesh));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.ShowWeaponAnim));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.HideWeaponAnim));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.AimWeaponAnim));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Expand));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.Contract));
+            yield return AccessTools.Method(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.SetHologramShown));
             // TODO: complete target methods here
         }
         private static IEnumerable<MethodBase> ReplacementMethods()
