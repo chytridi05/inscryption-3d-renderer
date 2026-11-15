@@ -46,7 +46,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         if (anim is CardAnimationController3D anim1)
         {
-            intendedRendererYPos = anim1.intendedRendererYPos;
+            intendedRendererYPos = anim1.cardRenderer.transform.localPosition.y;
             if (anim1 is GiantCardAnimationController || anim1 is GiantGravestoneCardAnimationController || anim1 is GiantDiskCardAnimationController || anim1 is GiantWizardCardAnimationController)
             {
                 intendedRendererYPos += 0.52f;
@@ -57,15 +57,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
             for (int i = 0; i < transform.childCount; i++)
             {
                 Transform child = transform.GetChild(i);
+                child.SetParent(null);
                 Destroy(child.gameObject);
             }
-            Destroy(anim);
-            anim = SetAnim<WizardCardAnimationController>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(AddAnim<PaperCardAnimationController>()), anim);
+            if (GetComponentInChildren<CanvasRenderStatsLayer>(true) == null)
+            {
+                RenderStatsLayer layer1 = GetComponentInChildren<PaperRenderStatsLayer>(true);
+                if (layer1 != null)
+                {
+                    CanvasRenderStatsLayer layer2 = layer1.gameObject.AddComponent<CanvasRenderStatsLayer>();
+                    JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
+                    layer2.bendable = layer2.bendableCardRenderer != null;
+                }
+            }
         }
-        else
-        {
-            anims.Add(anim);
-        }
+        anims.Add(anim);
     }
     public void SetInfo(CardInfo info)
     {
@@ -798,7 +805,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     x1.intendedRendererYPos = intendedRendererYPos;
                     if (x1 is GiantCardAnimationController || x1 is GiantGravestoneCardAnimationController || x1 is GiantDiskCardAnimationController || x1 is GiantWizardCardAnimationController)
                     {
-                        intendedRendererYPos -= 0.52f;
+                        x1.intendedRendererYPos -= 0.52f;
                     }
                 }
                 if (!flag)
@@ -950,7 +957,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 x1.intendedRendererYPos = intendedRendererYPos;
                 if (x1 is GiantCardAnimationController || x1 is GiantGravestoneCardAnimationController || x1 is GiantDiskCardAnimationController || x1 is GiantWizardCardAnimationController)
                 {
-                    intendedRendererYPos -= 0.52f;
+                    x1.intendedRendererYPos -= 0.52f;
                 }
             }
             x.enabled = !flag;
