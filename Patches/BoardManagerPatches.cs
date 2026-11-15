@@ -65,12 +65,13 @@ internal static class BoardManagerPatches
                 portraitSlot.WizardPortrait = null;
             }
             portraitSlot.WizardPortrait = anim.WizardPortrait;
+            Quaternion localRotation = portraitSlot.WizardPortrait.transform.localRotation;
             anim.WizardPortrait.transform.parent = portraitSlot.transform;
             Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None, null, delegate
             {
                 card.Anim.PlayRiffleSound();
             });
-            Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * portraitSlot.WizardPortrait.transform.localRotation, transitionDuration, 0f, Tween.EaseOut);
+            Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * localRotation, transitionDuration, 0f, Tween.EaseOut);
         }
         yield return original;
         if (Singleton<WizardPortraitSlotManager>.Instance != null && !resolveTriggers && slot2 != card.Slot)
