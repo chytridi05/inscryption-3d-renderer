@@ -324,7 +324,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             anim = GetAnim<DiskCardAnimationController>() ?? anim;
         }
-        // Resolve the vanilla iterator before the routing prefix restores its bypass flag.
         return anim.ClearLatchAbility();
     }
     public void PlayLandOnBoardEffects()
@@ -396,7 +395,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             anim = AddAnim<PaperCardAnimationController>();
         }
-        // Keep this entry point synchronous; the returned vanilla iterator still runs lazily.
         return anim.FlipInAir();
 
         static IEnumerator FlipGravestone(GravestoneCardAnimationController anim)
