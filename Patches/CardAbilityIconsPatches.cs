@@ -17,13 +17,12 @@ internal static class CardAbilityIconsPatches
         FieldInfo field3 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromLatch));
         FieldInfo field4 = AccessTools.Field(typeof(CardAbilityIcons), nameof(CardAbilityIcons.defaultIconGroups));
         MethodInfo method = AccessTools.PropertyGetter(typeof(List<GameObject>), nameof(List<>.Count));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
+        CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && (card.Info.temple == CardTemple.Undead || card.Info.temple == CardTemple.Tech))
+            if ((info.temple != CardTemple.Nature || info.temple != CardTemple.Wizard) && (flag &= Config.UsingPaperMergeAbilities))
             {
-                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
-                if (flag &= Config.UsingPaperMergeAbilities && manager != null)
+                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
@@ -41,13 +40,12 @@ internal static class CardAbilityIconsPatches
             }
             return flag;
         });
-        CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
+        CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && (card.RenderInfo.baseInfo.temple == CardTemple.Undead || card.RenderInfo.baseInfo.temple == CardTemple.Tech))
+            if ((info.temple != CardTemple.Nature || info.temple != CardTemple.Wizard) && (flag &= Config.UsingPaperMergeAbilities))
             {
-                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
-                if (flag &= Config.UsingPaperTotemAbilities && manager != null)
+                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
@@ -73,13 +71,12 @@ internal static class CardAbilityIconsPatches
             }
             return flag;
         });
-        CodeInstruction code3 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
+        CodeInstruction code3 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Tech)
+            if (info.temple != CardTemple.Tech && (flag &= Config.UsingPaperMergeAbilities))
             {
-                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
-                if (flag &= Config.UsingDiskLatchAbility && manager != null)
+                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(x =>
                     {
@@ -109,27 +106,30 @@ internal static class CardAbilityIconsPatches
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
+                    new CodeInstruction(OpCodes.Ldarg_1),
                     new CodeInstruction(code1)
                 });
-                i += 2;
+                i += 3;
             }
             else if (codes[i].LoadsField(field2))
             {
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
+                    new CodeInstruction(OpCodes.Ldarg_1),
                     new CodeInstruction(code2)
                 });
-                i += 2;
+                i += 3;
             }
             else if (codes[i].LoadsField(field3))
             {
                 codes.InsertRange(i + 1, new[]
                 {
                     new CodeInstruction(OpCodes.Ldarg_0),
+                    new CodeInstruction(OpCodes.Ldarg_1),
                     new CodeInstruction(code3)
                 });
-                i += 2;
+                i += 3;
             }
             else if (codes[i].LoadsField(field4) && i + 1 < codes.Count && codes[i + 1].Calls(method))
             {

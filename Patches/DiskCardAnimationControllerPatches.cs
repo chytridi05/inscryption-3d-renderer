@@ -9,23 +9,22 @@ internal static class DiskCardAnimationControllerPatches
     [HarmonyTranspiler, HarmonyPatch(nameof(DiskCardAnimationController.PlayHitAnimation))]
     private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
     {
-        List<CodeInstruction> codes = instructions.ToList();
         MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
-        CodeInstruction code = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
+        CodeInstruction code1 = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
         {
             if (instance != null)
             {
                 instance.ThumpTable(intensity);
             }
         });
-        for (int i = 0; i < codes.Count; i++)
+        foreach (CodeInstruction code in instructions)
         {
-            if (codes[i].Calls(method))
+            if (code.Calls(method))
             {
-                codes[i].opcode = code.opcode;
-                codes[i].operand = code.operand;
+                code.opcode = code1.opcode;
+                code.operand = code1.operand;
             }
+            yield return code;
         }
-        return codes;
     }
 }
