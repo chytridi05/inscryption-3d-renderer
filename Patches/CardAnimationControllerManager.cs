@@ -96,7 +96,31 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             return;
         }
-        CardAnimationController anim = SetAnim(type);
+        if (Anim is WizardCardAnimationController anim4)
+        {
+            if (PlayableCard != null && PlayableCard.OnBoard && anim4.WizardPortrait != null)
+            {
+                Destroy(anim4.WizardPortrait.gameObject);
+                anim4.WizardPortrait = null;
+            }
+        }
+        CardAnimationController anim = SetAnim(type, x =>
+        {
+            if (x is WizardCardAnimationController new4)
+            {
+                if (PlayableCard != null && PlayableCard.OnBoard && new4.WizardPortrait == null)
+                {
+                    WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(PlayableCard.Slot);
+                    GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
+                    if (prefab == null || portraitSlot.glitched)
+                    {
+                        prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+                    }
+                    portraitSlot.InstantiateWizardPortrait(PlayableCard, prefab);
+                    new4.WizardPortrait.PlaySpawnAnimation(immediate: true);
+                }
+            }
+        });
     }
     public void PlayAttackAnimation(bool attackPlayer, CardSlot targetSlot, Action impactCallback)
     {
@@ -108,7 +132,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             GameObject projectile = Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
             projectile.transform.position = PlayableCard.Slot.transform.position + Vector3.up * 1f;
             Color color;
-            GemType gemType = Card.Info.gemsCost != null || Card.Info.gemsCost.Count == 0 ? Card.Info.gemsCost.First() : (GemType)3;
+            GemType gemType = Card.Info.gemsCost != null || Card.Info.gemsCost.Count == 0 ? (GemType)3 : Card.Info.gemsCost.First();
             switch (gemType)
             {
                 default:
@@ -506,10 +530,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
             {
                 CustomCoroutine.WaitThenExecute(0.2f, delegate
                 {
-                    Transform transform = (anim as WizardCardAnimationController).WizardPortrait.transform;
-                    if (transform != null)
+                    WizardBattle3DPortrait portrait = (anim as WizardCardAnimationController).WizardPortrait;
+                    if (portrait != null)
                     {
-                        Destroy(transform.gameObject);
+                        Destroy(portrait.gameObject);
                     }
                 }, unscaledTime: true);
             }
@@ -634,14 +658,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
-        else if (anim is WizardCardAnimationController anim4)
-        {
-            if (PlayableCard != null && PlayableCard.OnBoard && anim4.WizardPortrait != null)
-            {
-                Destroy(anim4.WizardPortrait.gameObject);
-                anim4.WizardPortrait = null;
-            }
-        }
         @new.cardRenderer.transform.localPosition = Vector3.zero;
         @new.cardRenderer.transform.localScale = Vector3.one;
         if (@new is PaperCardAnimationController new1)
@@ -747,17 +763,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 new4.intendedRendererYPos -= 0.52f;
                 new4.cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
                 new4.cardRenderer.transform.localScale = Vector3.Scale(new4.cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
-            }
-            if (PlayableCard != null && PlayableCard.OnBoard && new4.WizardPortrait == null)
-            {
-                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(PlayableCard.Slot);
-                GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + PlayableCard.Info.name);
-                if (prefab == null || portraitSlot.glitched)
-                {
-                    prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-                }
-                portraitSlot.InstantiateWizardPortrait(PlayableCard, prefab);
-                new4.WizardPortrait.PlaySpawnAnimation(immediate: true);
             }
             if (SelectableCard != null)
             {

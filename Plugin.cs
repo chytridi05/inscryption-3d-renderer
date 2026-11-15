@@ -35,6 +35,8 @@ public class Plugin : BaseUnityPlugin
     {
         Config.UsingPaperMergeAbilities = base.Config.Bind("Renderer", "Using Paper Merge Abilities", true, "Toggle whether to use paper renderer for merge abilities.").Value;
         Config.UsingPaperTotemAbilities = base.Config.Bind("Renderer", "Using Paper Totem Abilities", true, "Toggle whether to use paper renderer for totem abilities.").Value;
+        Config.UsingPaperDustParticles = base.Config.Bind("Renderer", "Using Paper Dust Particles", true, "Toggle whether to use paper renderer for dust particles.").Value;
+        Config.UsingPaperSacrificeParticles = base.Config.Bind("Renderer", "Using Paper Sacrifice Particles", true, "Toggle whether to use paper renderer for sacrifice particles.").Value;
         Config.UsingDiskShielded = base.Config.Bind("Renderer", "Using Disk Shielded", true, "Toggle whether to use disk renderer for shielded.").Value;
         Config.UsingDiskOverclocked = base.Config.Bind("Renderer", "Using Disk Overclocked", true, "Toggle whether to use disk renderer for overclocked.").Value;
         Config.UsingDiskExplosive = base.Config.Bind("Renderer", "Using Disk Explosive", true, "Toggle whether to use disk renderer for explosive.").Value;
@@ -120,15 +122,15 @@ public class Plugin : BaseUnityPlugin
             }
             Logger.LogDebug("Instantiated card render cameras");
         }
-        if (Config.UsingWizard3DPortraits && Singleton<BoardManager>.Instance != null)
+        if (Config.UsingWizard3DPortraits && Singleton<BoardManager3D>.Instance != null)
         {
-            Transform parent = Singleton<BoardManager>.Instance.transform.root;
+            Transform parent = Singleton<BoardManager3D>.Instance.transform.root;
             if (parent.GetComponentInChildren<WizardPortraitSlotManager>() != null)
             {
                 return;
             }
             WizardPortraitSlotManager portraitSlots = Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/3DPortraitSlots").GetComponent<WizardPortraitSlotManager>(), parent);
-            for (int i = 0; i < Singleton<BoardManager>.Instance.playerSlots.Count; i++)
+            for (int i = 0; i < Singleton<BoardManager3D>.Instance.playerSlots.Count; i++)
             {
                 while (i >= portraitSlots.playerSlots.Count)
                 {
@@ -136,13 +138,13 @@ public class Plugin : BaseUnityPlugin
                     portraitSlots.playerSlots.Add(slot);
                     portraitSlots.slotBorderRenderers.Add(slot.transform.Find("Border").GetComponent<Renderer>());
                 }
-                portraitSlots.playerSlots[i].cardSlot = Singleton<BoardManager>.Instance.playerSlots[i];
+                portraitSlots.playerSlots[i].cardSlot = Singleton<BoardManager3D>.Instance.playerSlots[i];
                 Transform renderer1 = portraitSlots.slotBorderRenderers.Single(x => x.transform.IsChildOf(portraitSlots.playerSlots[i].transform)).transform;
-                Transform renderer2 = Singleton<BoardManager>.Instance.playerSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
+                Transform renderer2 = Singleton<BoardManager3D>.Instance.playerSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.playerSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.playerSlots[i].transform.position += renderer2.position - renderer1.position;
             }
-            for (int i = 0; i < Singleton<BoardManager>.Instance.opponentSlots.Count; i++)
+            for (int i = 0; i < Singleton<BoardManager3D>.Instance.opponentSlots.Count; i++)
             {
                 while (i >= portraitSlots.opponentSlots.Count)
                 {
@@ -150,13 +152,13 @@ public class Plugin : BaseUnityPlugin
                     portraitSlots.opponentSlots.Add(slot);
                     portraitSlots.slotBorderRenderers.Add(slot.transform.Find("Border").GetComponent<Renderer>());
                 }
-                portraitSlots.opponentSlots[i].cardSlot = Singleton<BoardManager>.Instance.opponentSlots[i];
+                portraitSlots.opponentSlots[i].cardSlot = Singleton<BoardManager3D>.Instance.opponentSlots[i];
                 Transform renderer1 = portraitSlots.slotBorderRenderers.Single(x => x.transform.IsChildOf(portraitSlots.opponentSlots[i].transform)).transform;
-                Transform renderer2 = Singleton<BoardManager>.Instance.opponentSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
+                Transform renderer2 = Singleton<BoardManager3D>.Instance.opponentSlots[i].transform.Find("Quad").GetComponent<Renderer>().transform;
                 portraitSlots.opponentSlots[i].transform.localScale *= renderer2.TransformVector(Vector3.right).magnitude / renderer1.TransformVector(Vector3.right).magnitude;
                 portraitSlots.opponentSlots[i].transform.position += renderer2.position - renderer1.position;
             }
-            for (int i = 0; i < Singleton<BoardManager>.Instance.playerSlots.Count; i++)
+            for (int i = 0; i < Singleton<BoardManager3D>.Instance.playerSlots.Count; i++)
             {
                 portraitSlots.playerSlots[i].numberMeshes.AddRange(new[]
                 {
@@ -168,7 +170,7 @@ public class Plugin : BaseUnityPlugin
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_16"),
                 });
             }
-            for (int i = 0; i < Singleton<BoardManager>.Instance.opponentSlots.Count; i++)
+            for (int i = 0; i < Singleton<BoardManager3D>.Instance.opponentSlots.Count; i++)
             {
                 portraitSlots.opponentSlots[i].numberMeshes.AddRange(new[]
                 {
@@ -259,7 +261,7 @@ public class Plugin : BaseUnityPlugin
             }
             else if (Input.GetKeyDown(KeyCode.G))
             {
-                slot.Card?.Anim.PlayGlitchOutAnimation();
+                //slot.Card?.Anim.PlayGlitchOutAnimation();
             }
             else if (Input.GetKeyDown(KeyCode.H))
             {

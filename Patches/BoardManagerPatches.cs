@@ -49,6 +49,7 @@ internal static class BoardManagerPatches
         if (manager == null)
         {
             yield return original;
+            yield break;
         }
         CardSlot slot2 = card.Slot;
         WizardCardAnimationController anim = manager.GetAnim<WizardCardAnimationController>();

@@ -39,9 +39,12 @@ internal static class CardPatches
     private static void RenderCard(Card __instance)
     {
         RenderStatsLayer layer = __instance.StatsLayer;
-        foreach (RenderStatsLayer item in __instance.GetComponentsInChildren<RenderStatsLayer>().Where(x => x.enabled && x != layer))
+        foreach (RenderStatsLayer item in __instance.GetComponentsInChildren<RenderStatsLayer>(true))
         {
-            layer.RenderCard(__instance.RenderInfo);
+            if (item.enabled && item != layer && item.Renderer != layer.Renderer)
+            {
+                item.RenderCard(__instance.RenderInfo);
+            }
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
