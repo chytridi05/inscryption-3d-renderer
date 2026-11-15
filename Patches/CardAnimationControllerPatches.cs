@@ -9,7 +9,7 @@ namespace DiskCardGame.Patches;
 /// Patches for initializing 3d card animation controllers and synchronizing their intended renderer Y positions.
 /// </summary>
 [HarmonyPatch(typeof(CardAnimationController))]
-public static class CardAnimationControllerPatches
+internal static class CardAnimationControllerPatches
 {
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
@@ -20,8 +20,53 @@ public static class CardAnimationControllerPatches
         }
         return __instance.cardRenderer != null;
     }
+    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.PlayHitAnimation))]
+    private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
+    {
+        MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
+        CodeInstruction code1 = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
+        {
+            if (instance != null)
+            {
+                instance.ThumpTable(intensity);
+            }
+        });
+        foreach (CodeInstruction code in instructions)
+        {
+            if (code.Calls(method))
+            {
+                code.opcode = code1.opcode;
+                code.operand = code1.operand;
+            }
+            yield return code;
+        }
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
+    private static IEnumerable<CodeInstruction> PlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
+    {
+        MethodInfo method1 = AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayableCard));
+        MethodInfo method2 = AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.Card));
+        MethodInfo method3 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), nameof(UnityEngine.Random.value));
+        CodeInstruction code1 = CodeInstruction.CallClosure<Func<float>>(() =>
+        {
+            return 1f;
+        });
+        foreach (CodeInstruction code in instructions)
+        {
+            if (code.Calls(method1))
+            {
+                code.operand = method2;
+            }
+            else if (code.Calls(method3))
+            {
+                code.opcode = code1.opcode;
+                code.operand = code1.operand;
+            }
+            yield return code;
+        }
+    }
     [HarmonyPatch]
-    public static class MainPatches
+    private static class MainPatches
     {
         private static readonly Dictionary<MethodBase, MethodInfo> replacements = new();
 
@@ -188,7 +233,7 @@ public static class CardAnimationControllerPatches
         }
     }
     [HarmonyPatch]
-    public static class ExtendedPatches
+    private static class ExtendedPatches
     {
         [HarmonyTargetMethods]
         private static IEnumerable<MethodBase> TargetMethods()

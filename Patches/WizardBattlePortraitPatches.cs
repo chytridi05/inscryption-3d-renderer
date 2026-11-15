@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
-[HarmonyPatch(typeof(WizardCardAnimationController))]
-internal static class WizardCardAnimationControllerPatches
+[HarmonyPatch(typeof(WizardBattlePortraitSlot))]
+internal static class WizardBattlePortraitPatches
 {
     [HarmonyPrefix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
     private static void Prefix(ref bool attackPlayer, CardSlot target)
@@ -36,19 +36,17 @@ internal static class WizardCardAnimationControllerPatches
         }
         return codes;
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
     private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
     {
-        WizardCardAnimationController anim = otherCard.Anim as WizardCardAnimationController;
-        __result &= anim != null && anim.WizardPortrait == null;
+        __result &= otherCard.Anim is WizardCardAnimationController anim && anim.WizardPortrait == null;
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
     private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
     {
-        WizardCardAnimationController anim = card.Anim as WizardCardAnimationController;
-        __result &= anim != null;
+        __result &= card.Anim is WizardCardAnimationController;
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
@@ -85,7 +83,7 @@ internal static class WizardCardAnimationControllerPatches
         }
         return codes;
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
