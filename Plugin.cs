@@ -223,11 +223,11 @@ public class Plugin : BaseUnityPlugin
             }
             else if (Input.GetKeyDown(KeyCode.E))
             {
-                slot.Card?.Validate<PaperCardAnimationController>().PlayBloodCostParticles();
+                //slot.Card?.Validate<PaperCardAnimationController>().PlayBloodCostParticles();
             }
             else if (Input.GetKeyDown(KeyCode.R))
             {
-                slot.Card?.Validate<PaperCardAnimationController>().SetMarkedForFishHook(true);
+                //slot.Card?.Validate<PaperCardAnimationController>().SetMarkedForFishHook(true);
             }
             else if (Input.GetKeyDown(KeyCode.Z))
             {

@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -13,27 +14,43 @@ internal static class CardSpawnerPatches
     {
         if (!info.HasTrait(Trait.Giant))
         {
-            if (Singleton<CardSpawner>.Instance.PlayableCardPrefab != null)
+            CardAnimationController3D anim = Singleton<CardSpawner>.Instance.PlayableCardPrefab != null ? Singleton<CardSpawner>.Instance.PlayableCardPrefab.GetComponent<CardAnimationController3D>() : null;
+            if (info.temple == CardTemple.Nature && anim is not PaperCardAnimationController)
             {
-                CardAnimationController3D anim = Singleton<CardSpawner>.Instance.PlayableCardPrefab.GetComponent<CardAnimationController3D>();
-                if (anim == null || anim.Temple() == info.temple)
-                {
-                    return;
-                }
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard");
             }
-            Singleton<CardSpawner>.Instance.playableCardPrefab = CardExtensions.Prefab<PlayableCard>(info.temple).gameObject;
+            else if (info.temple == CardTemple.Undead && anim is not GravestoneCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora");
+            }
+            else if (info.temple == CardTemple.Tech && anim is not DiskCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3");
+            }
+            else if (info.temple == CardTemple.Wizard && anim is not WizardCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus");
+            }
         }
         else
         {
-            if (Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab != null)
+            CardAnimationController3D anim = Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab != null ? Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab.GetComponent<CardAnimationController3D>() : null;
+            if (info.temple == CardTemple.Nature && anim is not PaperCardAnimationController)
             {
-                CardAnimationController3D anim = Singleton<CardSpawner>.Instance.GiantPlayableCardPrefab.GetComponent<CardAnimationController3D>();
-                if (anim == null || anim.Temple() == info.temple)
-                {
-                    return;
-                }
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Giant");
             }
-            Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = CardExtensions.Prefab<PlayableCard>(info.temple).gameObject;
+            else if (info.temple == CardTemple.Undead && anim is not GravestoneCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Grimora");
+            }
+            else if (info.temple == CardTemple.Tech && anim is not DiskCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Part3");
+            }
+            else if (info.temple == CardTemple.Wizard && anim is not WizardCardAnimationController)
+            {
+                Singleton<CardSpawner>.Instance.playableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Magnificus");
+            }
         }
     }
 }

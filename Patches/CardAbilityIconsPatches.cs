@@ -20,14 +20,14 @@ internal static class CardAbilityIconsPatches
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, bool>>((flag, instance) =>
         {
             Card card = instance.GetComponentInParent<Card>();
-            if (card != null && card.abilityIcons == instance && (card.RenderInfo.baseInfo.temple == CardTemple.Undead || card.RenderInfo.baseInfo.temple == CardTemple.Tech))
+            if (card != null && card.abilityIcons == instance && (card.Info.temple == CardTemple.Undead || card.Info.temple == CardTemple.Tech))
             {
-                flag &= Config.UsingPaperMergeAbilities;
-                if (flag)
+                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+                if (flag &= Config.UsingPaperMergeAbilities && manager != null)
                 {
-                    CardAbilityIcons abilityIcons = card.Validate<PaperCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
-                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.mergeIcons == null || instance.mergeIcons.Count == 0)
                     {
@@ -46,12 +46,12 @@ internal static class CardAbilityIconsPatches
             Card card = instance.GetComponentInParent<Card>();
             if (card != null && card.abilityIcons == instance && (card.RenderInfo.baseInfo.temple == CardTemple.Undead || card.RenderInfo.baseInfo.temple == CardTemple.Tech))
             {
-                flag &= Config.UsingPaperTotemAbilities;
-                if (flag)
+                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+                if (flag &= Config.UsingPaperTotemAbilities && manager != null)
                 {
-                    CardAbilityIcons abilityIcons = card.Validate<PaperCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
-                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.totemIcons == null || instance.totemIcons.Count == 0)
                     {
@@ -78,12 +78,12 @@ internal static class CardAbilityIconsPatches
             Card card = instance.GetComponentInParent<Card>();
             if (card != null && card.abilityIcons == instance && card.RenderInfo.baseInfo.temple != CardTemple.Tech)
             {
-                flag &= Config.UsingDiskLatchAbility;
-                if (flag)
+                CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+                if (flag &= Config.UsingDiskLatchAbility && manager != null)
                 {
-                    CardAbilityIcons abilityIcons = card.Validate<DiskCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(x =>
                     {
-                        x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true).enabled = true;
+                        x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(true).enabled = true;
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.latchIcon == null)
                     {
