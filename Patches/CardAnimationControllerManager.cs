@@ -324,7 +324,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             anim = GetAnim<DiskCardAnimationController>() ?? anim;
         }
-        yield return anim.ClearLatchAbility();
+        return anim.ClearLatchAbility();
     }
     public void PlayLandOnBoardEffects()
     {
@@ -387,16 +387,21 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public virtual IEnumerator FlipInAir()
     {
         CardAnimationController anim = Anim;
-        if (anim is GravestoneCardAnimationController)
+        if (anim is GravestoneCardAnimationController anim1)
         {
-            yield return new WaitForSeconds(0.95f);
-            anim.LightNegationEffect();
+            return FlipGravestone(anim1);
         }
         else if (anim is WizardCardAnimationController anim2 && anim2.WizardPortrait == null)
         {
             anim = AddAnim<PaperCardAnimationController>();
         }
-        yield return anim.FlipInAir();
+        return anim.FlipInAir();
+
+        static IEnumerator FlipGravestone(GravestoneCardAnimationController anim)
+        {
+            yield return new WaitForSeconds(0.95f);
+            anim.LightNegationEffect();
+        }
     }
     public void PlayDeathAnimation(bool playSound = true)
     {
@@ -984,3 +989,4 @@ public class CardAnimationControllerManager : ManagedBehaviour
         "Top",
     };
 }
+
