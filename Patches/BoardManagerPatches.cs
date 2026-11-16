@@ -52,7 +52,7 @@ internal static class BoardManagerPatches
             yield break;
         }
         CardSlot slot2 = card.Slot;
-        WizardCardAnimationController anim = manager.GetAnim<WizardCardAnimationController>();
+        WizardCardAnimationController anim = manager.Anim as WizardCardAnimationController;
         if (anim != null && anim.WizardPortrait != null)
         {
             if (slot2 != null)

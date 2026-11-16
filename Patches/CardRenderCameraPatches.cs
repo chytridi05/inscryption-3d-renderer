@@ -8,11 +8,7 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardRenderCamera))]
 public static class CardRenderCameraPatches
 {
-    [HarmonyPrefix]
-    [HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard))]
-    [HarmonyPatch(nameof(CardRenderCamera.GetLiveRenderCamera))]
-    [HarmonyPatch(nameof(CardRenderCamera.StopLiveRenderCard))]
-    [HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender))]
+    [HarmonyPrefix, HarmonyPatch("LiveRenderCard"), HarmonyPatch("GetLiveRenderCamera"), HarmonyPatch("StopLiveRenderCard"), HarmonyPatch("QueueStatsLayerForRender")]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
         if (layer is CanvasRenderStatsLayer)
@@ -32,7 +28,7 @@ public static class CardRenderCameraPatches
             __instance = CardRenderCameras[2];
         }
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(CardRenderCamera.TryCreateCameraForLiveRender))]
+    [HarmonyPostfix, HarmonyPatch("TryCreateCameraForLiveRender")]
     private static void TryCreateCameraForLiveRender(CardRenderCamera __instance)
     {
         for (int i = 0; i < 4; i++)
