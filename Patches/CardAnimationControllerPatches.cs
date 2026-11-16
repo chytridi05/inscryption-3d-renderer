@@ -18,7 +18,7 @@ internal static class CardAnimationControllerPatches
         {
             __instance.gameObject.AddComponent<CardAnimationControllerManager>();
         }
-        return __instance.cardRenderer != null;
+        return __instance != null && __instance.cardRenderer != null;
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation")]
     private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
