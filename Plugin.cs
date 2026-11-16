@@ -89,6 +89,11 @@ public class Plugin : BaseUnityPlugin
                 {
                     CardAbilityIcons abilityIcons1 = displayer.GetComponentInChildren<CardAbilityIcons>(true);
                     CardAbilityIcons abilityIcons2 = Instantiate(CardRenderCameras[0].cardDisplayer.GetComponentInChildren<CardAbilityIcons>(true), displayer.transform);
+                    foreach (GameObject item in abilityIcons2.defaultIconGroups)
+                    {
+                        item.transform.SetParent(null);
+                        Destroy(item);
+                    }
                     abilityIcons1.mergeIcons = abilityIcons2.mergeIcons;
                     abilityIcons1.totemIcons = abilityIcons2.totemIcons;
                     abilityIcons1.emissiveTotemIcons = abilityIcons2.emissiveTotemIcons;
@@ -99,6 +104,10 @@ public class Plugin : BaseUnityPlugin
                     {
                         Transform child = abilityIcons2.transform.GetChild(0);
                         child.SetParent(abilityIcons1.transform, true);
+                    }
+                    foreach (AbilityIconInteractable item in abilityIcons2.GetComponentsInChildren<AbilityIconInteractable>())
+                    {
+                        item.OriginalLocalPosition = item.transform.localPosition;
                     }
                     Destroy(abilityIcons2.gameObject);
                     displayer.costTextures = CardRenderCameras[1].cardDisplayer.costTextures;

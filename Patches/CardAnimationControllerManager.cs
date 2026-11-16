@@ -289,6 +289,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         if (Config.UsingDiskShielded && anim is not DiskCardAnimationController)
         {
+            if (!shielded && GetAnim<DiskCardAnimationController>(true) == null)
+            {
+                return;
+            }
             anim = AddAnim<DiskCardAnimationController>();
         }
         anim.SetShielded(shielded);
@@ -298,6 +302,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         if (Config.UsingDiskOverclocked && anim is not DiskCardAnimationController)
         {
+            if (!overclocked && GetAnim<DiskCardAnimationController>(true) == null)
+            {
+                return;
+            }
             anim = AddAnim<DiskCardAnimationController>();
         }
         anim.SetOverclocked(overclocked);
@@ -307,6 +315,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         if (Config.UsingDiskExplosive && anim is not DiskCardAnimationController)
         {
+            if (!explosive && GetAnim<DiskCardAnimationController>(true) == null)
+            {
+                return;
+            }
             anim = AddAnim<DiskCardAnimationController>();
         }
         anim.SetExplosive(explosive);
@@ -334,7 +346,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         if (Config.UsingDiskLatchAbility && anim is not DiskCardAnimationController)
         {
-            anim = GetAnim<DiskCardAnimationController>() ?? anim;
+            anim = GetAnim<DiskCardAnimationController>(true) ?? anim;
         }
         return anim.ClearLatchAbility();
     }
@@ -825,13 +837,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController @new = gameObject.AddComponent(type) as CardAnimationController;
         if (@new is PaperCardAnimationController)
         {
-            if (anims.Exists(x => x is PaperCardAnimationController))
+            if (anims.Exists(x => x is PaperCardAnimationController) || type != typeof(PaperCardAnimationController))
             {
-                anim = anims.FirstOrDefault(x => x is PaperCardAnimationController);
-            }
-            else if (type != typeof(PaperCardAnimationController))
-            {
-                anim = AddAnim<PaperCardAnimationController>();
+                anim = anims.FirstOrDefault(x => x is PaperCardAnimationController) ?? AddAnim<PaperCardAnimationController>();
                 if (@new is GiantCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
@@ -840,7 +848,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// type == typeof(PaperCardAnimationController)
+            else /// !anims.Exists(x => x is PaperCardAnimationController) && type == typeof(PaperCardAnimationController)
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard" : "Prefabs/Cards/PlayableCard").GetComponent<CardAnimationController>());
                 anim.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = false;
@@ -862,13 +870,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is GravestoneCardAnimationController)
         {
-            if (anims.Exists(x => x is GravestoneCardAnimationController))
+            if (anims.Exists(x => x is GravestoneCardAnimationController) || type != typeof(GravestoneCardAnimationController))
             {
-                anim = anims.FirstOrDefault(x => x is GravestoneCardAnimationController);
-            }
-            else if (type != typeof(GravestoneCardAnimationController))
-            {
-                anim = AddAnim<GravestoneCardAnimationController>();
+                anim = anims.FirstOrDefault(x => x is GravestoneCardAnimationController) ?? AddAnim<GravestoneCardAnimationController>();
                 if (@new is GiantGravestoneCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
@@ -877,7 +881,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// type == typeof(GravestoneCardAnimationController)
+            else /// !anims.Exists(x => x is GravestoneCardAnimationController) && type == typeof(GravestoneCardAnimationController)
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Grimora" : "Prefabs/Cards/PlayableCard_Grimora").GetComponent<CardAnimationController>());
                 anim.GetComponentInChildren<GravestoneRenderStatsLayer>(true).enabled = false;
@@ -895,13 +899,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is DiskCardAnimationController)
         {
-            if (anims.Exists(x => x is DiskCardAnimationController))
+            if (anims.Exists(x => x is DiskCardAnimationController) || type != typeof(DiskCardAnimationController))
             {
-                anim = anims.FirstOrDefault(x => x is DiskCardAnimationController);
-            }
-            else if (type != typeof(DiskCardAnimationController))
-            {
-                anim = AddAnim<DiskCardAnimationController>();
+                anim = anims.FirstOrDefault(x => x is DiskCardAnimationController) ?? AddAnim<DiskCardAnimationController>();
                 if (@new is GiantDiskCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
@@ -910,7 +910,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// type == typeof(DiskCardAnimationController)
+            else /// !anims.Exists(x => x is DiskCardAnimationController) && type == typeof(DiskCardAnimationController)
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Part3" : "Prefabs/Cards/PlayableCard_Part3").GetComponent<CardAnimationController>());
                 anim.GetComponentInChildren<DiskCardAnimationController>(true).enabled = false;
@@ -937,13 +937,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is WizardCardAnimationController)
         {
-            if (anims.Exists(x => x is WizardCardAnimationController))
+            if (anims.Exists(x => x is WizardCardAnimationController) || type != typeof(WizardCardAnimationController))
             {
-                anim = anims.FirstOrDefault(x => x is WizardCardAnimationController);
-            }
-            else if (type != typeof(WizardCardAnimationController))
-            {
-                anim = AddAnim<WizardCardAnimationController>();
+                anim = anims.FirstOrDefault(x => x is WizardCardAnimationController) ?? AddAnim<WizardCardAnimationController>();
                 if (@new is GiantWizardCardAnimationController)
                 {
                     if (GetComponent<TableAnimationKeyframeEvents>() == null)
@@ -952,7 +948,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// type == typeof(WizardCardAnimationController)
+            else /// !anims.Exists(x => x is WizardCardAnimationController) && type == typeof(WizardCardAnimationController)
             {
                 anim = AddAnim<PaperCardAnimationController>();
                 if (GetComponentInChildren<CanvasRenderStatsLayer>(true) == null)
@@ -1004,9 +1000,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
         action?.Invoke(@new);
         return @new;
     }
-    public T GetAnim<T>() where T : CardAnimationController3D => GetAnim(typeof(T)) as T;
-    public CardAnimationController GetAnim(Type type)
+    public T GetAnim<T>(bool includeDerivedTypes = false) where T : CardAnimationController3D => GetAnim(typeof(T), includeDerivedTypes) as T;
+    public CardAnimationController GetAnim(Type type, bool includeDerivedTypes = false)
     {
+        if (includeDerivedTypes)
+        {
+            return anims.FirstOrDefault(type.IsInstanceOfType);
+        }
         return anims.SingleOrDefault(x => x.GetType() == type);
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
