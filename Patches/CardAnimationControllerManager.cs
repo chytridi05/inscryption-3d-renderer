@@ -642,12 +642,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             action?.Invoke(@new);
             return @new;
         }
-        CardAnimationController anim = Anim;
-        foreach (CardAnimationController item in anims)
-        {
-            item.enabled = false;
-        }
-        @new.enabled = true;
+        CardAnimationController anim = anims.SingleOrDefault(x => x.enabled);
         if (anim is DiskCardAnimationController anim3)
         {
             RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
@@ -754,8 +749,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is WizardCardAnimationController new4)
         {
-            Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(includeInactive: true);
-            Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(includeInactive: true);
+            Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
+            Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
             GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
             GetComponent<Animator>().enabled = true;
@@ -778,6 +773,11 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
+        foreach (CardAnimationController item in anims)
+        {
+            item.enabled = false;
+        }
+        @new.enabled = true;
         action += x =>
         {
             x.PlayFaceDownAnimation(x.FaceDown, true);
@@ -925,6 +925,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), @new);
         }
+        anim = Anim;
         bool flag = false;
         foreach (CardAnimationController item in anims)
         {
@@ -941,8 +942,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 flag = true;
             }
         }
-        @new.FaceDown = anim.FaceDown;
         @new.enabled = !flag;
+        @new.FaceDown = anim.FaceDown;
         anims.Add(@new);
         action?.Invoke(@new);
         return @new;

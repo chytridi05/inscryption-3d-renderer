@@ -11,7 +11,7 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController))]
 internal static class CardAnimationControllerPatches
 {
-    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
+    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
     private static bool Awake(CardAnimationController3D __instance)
     {
         if (__instance.GetComponent<CardAnimationControllerManager>() == null)
@@ -20,7 +20,7 @@ internal static class CardAnimationControllerPatches
         }
         return __instance.cardRenderer != null;
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.PlayHitAnimation))]
+    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation")]
     private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
     {
         MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
@@ -41,11 +41,11 @@ internal static class CardAnimationControllerPatches
             yield return code;
         }
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.PlayDeathAnimation))]
+    [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(GravestoneCardAnimationController), "<PlayDeathAnimation>b__10_0")]
     private static IEnumerable<CodeInstruction> PlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
     {
-        MethodInfo method1 = AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.PlayableCard));
-        MethodInfo method2 = AccessTools.Method(typeof(CardAnimationController), nameof(CardAnimationController.Card));
+        MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.PlayableCard));
+        MethodInfo method2 = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.Card));
         MethodInfo method3 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), nameof(UnityEngine.Random.value));
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<float>>(() =>
         {

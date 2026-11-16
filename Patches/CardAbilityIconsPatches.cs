@@ -19,9 +19,9 @@ internal static class CardAbilityIconsPatches
         MethodInfo method = AccessTools.PropertyGetter(typeof(List<GameObject>), nameof(List<>.Count));
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            if ((info.temple != CardTemple.Nature || info.temple != CardTemple.Wizard) && (flag &= Config.UsingPaperMergeAbilities))
+            if (info.temple != CardTemple.Nature && info.temple != CardTemple.Wizard && (flag &= Config.UsingPaperMergeAbilities))
             {
-                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
@@ -42,9 +42,9 @@ internal static class CardAbilityIconsPatches
         });
         CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            if ((info.temple != CardTemple.Nature || info.temple != CardTemple.Wizard) && (flag &= Config.UsingPaperMergeAbilities))
+            if (info.temple != CardTemple.Nature && info.temple != CardTemple.Wizard && (flag &= Config.UsingPaperTotemAbilities))
             {
-                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
@@ -73,9 +73,9 @@ internal static class CardAbilityIconsPatches
         });
         CodeInstruction code3 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
-            if (info.temple != CardTemple.Tech && (flag &= Config.UsingPaperMergeAbilities))
+            if (info.temple != CardTemple.Tech && (flag &= Config.UsingDiskLatchAbility))
             {
-                CardAnimationControllerManager manager = instance.GetComponent<CardAnimationControllerManager>();
+                CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(x =>
