@@ -114,66 +114,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         });
     }
-    public void PlayAttackAnimation(bool attackPlayer, CardSlot targetSlot, Action impactCallback)
-    {
-        CardAnimationController anim = Anim;
-        anim.PlayAttackAnimation(attackPlayer, targetSlot, impactCallback);
-        if (anim is WizardCardAnimationController anim4 && anim4.WizardPortrait == null)
-        {
-            AudioController.Instance.PlaySound3D("wizard_cast", MixerGroup.TableObjectsSFX, transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.5f;
-            GameObject projectile = Instantiate(Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile"));
-            projectile.transform.position = PlayableCard.Slot.transform.position + Vector3.up * 1f;
-            Color color;
-            GemType gemType = Card.Info.gemsCost != null && Card.Info.gemsCost.Count != 0 ? Card.Info.gemsCost.First() : (GemType)3;
-            switch (gemType)
-            {
-                default:
-                    color = GameColors.Instance.lightGray;
-                    break;
-                case GemType.Green:
-                    color = GameColors.Instance.limeGreen;
-                    break;
-                case GemType.Orange:
-                    color = GameColors.Instance.gold;
-                    break;
-                case GemType.Blue:
-                    color = GameColors.Instance.brightBlue;
-                    break;
-            }
-            projectile.GetComponent<Renderer>().material.color = color;
-            Vector3 projectileDestination = targetSlot.transform.position + Vector3.up * 1f;
-            if (Singleton<WizardPortraitSlotManager>.Instance != null)
-            {
-                WizardBattlePortraitSlot projectileTargetSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(targetSlot);
-                if (attackPlayer || projectileTargetSlot.WizardPortrait == null)
-                {
-                    projectileDestination = projectileTargetSlot.transform.position + Vector3.up * 5f * projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
-                }
-                else
-                {
-                    projectileDestination = projectileTargetSlot.WizardPortrait.ProjectileImpactPoint;
-                }
-                Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
-                {
-                    OnAttackImpact();
-                    projectileTargetSlot.PlayProjectileImpact(projectileDestination, gemType);
-                    Tween.LocalScale(projectile.transform, Vector3.zero, 0.1f, 0f, Tween.EaseIn);
-                    Destroy(projectile.gameObject, 0.2f);
-                });
-            }
-            else /// Singleton<WizardPortraitSlotManager>.Instance == null
-            {
-                Tween.Position(projectile.transform, projectileDestination, 0.075f, 0f, Tween.EaseLinear, Tween.LoopType.None, null, delegate
-                {
-                    OnAttackImpact();
-                    AudioController.Instance.PlaySound3D("wizard_projectileimpact", MixerGroup.TableObjectsSFX, projectileDestination, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
-                    Singleton<CameraEffects>.Instance.Shake(0.08f, 0.25f);
-                    Tween.LocalScale(projectile.transform, Vector3.zero, 0.1f, 0f, Tween.EaseIn);
-                    Destroy(projectile.gameObject, 0.2f);
-                });
-            }
-        }
-    }
     public void SetFaceDown(bool faceDown, bool immediate = false)
     {
         CardAnimationController anim = Anim;

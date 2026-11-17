@@ -12,8 +12,8 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController))]
 internal static class CardAnimationControllerPatches
 {
-    [HarmonyPrefix, HarmonyPatch("PlayAttackAnimation")]
-    private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot, Action impactCallback)
+    [HarmonyPostfix, HarmonyPatch("PlayAttackAnimation", new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
+    private static void PlayAttackAnimation(CardAnimationController __instance)
     {
         if (__instance is WizardCardAnimationController anim && anim.WizardPortrait.anim == __instance.GetComponent<Animator>())
         {
@@ -28,7 +28,7 @@ internal static class CardAnimationControllerPatches
             GameObject obj = new("Wizard3DPortrait");
             obj.SetActive(false);
             __instance.WizardPortrait = obj.AddComponent<WizardBattle3DPortrait>();
-            __instance.WizardPortrait.gemType = (GemType)(-1);
+            __instance.WizardPortrait.gemType = __instance.Card.Info.gemsCost != null && __instance.Card.Info.gemsCost.Count != 0 ? __instance.Card.Info.gemsCost.First() : (GemType)3;
             __instance.WizardPortrait.anim = __instance.GetComponent<Animator>();
             __instance.WizardPortrait.projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
             __instance.WizardPortrait.projectileSpawnPoint = new GameObject("SpawnPoint").transform;
