@@ -5,101 +5,53 @@ using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
-[HarmonyPatch(typeof(WizardBattlePortraitSlot))]
+[HarmonyPatch(typeof(WizardBattle3DPortrait))]
 internal static class WizardBattlePortraitPatches
 {
-    [HarmonyPrefix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
-    private static void Prefix(ref bool attackPlayer, CardSlot target)
-    {
-        attackPlayer |= Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(target).WizardPortrait == null;
-    }
-    [HarmonyTranspiler, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
-    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    [HarmonyTranspiler, HarmonyPatch("PlayAttackAnimation")]
+    private static IEnumerable<CodeInstruction> PlayAttackAnimation(IEnumerable<CodeInstruction> instructions)
     {
         List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method = AccessTools.PropertyGetter(typeof(Vector3), nameof(Vector3.up));
-        CodeInstruction code = CodeInstruction.CallClosure<Func<Vector3, WizardBattle3DPortrait, Vector3>>((vector, instance) =>
+        MethodInfo method = AccessTools.PropertyGetter(typeof(Vector3), "up");
+        foreach (CodeInstruction item in instructions)
         {
-            return vector *= instance.projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method))
+            yield return item;
+            if (item.IsLdarg(2))
             {
-                codes.InsertRange(i + 1, new[]
+                yield return new CodeInstruction(OpCodes.Ldarg_0);
+                yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(WizardBattle3DPortrait), "projectileTargetSlot"));
+
+                yield return CodeInstruction.CallClosure<Func<bool, WizardBattlePortraitSlot, bool>>((attackPlayer, slot) =>
                 {
-                    new CodeInstruction(OpCodes.Ldarg_0),
-                    code
+                    return attackPlayer || slot.WizardPortrait == null;
                 });
-                i += 2;
+            }
+            else if (item.Calls(method))
+            {
+                yield return new CodeInstruction(OpCodes.Ldarg_0);
+                yield return CodeInstruction.CallClosure<Func<Vector3, WizardBattle3DPortrait, Vector3>>((vector, instance) =>
+                {
+                    return vector *= instance.projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
+                });
             }
         }
-        return codes;
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
-    private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
+    [HarmonyTranspiler, HarmonyPatch("OnFireProjectileKeyframe")]
+    private static IEnumerable<CodeInstruction> OnFireProjectileKeyframe(IEnumerable<CodeInstruction> instructions)
     {
-        __result &= otherCard.Anim is WizardCardAnimationController anim && anim.WizardPortrait == null;
-    }
-    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
-    private static void RespondsToOtherCardDie(PlayableCard card, ref bool __result)
-    {
-        __result &= card.Anim is WizardCardAnimationController;
-    }
-    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
-    {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
-        MethodInfo method2 = AccessTools.Method(typeof(ViewManager), nameof(ViewManager.SwitchToView));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Action<MagnificusDuelDisk>>(instance =>
+        FieldInfo field = AccessTools.Field(typeof(GameColors), "limeGreen");
+        foreach (CodeInstruction item in instructions)
         {
-            if (instance != null)
+            yield return item;
+            if (item.LoadsField(field))
             {
-                instance.OnCardPlayed();
-                return;
-            }
-            AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
-        });
-        CodeInstruction code2 = CodeInstruction.CallClosure<Action<ViewManager, View, bool, bool>>((instance, view, immediate, lockAfter) =>
-        {
-            if (SaveManager.saveFile.IsMagnificus)
-            {
-                instance.SwitchToView(view, immediate, lockAfter);
-            }
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method1))
-            {
-                codes[i].opcode = code1.opcode;
-                codes[i].operand = code1.operand;
-            }
-            else if (codes[i].Calls(method2))
-            {
-                codes[i].opcode = code2.opcode;
-                codes[i].operand = code2.operand;
+                yield return new CodeInstruction(OpCodes.Ldarg_0);
+                yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(WizardBattle3DPortrait), "gemType"));
+                yield return CodeInstruction.CallClosure<Func<Color, GemType, Color>>((color, gemType) =>
+                {
+                    return gemType == GemType.Green ? color : GameColors.Instance.lightGray;
+                });
             }
         }
-        return codes;
-    }
-    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions)
-    {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });
-        CodeInstruction code = CodeInstruction.CallClosure<Func<string, GameObject>>(pathName =>
-        {
-            return ResourceBank.Get<GameObject>(pathName) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method))
-            {
-                codes[i].opcode = code.opcode;
-                codes[i].operand = code.operand;
-            }
-        }
-        return codes;
     }
 }

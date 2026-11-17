@@ -912,7 +912,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             else /// !anims.Exists(x => x is DiskCardAnimationController) && type == typeof(DiskCardAnimationController)
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Part3" : "Prefabs/Cards/PlayableCard_Part3").GetComponent<CardAnimationController>());
-                anim.GetComponentInChildren<DiskCardAnimationController>(true).enabled = false;
+                anim.GetComponentInChildren<DiskRenderStatsLayer>(true).enabled = false;
                 while (anim.transform.childCount > 0)
                 {
                     Transform child = anim.transform.GetChild(0);

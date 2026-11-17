@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -11,6 +12,39 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController))]
 internal static class CardAnimationControllerPatches
 {
+    [HarmonyPrefix, HarmonyPatch("PlayAttackAnimation")]
+    private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot, Action impactCallback)
+    {
+        if (__instance is WizardCardAnimationController anim && anim.WizardPortrait.anim == __instance.GetComponent<Animator>())
+        {
+            anim.WizardPortrait.OnFireProjectileKeyframe();
+        }
+    }
+    [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
+    private static void PlayAttackAnimation(WizardCardAnimationController __instance)
+    {
+        if (__instance.WizardPortrait == null)
+        {
+            GameObject obj = new("Wizard3DPortrait");
+            obj.SetActive(false);
+            __instance.WizardPortrait = obj.AddComponent<WizardBattle3DPortrait>();
+            __instance.WizardPortrait.gemType = (GemType)(-1);
+            __instance.WizardPortrait.anim = __instance.GetComponent<Animator>();
+            __instance.WizardPortrait.projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
+            __instance.WizardPortrait.projectileSpawnPoint = new GameObject("SpawnPoint").transform;
+            // TODO: assign proper value to transform.localPosition
+            __instance.WizardPortrait.projectileSpawnPoint.SetParent(obj.transform);
+            __instance.WizardPortrait.projectileImpactPoint = new GameObject("ImpactPoint").transform;
+            // TODO: assign proper value to transform.localPosition
+            __instance.WizardPortrait.projectileImpactPoint.SetParent(obj.transform);
+            if (__instance.PlayableCard != null && __instance.PlayableCard.OnBoard)
+            {
+                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.PlayableCard.Slot);
+                portraitSlot.WizardPortrait = __instance.WizardPortrait;
+            }
+            obj.transform.SetParent(__instance.transform);
+        }
+    }
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
     private static bool Awake(CardAnimationController3D __instance)
     {
