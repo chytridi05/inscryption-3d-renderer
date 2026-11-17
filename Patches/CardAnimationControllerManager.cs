@@ -8,6 +8,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
 {
     internal List<CardAnimationController> anims = new();
     internal bool patched = false;
+    internal bool flipped = false;
     internal float intendedRendererYPos = 0f;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
@@ -61,7 +62,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         if (anim is CardAnimationController3D)
         {
-            SetRendererYPos((anim as CardAnimationController3D).cardRenderer.transform.localPosition.y);
+            (anim as CardAnimationController3D).SetRendererYPos((anim as CardAnimationController3D).cardRenderer.transform.localPosition.y);
         }
     }
     public void SetInfo(CardInfo info)
@@ -198,6 +199,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     public void SetCardRendererFlipped(bool flipped)
     {
+        this.flipped = flipped;
         foreach (CardAnimationController item in anims)
         {
             item.SetCardRendererFlipped(flipped);
@@ -493,16 +495,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
         CardAnimationController anim = Anim;
         anim.OnAttackImpact();
     }
-    public void SetRendererYPos(float yPos = float.MaxValue)
+    public void SetRendererYPos(float yPos)
     {
-        if (yPos < float.MaxValue)
+        CardAnimationController anim = Anim;
+        intendedRendererYPos = yPos;
+        if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
         {
-            CardAnimationController anim = Anim;
-            intendedRendererYPos = yPos;
-            if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-            {
-                intendedRendererYPos -= GIANT_RENDERER_POSITION.y;
-            }
+            intendedRendererYPos -= GIANT_RENDERER_POSITION.y;
         }
         foreach (CardAnimationController item in anims)
         {
@@ -984,19 +983,14 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 flag = true;
             }
         }
+        anims.Add(@new);
         @new.enabled = !flag;
-        @new.cardRenderer.transform.localRotation = Anim.cardRenderer.transform.localRotation;
+        @new.SetCardRendererFlipped(flipped);
         @new.FaceDown = Anim.FaceDown;
         if (@new is CardAnimationController3D)
         {
-            float yPos = intendedRendererYPos;
-            if (@new is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-            {
-                yPos += GIANT_RENDERER_POSITION.y;
-            }
-            (@new as CardAnimationController3D).intendedRendererYPos = yPos;
+            (@new as CardAnimationController3D).SetRendererYPos(intendedRendererYPos);
         }
-        anims.Add(@new);
         action?.Invoke(@new);
         return @new;
     }

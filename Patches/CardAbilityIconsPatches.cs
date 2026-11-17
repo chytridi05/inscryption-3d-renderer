@@ -26,7 +26,10 @@ internal static class CardAbilityIconsPatches
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
-                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
+                        {
+                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        }
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.mergeIcons == null || instance.mergeIcons.Count == 0)
                     {
@@ -49,7 +52,10 @@ internal static class CardAbilityIconsPatches
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
                     {
-                        x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
+                        {
+                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                        }
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.totemIcons == null || instance.totemIcons.Count == 0)
                     {
