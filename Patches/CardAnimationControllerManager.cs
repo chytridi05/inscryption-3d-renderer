@@ -38,6 +38,20 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
         }
     }
+    public bool FaceDown
+    {
+        get
+        {
+            return Anim.FaceDown;
+        }
+        set
+        {
+            foreach (CardAnimationController item in anims)
+            {
+                item.FaceDown = value;
+            }
+        }
+    }
     private void Awake()
     {
         CardAnimationController anim = GetComponent<CardAnimationController>();
@@ -113,29 +127,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         });
-    }
-    public void SetFaceDown(bool faceDown, bool immediate = false)
-    {
-        CardAnimationController anim = Anim;
-        anim.SetFaceDown(faceDown, immediate);
-        foreach (CardAnimationController item in anims)
-        {
-            item.FaceDown = faceDown;
-        }
-    }
-    public void EnterBoard(float tweenLength, Vector3 startPointOffset)
-    {
-        CardAnimationController anim = Anim;
-        anim.EnterBoard(tweenLength, startPointOffset);
-    }
-    public void ExitBoard(float tweenLength, Vector3 destinationOffset)
-    {
-        CardAnimationController anim = Anim;
-        if (anim is not DiskCardAnimationController && GetAnim<DiskCardAnimationController>() is DiskCardAnimationController anim3)
-        {
-            StartCoroutine(anim3.ClearLatchAbility());
-        }
-        anim.ExitBoard(tweenLength, destinationOffset);
     }
     public void SetCardRendererFlipped(bool flipped)
     {

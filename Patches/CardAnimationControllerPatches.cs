@@ -20,6 +20,25 @@ internal static class CardAnimationControllerPatches
             anim.WizardPortrait.OnFireProjectileKeyframe();
         }
     }
+    [HarmonyPostfix, HarmonyPatch("SetFaceDown")]
+    private static void SetFaceDown(CardAnimationController __instance, bool faceDown, bool immediate = false)
+    {
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        manager.FaceDown = faceDown;
+    }
+    [HarmonyPrefix, HarmonyPatch("ExitBoard")]
+    private static void ExitBoard(CardAnimationController __instance, float tweenLength, Vector3 destinationOffset)
+    {
+        if (__instance is DiskCardAnimationController)
+        {
+            return;
+        }
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        if (manager.GetAnim<DiskCardAnimationController>(true) is DiskCardAnimationController anim)
+        {
+            anim.StartCoroutine(anim.ClearLatchAbility());
+        }
+    }
     [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
     private static void PlayAttackAnimation(WizardCardAnimationController __instance)
     {
@@ -48,7 +67,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
     private static bool Awake(CardAnimationController3D __instance)
     {
-        if (__instance.GetComponent<CardAnimationControllerManager>() == null)
+        if (__instance.GetComponent<CardAnimationControllerManager>() == null) // TODO: do lazy initialization and remove this line finally
         {
             __instance.gameObject.AddComponent<CardAnimationControllerManager>();
         }
