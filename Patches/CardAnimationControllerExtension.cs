@@ -1,10 +1,12 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
 [HarmonyPatch(typeof(CardAnimationController))]
 public static class CardAnimationControllerExtension
 {
+    public static T ValidateComponent<T>(this Component __instance) where T : Component => __instance.GetComponent<T>() ?? __instance.gameObject.AddComponent<T>();
     public static void PlayGlitchOutAnimation(this CardAnimationController __instance)
     {
         if (__instance is PaperCardAnimationController)
@@ -30,6 +32,22 @@ public static class CardAnimationControllerExtension
             }
             GlitchOutAssetEffect.GlitchModel(__instance.Card.StatsLayer.Renderer.transform);
         }
+    }
+    public static void PlayBloodCostParticles(this CardAnimationController __instance)
+    {
+        if (__instance is not PaperCardAnimationController)
+        {
+            __instance = __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true);
+        }
+        (__instance as PaperCardAnimationController).PlayBloodCostParticles();
+    }
+    public static void SetMarkedForFishHook(this CardAnimationController __instance, bool marked)
+    {
+        if (__instance is not PaperCardAnimationController)
+        {
+            __instance = __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true);
+        }
+        (__instance as PaperCardAnimationController).SetMarkedForFishHook(marked);
     }
     [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PaperCardAnimationController), "PlayGlitchOutAnimation")]
     private static bool PlayGlitchOutAnimation(CardAnimationController __instance, bool __runOriginal)

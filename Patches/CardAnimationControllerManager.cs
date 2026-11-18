@@ -174,24 +174,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         });
     }
-    public void PlayBloodCostParticles()
-    {
-        CardAnimationController anim = Anim;
-        if (anim is not PaperCardAnimationController)
-        {
-            anim = AddAnim<PaperCardAnimationController>();
-        }
-        (anim as PaperCardAnimationController).PlayBloodCostParticles();
-    }
-    public void SetMarkedForFishHook(bool marked)
-    {
-        CardAnimationController anim = Anim;
-        if (anim is not PaperCardAnimationController)
-        {
-            anim = AddAnim<PaperCardAnimationController>();
-        }
-        (anim as PaperCardAnimationController).SetMarkedForFishHook(marked);
-    }
     public void SpawnHoloPortrait(GameObject prefab)
     {
         CardAnimationController anim = Anim;
