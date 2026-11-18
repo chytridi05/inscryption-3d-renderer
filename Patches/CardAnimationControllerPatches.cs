@@ -25,7 +25,7 @@ internal static class CardAnimationControllerPatches
     private static void SetFaceDown(CardAnimationController __instance, bool faceDown, bool immediate = false)
     {
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.FaceDown = faceDown;
+        manager.faceDown = faceDown;
     }
     [HarmonyPrefix, HarmonyPatch("ExitBoard")]
     private static void ExitBoard(CardAnimationController __instance, float tweenLength, Vector3 destinationOffset)
@@ -40,13 +40,13 @@ internal static class CardAnimationControllerPatches
     private static void SetCardRendererFlipped(CardAnimationController __instance, bool flipped)
     {
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.SetCardRendererFlipped(flipped);
+        manager.flipped = flipped;
     }
     [HarmonyPostfix, HarmonyPatch("FakeFlipFacedown")]
     private static void FakeFlipFacedown(CardAnimationController __instance, bool immediate = false)
     {
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.FaceDown = true;
+        manager.faceDown = true;
     }
     [HarmonyPrefix, HarmonyPatch("SetMarkedForSacrifice")]
     private static void SetMarkedForSacrifice(CardAnimationController __instance, bool marked)
@@ -279,8 +279,23 @@ internal static class CardAnimationControllerPatches
         }
         // TODO: implement for wizard card animation controllers
     }
+    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
+    private static bool Awake(CardAnimationController3D __instance)
+    {
+        if (__instance.GetComponent<CardAnimationControllerManager>() == null) // TODO: do lazy initialization and remove this line finally
+        {
+            __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        }
+        return __instance != null && __instance.cardRenderer != null;
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), "SetRendererYPos")]
+    private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
+    {
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        manager.intendedRendererYPos = yPos;
+    }
     [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
-    private static void PlayAttackAnimation(WizardCardAnimationController __instance)
+    private static void WizardPlayAttackAnimation(WizardCardAnimationController __instance)
     {
         if (__instance.WizardPortrait == null)
         {
@@ -304,62 +319,103 @@ internal static class CardAnimationControllerPatches
             obj.transform.SetParent(__instance.transform);
         }
     }
-    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
-    private static bool Awake(CardAnimationController3D __instance)
+    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation"), HarmonyPriority(Priority.Low)]
+    private static IEnumerable<CodeInstruction> DiskPlayHitAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        if (__instance.GetComponent<CardAnimationControllerManager>() == null) // TODO: do lazy initialization and remove this line finally
+        List<CodeInstruction> list = instructions.ToList();
+        for (int i = 0; i < list.Count; i++)
         {
-            __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        }
-        return __instance != null && __instance.cardRenderer != null;
-    }
-    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation")]
-    private static IEnumerable<CodeInstruction> PlayHitAnimation(IEnumerable<CodeInstruction> instructions)
-    {
-        MethodInfo method = AccessTools.Method(typeof(TableVisualEffectsManager), nameof(TableVisualEffectsManager.ThumpTable));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Action<TableVisualEffectsManager, float>>((instance, intensity) =>
-        {
-            if (instance != null)
+            if ((list[i].opcode != OpCodes.Call && list[i].opcode != OpCodes.Callvirt) || !(list[i].operand is MethodInfo info) || info.IsStatic || info.DeclaringType == null || !typeof(TableVisualEffectsManager).IsAssignableFrom(info.DeclaringType))
             {
-                instance.ThumpTable(intensity);
+                yield return list[i];
+                continue;
             }
-        });
-        foreach (CodeInstruction code in instructions)
-        {
-            if (code.Calls(method))
+            if (i > 0 && (list[i - 1].opcode == OpCodes.Constrained || list[i - 1].opcode == OpCodes.Tailcall || list[i - 1].opcode == OpCodes.Readonly || list[i - 1].opcode == OpCodes.Volatile || list[i - 1].opcode == OpCodes.Unaligned))
             {
-                code.opcode = code1.opcode;
-                code.operand = code1.operand;
+                yield return list[i];
+                continue;
             }
-            yield return code;
+            if (list[i].blocks.Count > 0)
+            {
+                yield return list[i];
+                continue;
+            }
+            ParameterInfo[] parameters = info.GetParameters();
+            Type returnType = info.ReturnType;
+            if (info.ContainsGenericParameters || parameters.Any(p => p.ParameterType.IsByRef || p.ParameterType.IsPointer || p.ParameterType.ContainsGenericParameters) || returnType.IsByRef || returnType.IsPointer || returnType.ContainsGenericParameters)
+            {
+                yield return list[i];
+                continue;
+            }
+            Label invoke = generator.DefineLabel();
+            Label end = generator.DefineLabel();
+            LocalBuilder[] locals = parameters.Select(p => generator.DeclareLocal(p.ParameterType)).ToArray();
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = list[i].labels
+            };
+            for (int j = locals.Length - 1; j >= 0; j--)
+            {
+                yield return new CodeInstruction(OpCodes.Stloc, locals[j]);
+            }
+            yield return new CodeInstruction(OpCodes.Dup);
+            yield return new CodeInstruction(OpCodes.Brtrue, invoke);
+            yield return new CodeInstruction(OpCodes.Pop);
+            if (returnType != typeof(void))
+            {
+                if (returnType.IsValueType)
+                {
+                    LocalBuilder result = generator.DeclareLocal(returnType);
+                    yield return new CodeInstruction(OpCodes.Ldloca, result);
+                    yield return new CodeInstruction(OpCodes.Initobj, returnType);
+                    yield return new CodeInstruction(OpCodes.Ldloc, result);
+                }
+                else
+                {
+                    yield return new CodeInstruction(OpCodes.Ldnull);
+                }
+            }
+            yield return new CodeInstruction(OpCodes.Br, end);
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = { invoke }
+            };
+            for (int j = 0; j < locals.Length; j++)
+            {
+                yield return new CodeInstruction(OpCodes.Ldloc, locals[j]);
+            }
+            yield return new CodeInstruction(list[i])
+            {
+                labels = new()
+            };
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = { end }
+            };
         }
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(GravestoneCardAnimationController), "<PlayDeathAnimation>b__10_0")]
-    private static IEnumerable<CodeInstruction> PlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> GravestonePlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
     {
-        MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.PlayableCard));
-        MethodInfo method2 = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.Card));
-        MethodInfo method3 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), nameof(UnityEngine.Random.value));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Func<float>>(() =>
-        {
-            return 1f;
-        });
+        MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), "PlayableCard");
+        MethodInfo method2 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), "value");
         foreach (CodeInstruction code in instructions)
         {
+            yield return code;
             if (code.Calls(method1))
             {
-                code.operand = method2;
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(CardAnimationController), "Card"));
             }
-            else if (code.Calls(method3))
+            else if (code.Calls(method2))
             {
-                code.opcode = code1.opcode;
-                code.operand = code1.operand;
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Ldc_R4, 1f);
             }
-            yield return code;
         }
     }
     [HarmonyPatch]
-    private static class MainPatches
+    private static class MainPatches // TODO: to be removed
     {
         private static readonly Dictionary<MethodBase, MethodInfo> replacements = new();
 
@@ -401,43 +457,6 @@ internal static class CardAnimationControllerPatches
         }
         private static IEnumerable<MethodBase> ReplacementMethods()
         {
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot), typeof(Action) });
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetFaceDown));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.EnterBoard));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.ExitBoard));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetCardRendererFlipped));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.FakeFlipFacedown));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetMarkedForSacrifice));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetSacrificeHoverMarkerShown));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.DeactivateSacrificeHoverMarker));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayRiffleSound));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayQuickRiffleSound));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlaySacrificeSound));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetSelectedToPlay));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetHovering));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetShielded));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetOverclocked));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetExplosive));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetShaking));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.ShowLatchAbility));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.ClearLatchAbility));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayLandOnBoardEffects));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlaySacrificeParticles));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayTransformAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayJumpAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackInAirAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayHitAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.FlipInAir));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayDeathAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayPermaDeathAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayQueuedDeathAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NonsacrificableAttemptSacrifice));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NegationEffect));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot) });
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpactKeyframe));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayFaceDownAnimation));
-            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpact));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetRendererYPos));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayGlitchOutAnimation));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayBloodCostParticles));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetMarkedForFishHook));

@@ -27,15 +27,15 @@ internal static class WizardBattlePortraitPatches
             }
             else if (item.Calls(method1))
             {
-                Label label1 = generator.DefineLabel();
+                Label label = generator.DefineLabel();
                 yield return new CodeInstruction(OpCodes.Dup);
-                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                yield return new CodeInstruction(OpCodes.Brtrue, label);
                 yield return new CodeInstruction(OpCodes.Pop);
                 yield return new CodeInstruction(OpCodes.Ldarg_3);
                 yield return CodeInstruction.Call(typeof(CardSlot), "transform");
                 yield return new CodeInstruction(OpCodes.Nop)
                 {
-                    labels = { label1 }
+                    labels = { label }
                 };
             }
             else if (item.Calls(method2))
@@ -75,51 +75,76 @@ internal static class WizardBattlePortraitPatches
     [HarmonyTranspiler, HarmonyPatch("PlayAttackAnimation"), HarmonyPriority(Priority.Low)]
     private static IEnumerable<CodeInstruction> UseNullPropagation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        foreach (CodeInstruction item in instructions)
+        List<CodeInstruction> list = instructions.ToList();
+        for (int i = 0; i < list.Count; i++)
         {
-            if ((item.opcode == OpCodes.Call || item.opcode == OpCodes.Callvirt) && item.operand is MethodInfo info1 && (info1.DeclaringType == typeof(WizardPortraitSlotManager) || info1.DeclaringType == typeof(Animator)) && !info1.IsStatic)
+            if ((list[i].opcode != OpCodes.Call && list[i].opcode != OpCodes.Callvirt) || !(list[i].operand is MethodInfo info) || info.IsStatic || info.DeclaringType == null || (!typeof(WizardPortraitSlotManager).IsAssignableFrom(info.DeclaringType) && !typeof(Animator).IsAssignableFrom(info.DeclaringType)))
             {
-                Label label1 = generator.DefineLabel();
-                Label label2 = generator.DefineLabel();
-                LocalBuilder[] locals = info1.GetParameters().Select(p => generator.DeclareLocal(p.ParameterType)).ToArray();
-                for (int j = locals.Length - 1; j >= 0; j--)
-                {
-                    yield return new CodeInstruction(OpCodes.Stloc, locals[j]);
-                }
-                yield return new CodeInstruction(OpCodes.Dup);
-                yield return new CodeInstruction(OpCodes.Brtrue, label1);
-                yield return new CodeInstruction(OpCodes.Pop);
-                if (info1.ReturnType != typeof(void))
-                {
-                    if (info1.ReturnType.IsValueType)
-                    {
-                        LocalBuilder result = generator.DeclareLocal(info1.ReturnType);
-                        yield return new CodeInstruction(OpCodes.Ldloca, result);
-                        yield return new CodeInstruction(OpCodes.Initobj, info1.ReturnType);
-                        yield return new CodeInstruction(OpCodes.Ldloc, result);
-                    }
-                    else
-                    {
-                        yield return new CodeInstruction(OpCodes.Ldnull);
-                    }
-                }
-                yield return new CodeInstruction(OpCodes.Br, label2);
-                yield return new CodeInstruction(OpCodes.Nop)
-                {
-                    labels = { label1 }
-                };
-                for (int j = 0; j < locals.Length; j++)
-                {
-                    yield return new CodeInstruction(OpCodes.Ldloc, locals[j]);
-                }
-                yield return item;
-                yield return new CodeInstruction(OpCodes.Nop)
-                {
-                    labels = { label2 }
-                };
+                yield return list[i];
                 continue;
             }
-            yield return item;
+            if (i > 0 && (list[i - 1].opcode == OpCodes.Constrained || list[i - 1].opcode == OpCodes.Tailcall || list[i - 1].opcode == OpCodes.Readonly || list[i - 1].opcode == OpCodes.Volatile || list[i - 1].opcode == OpCodes.Unaligned))
+            {
+                yield return list[i];
+                continue;
+            }
+            if (list[i].blocks.Count > 0)
+            {
+                yield return list[i];
+                continue;
+            }
+            ParameterInfo[] parameters = info.GetParameters();
+            Type returnType = info.ReturnType;
+            if (info.ContainsGenericParameters || parameters.Any(p => p.ParameterType.IsByRef || p.ParameterType.IsPointer || p.ParameterType.ContainsGenericParameters) || returnType.IsByRef || returnType.IsPointer || returnType.ContainsGenericParameters)
+            {
+                yield return list[i];
+                continue;
+            }
+            Label invoke = generator.DefineLabel();
+            Label end = generator.DefineLabel();
+            LocalBuilder[] locals = parameters.Select(p => generator.DeclareLocal(p.ParameterType)).ToArray();
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = list[i].labels
+            };
+            for (int j = locals.Length - 1; j >= 0; j--)
+            {
+                yield return new CodeInstruction(OpCodes.Stloc, locals[j]);
+            }
+            yield return new CodeInstruction(OpCodes.Dup);
+            yield return new CodeInstruction(OpCodes.Brtrue, invoke);
+            yield return new CodeInstruction(OpCodes.Pop);
+            if (returnType != typeof(void))
+            {
+                if (returnType.IsValueType)
+                {
+                    LocalBuilder result = generator.DeclareLocal(returnType);
+                    yield return new CodeInstruction(OpCodes.Ldloca, result);
+                    yield return new CodeInstruction(OpCodes.Initobj, returnType);
+                    yield return new CodeInstruction(OpCodes.Ldloc, result);
+                }
+                else
+                {
+                    yield return new CodeInstruction(OpCodes.Ldnull);
+                }
+            }
+            yield return new CodeInstruction(OpCodes.Br, end);
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = { invoke }
+            };
+            for (int j = 0; j < locals.Length; j++)
+            {
+                yield return new CodeInstruction(OpCodes.Ldloc, locals[j]);
+            }
+            yield return new CodeInstruction(list[i])
+            {
+                labels = new()
+            };
+            yield return new CodeInstruction(OpCodes.Nop)
+            {
+                labels = { end }
+            };
         }
     }
 }

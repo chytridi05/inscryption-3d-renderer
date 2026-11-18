@@ -1,7 +1,4 @@
-﻿using Pixelplacement;
-using System.Collections;
-using TMPro;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -9,8 +6,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
 {
     internal List<CardAnimationController> anims = new();
     internal bool patched = false;
-    internal bool flipped = false;
-    internal float intendedRendererYPos = 0f;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -39,7 +34,29 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
         }
     }
-    public bool FaceDown
+    internal bool flipped
+    {
+        get
+        {
+            if (Anim is GravestoneCardAnimationController)
+            {
+                return (Anim as GravestoneCardAnimationController).armAnim.transform.localEulerAngles != new Vector3(-90f, 0f, 0f);
+            }
+            else if (Anim is DiskCardAnimationController)
+            {
+                return Anim.cardRenderer.transform.localRotation.z != 90f;
+            }
+            return Anim.cardRenderer.transform.localRotation.z != 0f;
+        }
+        set
+        {
+            foreach (CardAnimationController item in anims)
+            {
+                item.SetCardRendererFlipped(value);
+            }
+        }
+    }
+    internal bool faceDown
     {
         get
         {
@@ -50,6 +67,34 @@ public class CardAnimationControllerManager : ManagedBehaviour
             foreach (CardAnimationController item in anims)
             {
                 item.FaceDown = value;
+            }
+        }
+    }
+    internal float intendedRendererYPos
+    {
+        get
+        {
+            CardAnimationController3D anim = Anim as CardAnimationController3D ?? GetAnim<CardAnimationController3D>(true);
+            float yPos = anim != null ? anim.intendedRendererYPos : 0f;
+            if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
+            {
+                yPos -= GIANT_RENDERER_POSITION.y;
+            }
+            return yPos;
+        }
+        set
+        {
+            foreach (CardAnimationController item in anims)
+            {
+                if (item is CardAnimationController3D item2)
+                {
+                    float yPos = value;
+                    if (item2 is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
+                    {
+                        yPos += GIANT_RENDERER_POSITION.y;
+                    }
+                    item2.SetRendererYPos(yPos);
+                }
             }
         }
     }
@@ -128,35 +173,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         });
-    }
-    public void SetCardRendererFlipped(bool flipped)
-    {
-        this.flipped = flipped;
-        foreach (CardAnimationController item in anims)
-        {
-            item.SetCardRendererFlipped(flipped);
-        }
-    }
-    public void SetRendererYPos(float yPos)
-    {
-        CardAnimationController anim = Anim;
-        intendedRendererYPos = yPos;
-        if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-        {
-            intendedRendererYPos -= GIANT_RENDERER_POSITION.y;
-        }
-        foreach (CardAnimationController item in anims)
-        {
-            if (item is CardAnimationController3D item2)
-            {
-                float yPos2 = intendedRendererYPos;
-                if (item2 is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-                {
-                    yPos2 += GIANT_RENDERER_POSITION.y;
-                }
-                item2.SetRendererYPos(yPos2);
-            }
-        }
     }
     public void PlayGlitchOutAnimation()
     {
