@@ -157,7 +157,7 @@ internal static class CardAnimationControllerPatches
             yield break;
         }
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        yield return manager.AddAnim<DiskCardAnimationController>(true).ClearLatchAbility();
+        yield return manager.GetAnim<DiskCardAnimationController>(true)?.ClearLatchAbility();
     }
     [HarmonyPostfix, HarmonyPatch("PlayLandOnBoardEffects")]
     private static void PlayLandOnBoardEffects(CardAnimationController __instance)
@@ -237,6 +237,47 @@ internal static class CardAnimationControllerPatches
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             yield return manager.AddAnim<PaperCardAnimationController>(true).FlipInAir();
         }
+    }
+    [HarmonyPostfix, HarmonyPatch("PlayDeathAnimation")]
+    private static void PlayDeathAnimation(CardAnimationController __instance, bool playSound = true)
+    {
+        if (__instance is PaperCardAnimationController)
+        {
+            return;
+        }
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+        if (manager.GetAnim<PaperCardAnimationController>() is PaperCardAnimationController anim)
+        {
+            if (anim.fishHookMarker != null)
+            {
+                anim.fishHookMarker.gameObject.SetActive(value: false);
+            }
+            PaperRenderStatsLayer componentInChildren = __instance.GetComponentInChildren<PaperRenderStatsLayer>();
+            if (componentInChildren != null)
+            {
+                componentInChildren.SetBendable(bendable: false);
+            }
+            anim.deathAnimationStarted = true;
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch("PlayPermaDeathAnimation")]
+    private static void PlayPermaDeathAnimation(CardAnimationController __instance, bool playSound = true)
+    {
+        if (__instance is DiskCardAnimationController)
+        {
+            return;
+        }
+        __instance.PlayDeathAnimation(playSound);
+        // TODO: implement for non-disk card animation controllers
+    }
+    [HarmonyPostfix, HarmonyPatch("NegationEffect")]
+    private static void NegationEffect(CardAnimationController __instance, bool playSound = true)
+    {
+        if (__instance is not WizardCardAnimationController)
+        {
+            return;
+        }
+        // TODO: implement for wizard card animation controllers
     }
     [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
     private static void PlayAttackAnimation(WizardCardAnimationController __instance)
@@ -387,15 +428,15 @@ internal static class CardAnimationControllerPatches
             //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackInAirAnimation));
             //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayHitAnimation));
             //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.FlipInAir));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayDeathAnimation));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayPermaDeathAnimation));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayQueuedDeathAnimation));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NonsacrificableAttemptSacrifice));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NegationEffect));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot) });
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpactKeyframe));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayFaceDownAnimation));
-            yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpact));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayDeathAnimation));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayPermaDeathAnimation));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayQueuedDeathAnimation));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NonsacrificableAttemptSacrifice));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.NegationEffect));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot) });
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpactKeyframe));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayFaceDownAnimation));
+            //yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.OnAttackImpact));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.SetRendererYPos));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayGlitchOutAnimation));
             yield return AccessTools.Method(typeof(CardAnimationControllerManager), nameof(CardAnimationControllerManager.PlayBloodCostParticles));
