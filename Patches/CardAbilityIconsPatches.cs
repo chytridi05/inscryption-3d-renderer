@@ -24,7 +24,7 @@ internal static class CardAbilityIconsPatches
                 CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
                     {
                         if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
                         {
@@ -50,7 +50,7 @@ internal static class CardAbilityIconsPatches
                 CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
                     {
                         if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
                         {
@@ -84,7 +84,7 @@ internal static class CardAbilityIconsPatches
                 CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(x =>
+                    CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(true, x =>
                     {
                         x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(true).enabled = true;
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();

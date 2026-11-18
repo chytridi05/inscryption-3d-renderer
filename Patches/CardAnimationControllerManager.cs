@@ -174,33 +174,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         });
     }
-    public void PlayGlitchOutAnimation()
-    {
-        CardAnimationController anim = Anim;
-        if (anim is PaperCardAnimationController && PlayableCard != null)
-        {
-            (anim as PaperCardAnimationController).PlayGlitchOutAnimation();
-        }
-        else if (anim is GravestoneCardAnimationController)
-        {
-            (anim as GravestoneCardAnimationController).PlayGlitchOutAnimation();
-        }
-        else
-        {
-            if (anim is WizardCardAnimationController)
-            {
-                CustomCoroutine.WaitThenExecute(0.2f, delegate
-                {
-                    WizardBattle3DPortrait portrait = (anim as WizardCardAnimationController).WizardPortrait;
-                    if (portrait != null)
-                    {
-                        Destroy(portrait.gameObject);
-                    }
-                }, unscaledTime: true);
-            }
-            GlitchOutAssetEffect.GlitchModel(StatsLayer.Renderer.transform);
-        }
-    }
     public void PlayBloodCostParticles()
     {
         CardAnimationController anim = Anim;
