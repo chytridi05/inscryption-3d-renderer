@@ -35,19 +35,43 @@ public static class CardAnimationControllerExtension
     }
     public static void PlayBloodCostParticles(this CardAnimationController __instance)
     {
-        if (__instance is not PaperCardAnimationController)
-        {
-            __instance = __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true);
-        }
-        (__instance as PaperCardAnimationController).PlayBloodCostParticles();
+        (__instance as PaperCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true)).PlayBloodCostParticles();
     }
     public static void SetMarkedForFishHook(this CardAnimationController __instance, bool marked)
     {
-        if (__instance is not PaperCardAnimationController)
-        {
-            __instance = __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true);
-        }
-        (__instance as PaperCardAnimationController).SetMarkedForFishHook(marked);
+        (__instance as PaperCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true)).SetMarkedForFishHook(marked);
+    }
+    public static void SpawnHoloPortrait(this CardAnimationController __instance, GameObject prefab)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).SpawnHoloPortrait(prefab);
+    }
+    public static void SetWeaponMesh(this CardAnimationController __instance, DiskCardWeapon weapon)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).SetWeaponMesh(weapon);
+    }
+    public static void ShowWeaponAnim(this CardAnimationController __instance)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).ShowWeaponAnim();
+    }
+    public static void HideWeaponAnim(this CardAnimationController __instance)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).HideWeaponAnim();
+    }
+    public static void AimWeaponAnim(this CardAnimationController __instance, Vector3 target)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).AimWeaponAnim(target);
+    }
+    public static void Expand(this CardAnimationController __instance, bool immediate = false)
+    {
+        (__instance as DiskCardAnimationController)?.Expand(immediate);
+    }
+    public static void Contract(this CardAnimationController __instance)
+    {
+        (__instance as DiskCardAnimationController)?.Contract();
+    }
+    public static void SetHologramShown(this CardAnimationController __instance, bool shown, Material hologramMaterial = null)
+    {
+        (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).SetHologramShown(shown, hologramMaterial);
     }
     [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PaperCardAnimationController), "PlayGlitchOutAnimation")]
     private static bool PlayGlitchOutAnimation(CardAnimationController __instance, bool __runOriginal)
