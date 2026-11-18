@@ -137,38 +137,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
             item.SetCardRendererFlipped(flipped);
         }
     }
-    public void DeactivateSacrificeHoverMarker()
-    {
-        CardAnimationController anim = Anim;
-        anim.DeactivateSacrificeHoverMarker();
-    }
-    public void PlayRiffleSound()
-    {
-        CardAnimationController anim = Anim;
-        if (anim is WizardCardAnimationController)
-        {
-            AudioController.Instance.PlaySound3D("card", MixerGroup.CardPaperSFX, transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
-        }
-        anim.PlayRiffleSound();
-    }
-    public void PlayQuickRiffleSound()
-    {
-        CardAnimationController anim = Anim;
-        if (anim is WizardCardAnimationController)
-        {
-            AudioController.Instance.PlaySound3D("cardquick", MixerGroup.CardPaperSFX, transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
-        }
-        anim.PlayQuickRiffleSound();
-    }
-    public void PlaySacrificeSound()
-    {
-        CardAnimationController anim = Anim;
-        if (anim is not PaperCardAnimationController)
-        {
-            AudioController.Instance.PlaySound3D("sacrifice_default", MixerGroup.TableObjectsSFX, transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
-        }
-        anim.PlaySacrificeSound();
-    }
     public void SetSelectedToPlay(bool selected)
     {
         CardAnimationController anim = Anim;

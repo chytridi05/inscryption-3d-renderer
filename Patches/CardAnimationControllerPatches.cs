@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace DiskCardGame.Patches;
 
@@ -76,6 +77,30 @@ internal static class CardAnimationControllerPatches
         {
             __instance.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
         });
+    }
+    [HarmonyPostfix, HarmonyPatch("PlayRiffleSound")]
+    private static void PlayRiffleSound(CardAnimationController __instance)
+    {
+        if (__instance is WizardCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("card", MixerGroup.CardPaperSFX, __instance.transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch("PlayQuickRiffleSound")]
+    private static void PlayQuickRiffleSound(CardAnimationController __instance)
+    {
+        if (__instance is WizardCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("cardquick", MixerGroup.CardPaperSFX, __instance.transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch("PlaySacrificeSound")]
+    private static void PlaySacrificeSound(CardAnimationController __instance)
+    {
+        if (__instance is not PaperCardAnimationController)
+        {
+            AudioController.Instance.PlaySound3D("sacrifice_default", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
+        }
     }
     [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
     private static void PlayAttackAnimation(WizardCardAnimationController __instance)
