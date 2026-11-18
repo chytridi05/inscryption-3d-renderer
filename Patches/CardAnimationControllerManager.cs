@@ -1,5 +1,6 @@
 ﻿using Pixelplacement;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -135,41 +136,6 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             item.SetCardRendererFlipped(flipped);
         }
-    }
-    public void FakeFlipFacedown(bool immediate = false)
-    {
-        CardAnimationController anim = Anim;
-        anim.FakeFlipFacedown(immediate);
-        foreach (CardAnimationController item in anims)
-        {
-            item.FaceDown = true;
-        }
-    }
-    public void SetMarkedForSacrifice(bool marked)
-    {
-        CardAnimationController anim = Anim;
-        if (marked && anim.sacrificeMarker == null)
-        {
-            AddAnim<PaperCardAnimationController>(x =>
-            {
-                anim.sacrificeMarker = x.sacrificeMarker;
-                anim.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
-            });
-        }
-        anim.SetMarkedForSacrifice(marked);
-    }
-    public void SetSacrificeHoverMarkerShown(bool shown)
-    {
-        CardAnimationController anim = Anim;
-        if (shown && anim.sacrificeHoveringMarker == null)
-        {
-            AddAnim<PaperCardAnimationController>(x =>
-            {
-                anim.sacrificeMarker = x.sacrificeMarker;
-                anim.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
-            });
-        }
-        anim.SetSacrificeHoverMarkerShown(shown);
     }
     public void DeactivateSacrificeHoverMarker()
     {
@@ -755,10 +721,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         action.Invoke(@new);
         return @new;
     }
-    public T AddAnim<T>(Action<T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), x => action?.Invoke(x as T)) as T;
-    public CardAnimationController AddAnim(Type type, Action<CardAnimationController> action = null)
+    public T AddAnim<T>(bool includeDerivedTypes = false, Action < T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), includeDerivedTypes, x => action?.Invoke(x as T)) as T;
+    public CardAnimationController AddAnim(Type type, bool includeDerivedTypes = false, Action<CardAnimationController> action = null)
     {
-        CardAnimationController anim = GetAnim(type);
+        CardAnimationController anim = GetAnim(type, includeDerivedTypes);
         if (anim != null)
         {
             action?.Invoke(anim);
