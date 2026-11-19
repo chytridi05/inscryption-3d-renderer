@@ -9,7 +9,7 @@ namespace DiskCardGame.Patches;
 internal static class WizardBattlePortraitPatches
 {
     [HarmonyTranspiler, HarmonyPatch("PlayAttackAnimation")]
-    private static IEnumerable<CodeInstruction> PlayAttackAnimation1(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+    private static IEnumerable<CodeInstruction> PlayAttackAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         MethodInfo method1 = AccessTools.PropertyGetter(typeof(WizardPortraitSlotManager), "transform");
         MethodInfo method2 = AccessTools.PropertyGetter(typeof(Vector3), "up");

@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -18,59 +19,70 @@ internal static class WizardBattlePortraitSlotPatches
         __result &= card.Anim is WizardCardAnimationController;
     }
     [HarmonyTranspiler, HarmonyPatch("OnOtherCardResolve", MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
-        MethodInfo method2 = AccessTools.Method(typeof(ViewManager), nameof(ViewManager.SwitchToView));
-        CodeInstruction code1 = CodeInstruction.CallClosure<Action<MagnificusDuelDisk>>(instance =>
+        List<CodeInstruction> list = instructions.ToList();
+        MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), "OnCardPlayed");
+        MethodInfo method2 = AccessTools.Method(typeof(ViewManager), "SwitchToView");
+        for (int i = 1; i < list.Count; i++)
         {
-            if (instance != null)
+            if (list[i].Calls(method1)) // MagnificusDuelDisk.OnCardPlayed
             {
-                instance.OnCardPlayed();
-                return;
+                Label label1 = generator.DefineLabel();
+                Label label2 = generator.DefineLabel();
+                yield return new CodeInstruction(OpCodes.Nop) { labels = list[i].labels };
+                yield return new CodeInstruction(OpCodes.Dup);
+                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return CodeInstruction.CallClosure<Action<MagnificusDuelDisk>>(instance =>
+                {
+                    AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
+                });
+                yield return new CodeInstruction(OpCodes.Br, label2);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label1 } };
+                yield return new CodeInstruction(list[i]) { labels = { } };
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label2 } };
             }
-            AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
-        });
-        CodeInstruction code2 = CodeInstruction.CallClosure<Action<ViewManager, View, bool, bool>>((instance, view, immediate, lockAfter) =>
-        {
-            if (SaveManager.saveFile.IsMagnificus)
+            else if (list[i].Calls(method2)) // ViewManager.SwitchToView
             {
-                instance.SwitchToView(view, immediate, lockAfter);
+                Label label1 = generator.DefineLabel();
+                Label label2 = generator.DefineLabel();
+                yield return new CodeInstruction(OpCodes.Nop) { labels = list[i].labels };
+                yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(SaveManager), "saveFile"));
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(SaveFile), "IsMagnificus"));
+                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Br, label2);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label1 } };
+                yield return new CodeInstruction(list[i]) { labels = { } };
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label2 } };
             }
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method1))
+            else
             {
-                codes[i].opcode = code1.opcode;
-                codes[i].operand = code1.operand;
-            }
-            else if (codes[i].Calls(method2))
-            {
-                codes[i].opcode = code2.opcode;
-                codes[i].operand = code2.operand;
+                yield return list[i];
             }
         }
-        return codes;
     }
     [HarmonyTranspiler, HarmonyPatch("SummonAnimation", MethodType.Enumerator)]
-    private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        List<CodeInstruction> codes = instructions.ToList();
-        MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });
-        CodeInstruction code = CodeInstruction.CallClosure<Func<string, GameObject>>(pathName =>
+        List<CodeInstruction> list = instructions.ToList();
+        MethodInfo method = AccessTools.Method(typeof(ResourceBank), "Get", new[] { typeof(string) }, new[] { typeof(GameObject) });
+        for (int i = 1; i < list.Count; i++)
         {
-            return ResourceBank.Get<GameObject>(pathName) ?? ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-        });
-        for (int i = 0; i < codes.Count; i++)
-        {
-            if (codes[i].Calls(method))
+            yield return list[i];
+            if (list[i].Calls(method) && list[i - 1].opcode != OpCodes.Ldstr) // ResourceBank.Get<GameObject>
             {
-                codes[i].opcode = code.opcode;
-                codes[i].operand = code.operand;
+                Label label1 = generator.DefineLabel();
+                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                yield return new CodeInstruction(OpCodes.Pop);
+                yield return new CodeInstruction(OpCodes.Ldstr, "Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
+                yield return new CodeInstruction(OpCodes.Call, method);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label1 } };
             }
         }
-        return codes;
     }
 }

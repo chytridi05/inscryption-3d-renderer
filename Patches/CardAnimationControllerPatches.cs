@@ -258,27 +258,26 @@ internal static class CardAnimationControllerPatches
             // TODO: implement for wizard card animation controllers
         }
     }
-    [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), "PlayAttackAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayHitAnimation")]
-    private static void WizardPlayAttackAnimation(WizardCardAnimationController __instance)
+    [HarmonyPostfix, HarmonyPatch(typeof(WizardCardAnimationController), "WizardPortrait", MethodType.Getter)]
+    private static void WizardPlayAttackAnimation(WizardCardAnimationController __instance, WizardBattle3DPortrait __result)
     {
-        if (__instance.WizardPortrait == null)
+        if (__result == null)
         {
             GameObject obj = new("Wizard3DPortrait");
             obj.SetActive(false);
-            __instance.WizardPortrait = obj.AddComponent<WizardBattle3DPortrait>();
-            __instance.WizardPortrait.gemType = __instance.Card.Info.gemsCost != null && __instance.Card.Info.gemsCost.Count != 0 ? __instance.Card.Info.gemsCost.First() : (GemType)3;
-            __instance.WizardPortrait.anim = __instance.GetComponent<Animator>();
-            __instance.WizardPortrait.projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
-            __instance.WizardPortrait.projectileSpawnPoint = new GameObject("SpawnPoint").transform;
+            __result = __instance.WizardPortrait = obj.AddComponent<WizardBattle3DPortrait>();
+            __result.gemType = __instance.Card.Info.gemsCost != null && __instance.Card.Info.gemsCost.Count != 0 ? __instance.Card.Info.gemsCost.First() : (GemType)3;
+            __result.projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
+            __result.projectileSpawnPoint = new GameObject("SpawnPoint").transform;
             // TODO: assign proper value to transform.localPosition
-            __instance.WizardPortrait.projectileSpawnPoint.SetParent(obj.transform);
-            __instance.WizardPortrait.projectileImpactPoint = new GameObject("ImpactPoint").transform;
+            __result.projectileSpawnPoint.SetParent(obj.transform);
+            __result.projectileImpactPoint = new GameObject("ImpactPoint").transform;
             // TODO: assign proper value to transform.localPosition
-            __instance.WizardPortrait.projectileImpactPoint.SetParent(obj.transform);
+            __result.projectileImpactPoint.SetParent(obj.transform);
             if (__instance.PlayableCard != null && __instance.PlayableCard.OnBoard)
             {
                 WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.PlayableCard.Slot);
-                portraitSlot.WizardPortrait = __instance.WizardPortrait;
+                portraitSlot.WizardPortrait = __result;
             }
             obj.transform.SetParent(__instance.transform);
         }

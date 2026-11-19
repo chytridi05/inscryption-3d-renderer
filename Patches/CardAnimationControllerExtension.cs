@@ -12,6 +12,17 @@ public static class CardAnimationControllerExtension
     extension(CardAnimationController __instance)
     {
         public Transform WeaponParent => (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).WeaponParent;
+        public WizardBattle3DPortrait WizardPortrait
+        {
+            get
+            {
+                return (__instance as WizardCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<WizardCardAnimationController>(true)).WizardPortrait;
+            }
+            set
+            {
+                (__instance as WizardCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<WizardCardAnimationController>(true)).WizardPortrait = value;
+            }
+        }
     }
     public static void PlayGlitchOutAnimation(this CardAnimationController __instance)
     {
