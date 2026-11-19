@@ -85,7 +85,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             foreach (CardAnimationController item in anims)
             {
-                if (item is CardAnimationController3D item2)
+                if (!item.enabled && item is CardAnimationController3D item2)
                 {
                     float yPos = value;
                     if (item2 is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
@@ -173,10 +173,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
         });
     }
-    public T SetAnim<T>(Action<T> action = null) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T)) as T;
-    public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null)
+    public T SetAnim<T>(Action<T> action = null, bool includeDerivedTypes = false) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T), includeDerivedTypes) as T;
+    public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null, bool includeDerivedTypes = false)
     {
-        CardAnimationController @new = AddAnim(type);
+        CardAnimationController @new = AddAnim(type, null, includeDerivedTypes);
         if (@new.enabled == true)
         {
             action?.Invoke(@new);
@@ -366,8 +366,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
         action.Invoke(@new);
         return @new;
     }
-    public T AddAnim<T>(bool includeDerivedTypes = false, Action < T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), includeDerivedTypes, x => action?.Invoke(x as T)) as T;
-    public CardAnimationController AddAnim(Type type, bool includeDerivedTypes = false, Action<CardAnimationController> action = null)
+    public T AddAnim<T>(bool includeDerivedTypes = false, Action<T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), x => action?.Invoke(x as T), includeDerivedTypes) as T;
+    public CardAnimationController AddAnim(Type type, Action<CardAnimationController> action = null, bool includeDerivedTypes = false)
     {
         CardAnimationController anim = GetAnim(type, includeDerivedTypes);
         if (anim != null)

@@ -9,6 +9,10 @@ namespace DiskCardGame.Patches;
 public static class CardAnimationControllerExtension
 {
     public static T ValidateComponent<T>(this Component __instance) where T : Component => __instance.GetComponent<T>() ?? __instance.gameObject.AddComponent<T>();
+    extension(CardAnimationController __instance)
+    {
+        public Transform WeaponParent => (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).WeaponParent;
+    }
     public static void PlayGlitchOutAnimation(this CardAnimationController __instance)
     {
         if (__instance is PaperCardAnimationController)
@@ -75,7 +79,15 @@ public static class CardAnimationControllerExtension
     {
         (__instance as DiskCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true)).SetHologramShown(shown, hologramMaterial);
     }
-    [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PaperCardAnimationController), "PlayGlitchOutAnimation")]
+    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), "SetRendererYPos")]
+    private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
+    {
+        if (__instance.enabled)
+        {
+            __instance.ValidateComponent<CardAnimationControllerManager>().intendedRendererYPos = yPos;
+        }
+    }
+    [HarmonyPrefix, HarmonyPriority(0), HarmonyPatch(typeof(PaperCardAnimationController), "PlayGlitchOutAnimation")]
     private static bool PlayGlitchOutAnimation(CardAnimationController __instance, bool __runOriginal)
     {
         if (__runOriginal)

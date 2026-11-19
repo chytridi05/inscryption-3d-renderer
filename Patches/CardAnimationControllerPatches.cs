@@ -250,15 +250,6 @@ internal static class CardAnimationControllerPatches
     {
         return __instance != null && __instance.cardRenderer != null;
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), "SetRendererYPos")]
-    private static void SetRendererYPos(CardAnimationController3D __instance, float yPos)
-    {
-        if (__instance.enabled)
-        {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.intendedRendererYPos = yPos;
-        }
-    }
     [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), "NegationEffect")]
     private static void NegationEffect(CardAnimationController __instance, bool strong)
     {
