@@ -386,67 +386,6 @@ internal static class CardAnimationControllerPatches
             }
         }
     }
-    [HarmonyPatch]
-    private static class ExtendedPatches
-    {
-        [HarmonyTargetMethods]
-        private static IEnumerable<MethodBase> TargetMethods()
-        {
-            yield return AccessTools.Method(typeof(BountyHunter), nameof(BountyHunter.Awake));
-            yield return AccessTools.Method(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard));
-            yield return AccessTools.Method(typeof(DiskTalkingCard), nameof(DiskTalkingCard.SetWeaponMesh));
-            yield return AccessTools.Method(typeof(FishHookGrab), nameof(FishHookGrab.SetHookTargetSlot));
-            yield return AccessTools.Method(typeof(HologramPortrait), nameof(HologramPortrait.ApplyAppearance));
-            yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeStartSniperAbility));
-            yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
-            yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
-            yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Latch), nameof(Latch.OnPreDeathAnimation)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
-            yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
-            foreach (Type type in typeof(TelegrapherBossOpponent).GetNestedTypes(AccessTools.all).Append(typeof(TelegrapherBossOpponent)))
-            {
-                foreach (MethodInfo method in AccessTools.GetDeclaredMethods(type))
-                {
-                    if (method.Name.StartsWith($"<{nameof(TelegrapherBossOpponent.SendCardSequence)}>", StringComparison.Ordinal) && PatchProcessor.GetOriginalInstructions(method).Any(code => code.Is(OpCodes.Isinst, typeof(DiskCardAnimationController))))
-                    {
-                        yield return method;
-                    }
-                }
-            }
-        }
-        [HarmonyTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            MethodInfo method = AccessTools.Method(typeof(ExtendedPatches), nameof(Resolve));
-            foreach (CodeInstruction code in instructions)
-            {
-                if (code.opcode == OpCodes.Isinst && code.operand is Type type && (type == typeof(PaperCardAnimationController) || type == typeof(DiskCardAnimationController) || type == typeof(GravestoneCardAnimationController)))
-                {
-                    code.opcode = OpCodes.Call;
-                    code.operand = method.MakeGenericMethod(type);
-                }
-                yield return code;
-            }
-        }
-        private static T Resolve<T>(CardAnimationController instance) where T : CardAnimationController3D
-        {
-            if (instance == null)
-            {
-                return null;
-            }
-            if (instance is T anim)
-            {
-                return anim;
-            }
-            return instance.GetComponent<CardAnimationControllerManager>()?.AddAnim<T>();
-        }
-    }
 }
 
 

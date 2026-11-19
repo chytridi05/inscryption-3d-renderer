@@ -1,4 +1,6 @@
 ﻿using HarmonyLib;
+using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -88,5 +90,145 @@ public static class CardAnimationControllerExtension
             }
         }
         return false;
+    }
+}
+
+[HarmonyPatch]
+internal static class CardAnimationControllerExtensionPatches
+{
+    [HarmonyTargetMethods]
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(BountyHunter), nameof(BountyHunter.Awake));
+        yield return AccessTools.Method(typeof(ChessboardEnemyBattleSequencer), nameof(ChessboardEnemyBattleSequencer.GlitchOutCard));
+        yield return AccessTools.Method(typeof(DiskTalkingCard), nameof(DiskTalkingCard.SetWeaponMesh));
+        yield return AccessTools.Method(typeof(FishHookGrab), nameof(FishHookGrab.SetHookTargetSlot));
+        yield return AccessTools.Method(typeof(HologramPortrait), nameof(HologramPortrait.ApplyAppearance));
+        yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeStartSniperAbility));
+        yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
+        yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
+        yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Latch), nameof(Latch.OnPreDeathAnimation)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(ModifySideDeckSequencer), nameof(ModifySideDeckSequencer.CreateAndInsertCard)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.ShowCardBlocked)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
+        yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
+        // TODO: complete all vanilla references to temple-unique methods here, as from PlayGlitchOutAnimation to SetHologramShown
+    }
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        List<CodeInstruction> list = instructions.ToList();
+        for (int i = 0; i < list.Count; i++)
+        {
+            if ((list[i].opcode != OpCodes.Call && list[i].opcode != OpCodes.Callvirt) || list[i].operand is not MethodInfo method || method.IsStatic || !method.IsPublic ||
+                method.DeclaringType is not Type declaringType || !declaringType.IsSubclassOf(typeof(CardAnimationController3D)) || !method.Equals(method.GetBaseDefinition()) || (method.CallingConvention & CallingConventions.VarArgs) != 0)
+            {
+                continue;
+            }
+            MethodInfo replacement = typeof(CardAnimationControllerExtension).GetMethod(method.Name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            if (replacement == null)
+            {
+                continue;
+            }
+            bool constrained = false;
+            for (int j = i - 1; j >= 0 && list[j].opcode.OpCodeType == OpCodeType.Prefix; j--)
+            {
+                if (list[j].opcode == OpCodes.Constrained)
+                {
+                    constrained = true;
+                    break;
+                }
+            }
+            if (constrained)
+            {
+                continue;
+            }
+            int depth = method.GetParameters().Length;
+            bool canTrace = list[i].labels.Count == 0 && list[i].blocks.Count == 0;
+            for (int j = i - 1; canTrace && j >= 0; j--)
+            {
+                if (list[j].labels.Count > 0 || list[j].blocks.Count > 0)
+                {
+                    break;
+                }
+                int pop;
+                int push;
+                if (list[j].opcode == OpCodes.Call || list[j].opcode == OpCodes.Callvirt || list[j].opcode == OpCodes.Newobj)
+                {
+                    if (list[j].operand is not MethodBase called || (called.CallingConvention & CallingConventions.VarArgs) != 0)
+                    {
+                        break;
+                    }
+                    pop = called.GetParameters().Length;
+                    if (list[j].opcode != OpCodes.Newobj && !called.IsStatic)
+                    {
+                        pop++;
+                    }
+                    push = list[j].opcode == OpCodes.Newobj || (called is MethodInfo calledMethod && calledMethod.ReturnType != typeof(void)) ? 1 : 0;
+                }
+                else
+                {
+                    if (list[j].opcode.FlowControl != FlowControl.Next)
+                    {
+                        break;
+                    }
+                    pop = list[j].opcode.StackBehaviourPop switch
+                    {
+                        StackBehaviour.Pop0 => 0,
+                        StackBehaviour.Pop1 => 1,
+                        StackBehaviour.Popi => 1,
+                        StackBehaviour.Popref => 1,
+                        StackBehaviour.Pop1_pop1 => 2,
+                        StackBehaviour.Popi_pop1 => 2,
+                        StackBehaviour.Popi_popi => 2,
+                        StackBehaviour.Popi_popi8 => 2,
+                        StackBehaviour.Popi_popr4 => 2,
+                        StackBehaviour.Popi_popr8 => 2,
+                        StackBehaviour.Popref_pop1 => 2,
+                        StackBehaviour.Popref_popi => 2,
+                        StackBehaviour.Popi_popi_popi => 3,
+                        StackBehaviour.Popref_popi_pop1 => 3,
+                        StackBehaviour.Popref_popi_popi => 3,
+                        StackBehaviour.Popref_popi_popi8 => 3,
+                        StackBehaviour.Popref_popi_popr4 => 3,
+                        StackBehaviour.Popref_popi_popr8 => 3,
+                        StackBehaviour.Popref_popi_popref => 3,
+                        _ => -1
+                    };
+                    push = list[j].opcode.StackBehaviourPush switch
+                    {
+                        StackBehaviour.Push0 => 0,
+                        StackBehaviour.Push1_push1 => 2,
+                        StackBehaviour.Push1 => 1,
+                        StackBehaviour.Pushi => 1,
+                        StackBehaviour.Pushi8 => 1,
+                        StackBehaviour.Pushr4 => 1,
+                        StackBehaviour.Pushr8 => 1,
+                        StackBehaviour.Pushref => 1,
+                        _ => -1
+                    };
+                    if (pop < 0 || push < 0)
+                    {
+                        break;
+                    }
+                }
+                if (depth < push)
+                {
+                    if (list[j].opcode == OpCodes.Isinst && list[j].operand is Type castType && declaringType.IsAssignableFrom(castType))
+                    {
+                        list[j].operand = typeof(CardAnimationController);
+                    }
+                    break;
+                }
+                depth += pop - push;
+            }
+            list[i].opcode = OpCodes.Call;
+            list[i].operand = replacement;
+        }
+        return list;
     }
 }
