@@ -333,7 +333,7 @@ public class Plugin : BaseUnityPlugin
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
     private static void NewRun(AscensionSaveData __instance)
     {
-        foreach (CardInfo card in __instance.currentRun.playerDeck.Cards)
+        foreach (CardInfo card in __instance.currentRun.playerDeck.Cards.ToArray())
         {
             __instance.currentRun.playerDeck.RemoveCard(card);
         }
