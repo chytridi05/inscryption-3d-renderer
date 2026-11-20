@@ -52,7 +52,10 @@ public static class CardAnimationControllerExtension
     }
     public static void PlayBloodCostParticles(this CardAnimationController __instance)
     {
-        (__instance as PaperCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true)).PlayBloodCostParticles();
+        if (__instance is CardAnimationController3D)
+        {
+            (__instance as PaperCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<PaperCardAnimationController>(true)).PlayBloodCostParticles();
+        }
     }
     public static void SetMarkedForFishHook(this CardAnimationController __instance, bool marked)
     {
@@ -152,7 +155,7 @@ internal static class CardAnimationControllerExtensionPatches
             {
                 continue;
             }
-            MethodInfo replacement = typeof(CardAnimationControllerExtension).GetMethod(method.Name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            MethodInfo replacement = typeof(CardAnimationControllerExtension).GetMethod(method.Name, BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly);
             if (replacement == null)
             {
                 continue;

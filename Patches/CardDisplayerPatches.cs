@@ -26,13 +26,9 @@ internal static class CardDisplayerPatches
             }
         }
     }
-    [HarmonyFinalizer, HarmonyPatch(nameof(CardDisplayer3D.GetEmissivePortrait))]
-    private static Exception GetEmissivePortrait(Exception __exception, ref Sprite __result)
+    [HarmonyPrefix, HarmonyPatch(nameof(CardDisplayer3D.GetEmissivePortrait))]
+    private static bool GetEmissivePortrait(Sprite mainPortrait)
     {
-        if (__exception != null)
-        {
-            __result = null;
-        }
-        return null;
+        return mainPortrait != null;
     }
 }

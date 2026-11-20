@@ -8,49 +8,66 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardBattle3DPortrait))]
 internal static class WizardBattlePortraitPatches
 {
-    [HarmonyTranspiler, HarmonyPatch("PlayAttackAnimation")]
-    private static IEnumerable<CodeInstruction> PlayAttackAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+    [HarmonyPrefix, HarmonyPatch(nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
+    private static bool PlayAttackAnimation(WizardBattle3DPortrait __instance, Action impactCallback, bool attackPlayer, CardSlot target)
     {
-        MethodInfo method1 = AccessTools.PropertyGetter(typeof(WizardPortraitSlotManager), "transform");
-        MethodInfo method2 = AccessTools.PropertyGetter(typeof(Vector3), "up");
-        foreach (CodeInstruction item in instructions)
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        WizardBattlePortraitSlot slot = manager != null && target != null ? manager.GetPortraitSlotForCardSlot(target) : null;
+        WizardBattle3DPortrait portrait = slot != null && WizardBattlePortraitSlotPatches.HasPortraitFor(slot, target.Card) ? slot.WizardPortrait : null;
+        if (__instance.anim != null && slot != null && (attackPlayer ? SaveManager.SaveFile.IsMagnificus : portrait != null))
         {
-            yield return item;
-            if (item.IsLdarg(2))
+            return true;
+        }
+        __instance.projectileImpactCallback = impactCallback;
+        __instance.projectileTargetSlot = slot;
+        if (!attackPlayer && portrait != null)
+        {
+            __instance.projectileDestination = portrait.ProjectileImpactPoint;
+        }
+        else if (slot != null)
+        {
+            float scale = slot.transform.TransformVector(Vector3.up).magnitude;
+            __instance.projectileDestination = slot.transform.position + Vector3.up * (5f * scale);
+        }
+        else if (target != null)
+        {
+            Transform quad = target.transform.Find("Quad");
+            float scale = quad != null ? quad.TransformVector(Vector3.right).magnitude / 6.967659f : 1f;
+            __instance.projectileDestination = target.transform.position + Vector3.up * (5f * scale);
+        }
+        else
+        {
+            __instance.projectileDestination = __instance.projectileSpawnPoint.position;
+        }
+        if (__instance.anim != null)
+        {
+            __instance.anim.SetTrigger("attack");
+        }
+        return false;
+    }
+    [HarmonyPatch]
+    private static class ProjectileImpactPatch
+    {
+        [HarmonyTargetMethod]
+        private static MethodBase TargetMethod()
+        {
+            return AccessTools.Method(AccessTools.Inner(typeof(WizardBattle3DPortrait), "<>c__DisplayClass22_0"), "<OnFireProjectileKeyframe>b__0");
+        }
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            MethodInfo original = AccessTools.Method(typeof(WizardBattlePortraitSlot), nameof(WizardBattlePortraitSlot.PlayProjectileImpact));
+            return instructions.MethodReplacer(original, AccessTools.Method(typeof(ProjectileImpactPatch), nameof(PlayProjectileImpact)));
+        }
+        private static void PlayProjectileImpact(WizardBattlePortraitSlot slot, Vector3 position, GemType gemType)
+        {
+            if (slot != null)
             {
-                yield return new CodeInstruction(OpCodes.Ldarg_0);
-                yield return CodeInstruction.LoadField(typeof(WizardBattle3DPortrait), "projectileTargetSlot");
-                yield return CodeInstruction.CallClosure<Func<bool, WizardBattlePortraitSlot, bool>>((attackPlayer, slot) =>
-                {
-                    return attackPlayer || slot == null || slot.WizardPortrait == null;
-                });
+                slot.PlayProjectileImpact(position, gemType);
             }
-            else if (item.Calls(method1))
+            else
             {
-                Label label = generator.DefineLabel();
-                yield return new CodeInstruction(OpCodes.Dup);
-                yield return new CodeInstruction(OpCodes.Brtrue, label);
-                yield return new CodeInstruction(OpCodes.Pop);
-                yield return new CodeInstruction(OpCodes.Ldarg_3);
-                yield return CodeInstruction.Call(typeof(CardSlot), "transform");
-                yield return new CodeInstruction(OpCodes.Nop)
-                {
-                    labels = { label }
-                };
-            }
-            else if (item.Calls(method2))
-            {
-                yield return new CodeInstruction(OpCodes.Ldarg_0);
-                yield return new CodeInstruction(OpCodes.Ldarg_3);
-                yield return CodeInstruction.CallClosure<Func<Vector3, WizardBattle3DPortrait, CardSlot, Vector3>>((vector, instance, target) =>
-                {
-                    if (instance.projectileTargetSlot == null)
-                    {
-                        Transform renderer = target.transform.Find("Quad").GetComponent<Renderer>().transform;
-                        return vector * renderer.TransformVector(Vector3.right).magnitude / 6.967659f;
-                    }
-                    return vector * instance.projectileTargetSlot.transform.TransformVector(Vector3.up).magnitude;
-                });
+                AudioController.Instance.PlaySound3D("wizard_projectileimpact", MixerGroup.TableObjectsSFX, position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
             }
         }
     }
@@ -70,81 +87,6 @@ internal static class WizardBattlePortraitPatches
                     return gemType == GemType.Green ? color : GameColors.Instance.lightGray;
                 });
             }
-        }
-    }
-    [HarmonyTranspiler, HarmonyPatch("PlayAttackAnimation"), HarmonyPriority(Priority.Low)]
-    private static IEnumerable<CodeInstruction> UseNullPropagation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
-    {
-        List<CodeInstruction> list = instructions.ToList();
-        for (int i = 0; i < list.Count; i++)
-        {
-            if ((list[i].opcode != OpCodes.Call && list[i].opcode != OpCodes.Callvirt) || !(list[i].operand is MethodInfo info) || info.IsStatic || info.DeclaringType == null || (!typeof(WizardPortraitSlotManager).IsAssignableFrom(info.DeclaringType) && !typeof(Animator).IsAssignableFrom(info.DeclaringType)))
-            {
-                yield return list[i];
-                continue;
-            }
-            if (i > 0 && (list[i - 1].opcode == OpCodes.Constrained || list[i - 1].opcode == OpCodes.Tailcall || list[i - 1].opcode == OpCodes.Readonly || list[i - 1].opcode == OpCodes.Volatile || list[i - 1].opcode == OpCodes.Unaligned))
-            {
-                yield return list[i];
-                continue;
-            }
-            if (list[i].blocks.Count > 0)
-            {
-                yield return list[i];
-                continue;
-            }
-            ParameterInfo[] parameters = info.GetParameters();
-            Type returnType = info.ReturnType;
-            if (info.ContainsGenericParameters || parameters.Any(p => p.ParameterType.IsByRef || p.ParameterType.IsPointer || p.ParameterType.ContainsGenericParameters) || returnType.IsByRef || returnType.IsPointer || returnType.ContainsGenericParameters)
-            {
-                yield return list[i];
-                continue;
-            }
-            Label invoke = generator.DefineLabel();
-            Label end = generator.DefineLabel();
-            LocalBuilder[] locals = parameters.Select(p => generator.DeclareLocal(p.ParameterType)).ToArray();
-            yield return new CodeInstruction(OpCodes.Nop)
-            {
-                labels = list[i].labels
-            };
-            for (int j = locals.Length - 1; j >= 0; j--)
-            {
-                yield return new CodeInstruction(OpCodes.Stloc, locals[j]);
-            }
-            yield return new CodeInstruction(OpCodes.Dup);
-            yield return new CodeInstruction(OpCodes.Brtrue, invoke);
-            yield return new CodeInstruction(OpCodes.Pop);
-            if (returnType != typeof(void))
-            {
-                if (returnType.IsValueType)
-                {
-                    LocalBuilder result = generator.DeclareLocal(returnType);
-                    yield return new CodeInstruction(OpCodes.Ldloca, result);
-                    yield return new CodeInstruction(OpCodes.Initobj, returnType);
-                    yield return new CodeInstruction(OpCodes.Ldloc, result);
-                }
-                else
-                {
-                    yield return new CodeInstruction(OpCodes.Ldnull);
-                }
-            }
-            yield return new CodeInstruction(OpCodes.Br, end);
-            yield return new CodeInstruction(OpCodes.Nop)
-            {
-                labels = { invoke }
-            };
-            for (int j = 0; j < locals.Length; j++)
-            {
-                yield return new CodeInstruction(OpCodes.Ldloc, locals[j]);
-            }
-            yield return new CodeInstruction(list[i])
-            {
-                labels = new()
-            };
-            yield return new CodeInstruction(OpCodes.Nop)
-            {
-                labels = { end }
-            };
         }
     }
 }

@@ -47,20 +47,37 @@ internal static class CardPatches
             }
         }
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
-    private static void UnassignFromSlot(PlayableCard __instance)
+    [HarmonyPrefix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
+    private static void CapturePortraitSlot(PlayableCard __instance, out WizardBattlePortraitSlot __state)
     {
-        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        __state = null;
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        if (manager != null && __instance.OnBoard && __instance.Slot.Card == __instance)
+        {
+            __state = manager.GetPortraitSlotForCardSlot(__instance.Slot);
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
+    private static void UnassignFromSlot(WizardBattlePortraitSlot __state)
+    {
+        if (__state != null && __state.CardSlot != null && __state.CardSlot.Card == null)
+        {
+            WizardBattlePortraitSlotPatches.ReleasePortrait(__state);
+        }
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.SetInfo))]
+    private static void RefreshWizardPortraitPanel(PlayableCard __instance)
+    {
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        if (manager == null || !__instance.OnBoard || __instance.Slot.IsPlayerSlot)
         {
             return;
         }
-        if (__instance.OnBoard)
+        WizardBattlePortraitSlot slot = manager.GetPortraitSlotForCardSlot(__instance.Slot);
+        if (WizardBattlePortraitSlotPatches.HasPortraitFor(slot, __instance))
         {
-            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.Slot);
-            if (portraitSlot.WizardPortrait != null)
-            {
-                portraitSlot.WizardPortrait.CleanUpAndDestroy();
-            }
+            slot.ShowStatsPanel();
         }
     }
 }

@@ -1,7 +1,6 @@
 global using static DiskCardGame.Plugin;
 
 using BepInEx;
-using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
@@ -42,9 +41,26 @@ public class Plugin : BaseUnityPlugin
         Config.UsingDiskExplosive = base.Config.Bind("Renderer", "Using Disk Explosive", true, "Toggle whether to use disk renderer for explosive.").Value;
         Config.UsingDiskLatchAbility = base.Config.Bind("Renderer", "Using Disk Latch Ability", true, "Toggle whether to use disk renderer for latch ability.").Value;
         Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render wizard 3d portraits on board.").Value;
-        harmony.PatchAll(Assembly.GetExecutingAssembly());
+        ApplyPatches();
         SceneManager.sceneLoaded += OnSceneLoaded;
         Logger.LogInfo("Loaded " + NAME + " " + VERSION);
+    }
+    private static void ApplyPatches()
+    {
+        AppDomain.CurrentDomain.AssemblyResolve += ResolveEmitAssembly;
+        try
+        {
+            harmony.PatchAll(typeof(Plugin).Assembly);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.AssemblyResolve -= ResolveEmitAssembly;
+        }
+    }
+    private static Assembly ResolveEmitAssembly(object sender, ResolveEventArgs args)
+    {
+        Assembly runtimeAssembly = typeof(object).Assembly;
+        return args.RequestingAssembly == typeof(Plugin).Assembly && new AssemblyName(args.Name).Name == "System.Reflection.Emit.ILGeneration" && runtimeAssembly.GetName().Name == "mscorlib" ? runtimeAssembly : null;
     }
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -104,14 +120,14 @@ public class Plugin : BaseUnityPlugin
                     {
                         Transform child = abilityIcons2.transform.GetChild(0);
                         child.SetParent(abilityIcons1.transform, true);
-                    }
-                    foreach (AbilityIconInteractable item in abilityIcons2.GetComponentsInChildren<AbilityIconInteractable>())
-                    {
-                        item.OriginalLocalPosition = item.transform.localPosition;
+                        foreach (AbilityIconInteractable item in child.GetComponentsInChildren<AbilityIconInteractable>(true))
+                        {
+                            item.OriginalLocalPosition = item.transform.localPosition;
+                        }
                     }
                     Destroy(abilityIcons2.gameObject);
-                    displayer.costTextures = CardRenderCameras[1].cardDisplayer.costTextures;
-                    displayer.boneCostTextures = CardRenderCameras[1].cardDisplayer.boneCostTextures;
+                    displayer.costTextures = CardRenderCameras[0].cardDisplayer.costTextures;
+                    displayer.boneCostTextures = CardRenderCameras[0].cardDisplayer.boneCostTextures;
                 }
                 RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
                 RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
@@ -195,6 +211,7 @@ public class Plugin : BaseUnityPlugin
         }
     }
 #if DEBUG
+    // TODO: provide a complete hotkey list for debugging card animations
     private void Update()
     {
         if (Singleton<BoardManager>.Instance != null)

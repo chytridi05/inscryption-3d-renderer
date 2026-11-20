@@ -13,23 +13,42 @@ namespace DiskCardGame.Patches;
 internal static class CardAnimationControllerPatches
 {
     [HarmonyPostfix, HarmonyPatch("PlayAttackAnimation", new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
-    private static void PlayAttackAnimation(CardAnimationController __instance)
+    private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot)
     {
-        if (__instance is WizardCardAnimationController anim && anim.WizardPortrait.anim == __instance.GetComponent<Animator>())
+        if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
         {
-            anim.WizardPortrait.OnFireProjectileKeyframe();
+            GameObject projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
+            if (targetSlot == null || projectilePrefab == null)
+            {
+                anim.OnAttackImpact();
+                return;
+            }
+            GameObject source = new("WizardProjectileSource");
+            source.SetActive(false);
+            source.transform.SetParent(anim.transform);
+            source.transform.position = anim.cardRenderer.bounds.center;
+            WizardBattle3DPortrait projectile = source.AddComponent<WizardBattle3DPortrait>();
+            List<GemType> gemsCost = anim.Card.Info.gemsCost;
+            projectile.gemType = gemsCost != null && gemsCost.Count > 0 ? gemsCost[0] : (GemType)3;
+            projectile.projectilePrefab = projectilePrefab;
+            projectile.projectileSpawnPoint = source.transform;
+            projectile.PlayAttackAnimation(anim.OnAttackImpact, attackPlayer, targetSlot);
+            projectile.OnFireProjectileKeyframe();
+            UnityEngine.Object.Destroy(source, 1f);
         }
     }
     [HarmonyPostfix, HarmonyPatch("SetFaceDown")]
     private static void SetFaceDown(CardAnimationController __instance, bool faceDown, bool immediate = false)
     {
-        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.faceDown = faceDown;
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.ValidateComponent<CardAnimationControllerManager>().faceDown = faceDown;
+        }
     }
     [HarmonyPrefix, HarmonyPatch("ExitBoard")]
     private static void ExitBoard(CardAnimationController __instance, float tweenLength, Vector3 destinationOffset)
     {
-        if (__instance is not DiskCardAnimationController)
+        if (__instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             __instance.StartCoroutine(__instance.ClearLatchAbility());
         }
@@ -37,22 +56,23 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("SetCardRendererFlipped"), HarmonyPatch(typeof(DiskCardAnimationController), "SetCardRendererFlipped"), HarmonyPatch(typeof(GravestoneCardAnimationController), "SetCardRendererFlipped")]
     private static void SetCardRendererFlipped(CardAnimationController __instance, bool flipped)
     {
-        if (__instance.enabled)
+        if (__instance is CardAnimationController3D && __instance.enabled)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.flipped = flipped;
+            __instance.ValidateComponent<CardAnimationControllerManager>().flipped = flipped;
         }
     }
     [HarmonyPostfix, HarmonyPatch("FakeFlipFacedown")]
     private static void FakeFlipFacedown(CardAnimationController __instance, bool immediate = false)
     {
-        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.faceDown = true;
+        if (__instance is CardAnimationController3D)
+        {
+            __instance.ValidateComponent<CardAnimationControllerManager>().faceDown = true;
+        }
     }
     [HarmonyPrefix, HarmonyPatch("SetMarkedForSacrifice")]
     private static void SetMarkedForSacrifice(CardAnimationController __instance, bool marked)
     {
-        if (__instance.sacrificeMarker == null)
+        if (__instance is CardAnimationController3D && __instance.sacrificeMarker == null)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<PaperCardAnimationController>(true, x =>
@@ -64,7 +84,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPrefix, HarmonyPatch("SetSacrificeHoverMarkerShown")]
     private static void SetSacrificeHoverMarkerShown(CardAnimationController __instance, bool shown)
     {
-        if (__instance.sacrificeHoveringMarker == null)
+        if (__instance is CardAnimationController3D && __instance.sacrificeHoveringMarker == null)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<PaperCardAnimationController>(true, x =>
@@ -110,7 +130,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("SetShielded")]
     private static void SetShielded(CardAnimationController __instance, bool shielded)
     {
-        if (Config.UsingDiskShielded && __instance is not DiskCardAnimationController)
+        if (Config.UsingDiskShielded && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<DiskCardAnimationController>(true).SetShielded(shielded);
@@ -119,7 +139,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("SetOverclocked")]
     private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
     {
-        if (Config.UsingDiskOverclocked && __instance is not DiskCardAnimationController)
+        if (Config.UsingDiskOverclocked && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<DiskCardAnimationController>(true).SetOverclocked(overclocked);
@@ -128,7 +148,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("SetExplosive")]
     private static void SetExplosive(CardAnimationController __instance, bool explosive)
     {
-        if (Config.UsingDiskExplosive && __instance is not DiskCardAnimationController)
+        if (Config.UsingDiskExplosive && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<DiskCardAnimationController>(true).SetExplosive(explosive);
@@ -137,7 +157,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("ShowLatchAbility")]
     private static void ShowLatchAbility(CardAnimationController __instance)
     {
-        if (Config.UsingDiskLatchAbility && __instance is not DiskCardAnimationController)
+        if (Config.UsingDiskLatchAbility && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<DiskCardAnimationController>(true).ShowLatchAbility();
@@ -147,7 +167,7 @@ internal static class CardAnimationControllerPatches
     private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
     {
         yield return original;
-        if (Config.UsingDiskLatchAbility && __instance is not DiskCardAnimationController)
+        if (Config.UsingDiskLatchAbility && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             yield return manager.GetAnim<DiskCardAnimationController>(true)?.ClearLatchAbility();
@@ -156,7 +176,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("PlayLandOnBoardEffects")]
     private static void PlayLandOnBoardEffects(CardAnimationController __instance)
     {
-        if (Config.UsingPaperDustParticles && __instance is not PaperCardAnimationController)
+        if (Config.UsingPaperDustParticles && __instance is CardAnimationController3D and not PaperCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<PaperCardAnimationController>(true).PlayLandOnBoardEffects();
@@ -165,7 +185,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("PlaySacrificeParticles")]
     private static void PlaySacrificeParticles(CardAnimationController __instance)
     {
-        if (Config.UsingPaperSacrificeParticles && __instance is not PaperCardAnimationController)
+        if (Config.UsingPaperSacrificeParticles && __instance is CardAnimationController3D and not PaperCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
             manager.AddAnim<PaperCardAnimationController>(true).PlaySacrificeParticles();
@@ -258,30 +278,7 @@ internal static class CardAnimationControllerPatches
             // TODO: implement for wizard card animation controllers
         }
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(WizardCardAnimationController), "WizardPortrait", MethodType.Getter)]
-    private static void WizardPlayAttackAnimation(WizardCardAnimationController __instance, WizardBattle3DPortrait __result)
-    {
-        if (__result == null)
-        {
-            GameObject obj = new("Wizard3DPortrait");
-            obj.SetActive(false);
-            __result = __instance.WizardPortrait = obj.AddComponent<WizardBattle3DPortrait>();
-            __result.gemType = __instance.Card.Info.gemsCost != null && __instance.Card.Info.gemsCost.Count != 0 ? __instance.Card.Info.gemsCost.First() : (GemType)3;
-            __result.projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
-            __result.projectileSpawnPoint = new GameObject("SpawnPoint").transform;
-            // TODO: assign proper value to transform.localPosition
-            __result.projectileSpawnPoint.SetParent(obj.transform);
-            __result.projectileImpactPoint = new GameObject("ImpactPoint").transform;
-            // TODO: assign proper value to transform.localPosition
-            __result.projectileImpactPoint.SetParent(obj.transform);
-            if (__instance.PlayableCard != null && __instance.PlayableCard.OnBoard)
-            {
-                WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(__instance.PlayableCard.Slot);
-                portraitSlot.WizardPortrait = __result;
-            }
-            obj.transform.SetParent(__instance.transform);
-        }
-    }
+    // TODO: Add a card-model hit reaction in WizardCardAnimationController.PlayHitAnimation for surviving cards without a battle portrait.
     [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation"), HarmonyPriority(Priority.Low)]
     private static IEnumerable<CodeInstruction> DiskPlayHitAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {

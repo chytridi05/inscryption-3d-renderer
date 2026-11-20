@@ -8,6 +8,8 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(BoardManager))]
 internal static class BoardManagerPatches
 {
+    private static readonly Dictionary<PlayableCard, int> temporaryMoveCounts = new();
+
     [HarmonyPostfix, HarmonyPatch(typeof(BoardManager3D), nameof(BoardManager3D.Initialize))]
     private static IEnumerator Initialize(IEnumerator original, BoardManager3D __instance)
     {
@@ -22,74 +24,213 @@ internal static class BoardManagerPatches
     private static IEnumerator CleanUp(IEnumerator original, BoardManager3D __instance)
     {
         yield return original;
-        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        if (manager == null)
         {
             yield break;
         }
-        foreach (WizardBattlePortraitSlot slot in Singleton<WizardPortraitSlotManager>.Instance.playerSlots)
+        foreach (WizardBattlePortraitSlot slot in manager.playerSlots.Concat(manager.opponentSlots))
         {
-            if (slot.WizardPortrait != null)
-            {
-                slot.WizardPortrait.CleanUpAndDestroy();
-            }
+            WizardBattlePortraitSlotPatches.ReleasePortrait(slot);
         }
-        foreach (WizardBattlePortraitSlot slot in Singleton<WizardPortraitSlotManager>.Instance.opponentSlots)
-        {
-            if (slot.WizardPortrait != null)
-            {
-                slot.WizardPortrait.CleanUpAndDestroy();
-            }
-        }
-        Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: false);
+        manager.SetSlotsShown(shown: false);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
     {
-        CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
-        if (manager == null)
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        if (manager == null || slot == null || card == null)
         {
             yield return original;
             yield break;
         }
-        CardSlot slot2 = card.Slot;
-        WizardCardAnimationController anim = manager.Anim as WizardCardAnimationController;
-        if (anim != null && anim.WizardPortrait != null)
+
+        CardSlot previousSlot = card.Slot;
+        PlayableCard displacedCard = slot.Card;
+        bool wasOnBoard = card.OnBoard && previousSlot.Card == card;
+        using (original as IDisposable)
         {
-            if (slot2 != null)
+            // Vanilla assigns both references before returning the slot-assignment trigger.
+            bool hasYield = original.MoveNext();
+            if (card != null && slot != null && !card.Dead && card.OnBoard && card.Slot == slot && slot.Card == card)
             {
-                Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot2).WizardPortrait = null;
+                WizardBattlePortraitSlot destination = manager.GetPortraitSlotForCardSlot(slot);
+                bool spawnImmediately = previousSlot != slot && (wasOnBoard || !resolveTriggers || temporaryMoveCounts.ContainsKey(card));
+                SynchronizeAssignedPortrait(destination, card, displacedCard, transitionDuration, spawnImmediately);
             }
-            WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(slot);
-            if (portraitSlot.WizardPortrait != null)
+
+            while (hasYield)
             {
-                portraitSlot.WizardPortrait = null;
-            }
-            portraitSlot.WizardPortrait = anim.WizardPortrait;
-            Quaternion localRotation = portraitSlot.WizardPortrait.transform.localRotation;
-            anim.WizardPortrait.transform.parent = portraitSlot.transform;
-            Tween.LocalPosition(anim.WizardPortrait.transform, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut, Tween.LoopType.None, null, delegate
-            {
-                card.Anim.PlayRiffleSound();
-            });
-            Tween.Rotation(anim.WizardPortrait.transform, portraitSlot.transform.rotation * localRotation, transitionDuration, 0f, Tween.EaseOut);
-        }
-        yield return original;
-        if (Singleton<WizardPortraitSlotManager>.Instance != null && !resolveTriggers && slot2 != card.Slot)
-        {
-            foreach (WizardBattlePortraitSlot item in Singleton<WizardPortraitSlotManager>.Instance.playerSlots)
-            {
-                if (item.RespondsToOtherCardResolve(card))
-                {
-                    yield return item.OnOtherCardResolve(card);
-                }
-            }
-            foreach (WizardBattlePortraitSlot item in Singleton<WizardPortraitSlotManager>.Instance.opponentSlots)
-            {
-                if (item.RespondsToOtherCardResolve(card))
-                {
-                    yield return item.OnOtherCardResolve(card);
-                }
+                yield return original.Current;
+                hasYield = original.MoveNext();
             }
         }
+    }
+
+    private static void SynchronizeAssignedPortrait(WizardBattlePortraitSlot destination, PlayableCard card, PlayableCard displacedCard, float transitionDuration, bool spawnImmediately)
+    {
+        WizardCardAnimationController anim = card.Anim as WizardCardAnimationController;
+        WizardBattle3DPortrait portrait = anim != null ? anim.WizardPortrait : null;
+        WizardBattlePortraitSlot previous = portrait != null ? portrait.GetComponentInParent<WizardBattlePortraitSlot>() : null;
+        if (destination == null)
+        {
+            if (previous != null && previous.WizardPortrait == portrait)
+            {
+                WizardBattlePortraitSlotPatches.ReleasePortrait(previous);
+            }
+            else if (portrait != null)
+            {
+                WizardBattlePortraitSlotPatches.DestroyPortrait(portrait);
+            }
+            return;
+        }
+
+        if (destination.WizardPortrait != portrait)
+        {
+            if (displacedCard != null && temporaryMoveCounts.ContainsKey(displacedCard)
+                && displacedCard.Anim is WizardCardAnimationController displacedAnim
+                && displacedAnim.WizardPortrait != null && destination.WizardPortrait == displacedAnim.WizardPortrait)
+            {
+                SuspendPortrait(destination);
+            }
+            else
+            {
+                WizardBattlePortraitSlotPatches.ReleasePortrait(destination);
+            }
+        }
+        if (portrait == null)
+        {
+            if (!spawnImmediately || anim == null)
+            {
+                return;
+            }
+            WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(destination, card, card.Info);
+        }
+        else
+        {
+            if (destination.WizardPortrait == portrait && portrait.transform.parent == destination.transform)
+            {
+                return;
+            }
+            if (previous != null && previous != destination && previous.WizardPortrait == portrait)
+            {
+                WizardBattlePortraitSlotPatches.UnbindPortrait(previous);
+            }
+            destination.WizardPortrait = portrait;
+            Transform model = portrait.transform;
+            Quaternion localRotation = model.localRotation;
+            Vector3 localScale = model.localScale;
+            model.SetParent(destination.transform);
+            model.localScale = localScale;
+            portrait.gameObject.SetActive(true);
+            Tween.LocalPosition(model, Vector3.zero, transitionDuration, 0.05f, Tween.EaseOut);
+            Tween.Rotation(model, destination.transform.rotation * localRotation, transitionDuration, 0f, Tween.EaseOut);
+            if (portrait.anim != null && !portrait.anim.gameObject.activeSelf)
+            {
+                portrait.PlaySpawnAnimation(immediate: true);
+            }
+        }
+
+        if (destination.WizardPortrait != null && !destination.CardSlot.IsPlayerSlot)
+        {
+            destination.ShowStatsPanel();
+        }
+    }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.MoveAllCardsClockwise))]
+    private static IEnumerator MoveAllCardsClockwise(IEnumerator original, BoardManager __instance)
+    {
+        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        {
+            yield return original;
+            yield break;
+        }
+
+        PlayableCard[] movingCards = __instance.AllSlots.Select(slot => slot.Card).ToArray();
+        using (original as IDisposable)
+        {
+            // The first yield follows the clearing of all slots and precedes the first reassignment.
+            if (original.MoveNext())
+            {
+                yield return FollowTemporaryMoves(original, movingCards, slotsCleared: true);
+            }
+        }
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(StrafeSwap), "DoStrafe")]
+    private static IEnumerator PreserveSwapPortrait(IEnumerator original, StrafeSwap __instance, CardSlot toLeft, CardSlot toRight)
+    {
+        if (Singleton<WizardPortraitSlotManager>.Instance == null)
+        {
+            yield return original;
+            yield break;
+        }
+
+        using (original as IDisposable)
+        {
+            // Vanilla has selected the other card and is about to move the first one.
+            if (original.MoveNext())
+            {
+                CardSlot swappedSlot = __instance.movingLeft ? toLeft : toRight;
+                PlayableCard swappedCard = swappedSlot != null ? swappedSlot.Card : null;
+                yield return FollowTemporaryMoves(original, new[] { swappedCard });
+            }
+        }
+    }
+
+    private static IEnumerator FollowTemporaryMoves(IEnumerator original, IEnumerable<PlayableCard> cards, bool slotsCleared = false)
+    {
+        List<(PlayableCard Card, WizardBattle3DPortrait Portrait)> moves = new();
+        try
+        {
+            foreach (PlayableCard card in cards.Distinct())
+            {
+                if (card != null && card.Anim is WizardCardAnimationController anim)
+                {
+                    temporaryMoveCounts.TryGetValue(card, out int count);
+                    temporaryMoveCounts[card] = count + 1;
+                    moves.Add((card, anim.WizardPortrait));
+                }
+            }
+
+            if (slotsCleared)
+            {
+                foreach ((PlayableCard _, WizardBattle3DPortrait portrait) in moves)
+                {
+                    WizardBattlePortraitSlot slot = portrait != null ? portrait.GetComponentInParent<WizardBattlePortraitSlot>() : null;
+                    if (slot != null && slot.WizardPortrait == portrait && slot.CardSlot != null && slot.CardSlot.Card == null)
+                    {
+                        SuspendPortrait(slot);
+                    }
+                }
+            }
+
+            do
+            {
+                yield return original.Current;
+            }
+            while (original.MoveNext());
+        }
+        finally
+        {
+            foreach ((PlayableCard card, WizardBattle3DPortrait portrait) in moves)
+            {
+                if (temporaryMoveCounts[card] == 1)
+                {
+                    temporaryMoveCounts.Remove(card);
+                    WizardBattlePortraitSlotPatches.ReleaseDetachedPortrait(portrait);
+                }
+                else
+                {
+                    temporaryMoveCounts[card]--;
+                }
+            }
+        }
+    }
+
+    private static void SuspendPortrait(WizardBattlePortraitSlot slot)
+    {
+        WizardBattle3DPortrait portrait = WizardBattlePortraitSlotPatches.UnbindPortrait(slot);
+        portrait.gameObject.SetActive(false);
     }
 }

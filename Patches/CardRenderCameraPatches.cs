@@ -11,6 +11,10 @@ public static class CardRenderCameraPatches
     [HarmonyPrefix, HarmonyPatch("LiveRenderCard"), HarmonyPatch("GetLiveRenderCamera"), HarmonyPatch("StopLiveRenderCard"), HarmonyPatch("QueueStatsLayerForRender")]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
+        if (CardRenderCameras == null)
+        {
+            return;
+        }
         if (layer is CanvasRenderStatsLayer)
         {
             __instance = CardRenderCameras[3];
@@ -31,9 +35,16 @@ public static class CardRenderCameraPatches
     [HarmonyPostfix, HarmonyPatch("TryCreateCameraForLiveRender")]
     private static void TryCreateCameraForLiveRender(CardRenderCamera __instance)
     {
-        for (int i = 0; i < 4; i++)
+        if (CardRenderCameras == null)
         {
-            CardRenderCameras[i].totalLiveCamerasCreated = __instance.totalLiveCamerasCreated;
+            return;
+        }
+        foreach (CardRenderCamera camera in CardRenderCameras)
+        {
+            if (camera != null)
+            {
+                camera.totalLiveCamerasCreated = __instance.totalLiveCamerasCreated;
+            }
         }
     }
 }

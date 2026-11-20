@@ -37,21 +37,25 @@ public class CardAnimationControllerManager : ManagedBehaviour
     {
         get
         {
-            if (Anim is GravestoneCardAnimationController)
+            CardAnimationController anim = Anim;
+            if (anim is GravestoneCardAnimationController anim2)
             {
-                return (Anim as GravestoneCardAnimationController).armAnim.transform.localEulerAngles != new Vector3(-90f, 0f, 0f);
+                return anim2.armAnim != null && Quaternion.Angle(anim2.armAnim.transform.localRotation, Quaternion.Euler(-90f, 0f, 0f)) > 90f;
             }
-            else if (Anim is DiskCardAnimationController)
+            else if (anim is DiskCardAnimationController)
             {
-                return Anim.cardRenderer.transform.localRotation.z != 90f;
+                return (anim.cardRenderer.transform.localRotation * Vector3.right).y < 0f;
             }
-            return Anim.cardRenderer.transform.localRotation.z != 0f;
+            return anim.cardRenderer.transform.localRotation.z != 0f;
         }
         set
         {
             foreach (CardAnimationController item in anims)
             {
-                item.SetCardRendererFlipped(value);
+                if (!item.enabled)
+                {
+                    item.SetCardRendererFlipped(value);
+                }
             }
         }
     }
@@ -99,29 +103,28 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     private void Awake()
     {
-        CardAnimationController anim = GetComponent<CardAnimationController>();
-        if (anim == null)
+        foreach (CardAnimationController item in GetComponents<CardAnimationController>())
         {
-            return;
-        }
-        if (anim is WizardCardAnimationController)
-        {
-            while (transform.childCount > 0)
+            if (!anims.Contains(item))
             {
-                Transform child = transform.GetChild(0);
-                child.SetParent(null);
-                Destroy(child.gameObject);
+                anims.Add(item);
             }
-            DestroyImmediate(anim);
-            anim = SetAnim(anim.GetType());
         }
-        if (!anims.Contains(anim))
+        bool flag = false;
+        foreach (CardAnimationController item in anims)
         {
-            anims.Add(anim);
-        }
-        if (anim is CardAnimationController3D)
-        {
-            (anim as CardAnimationController3D).SetRendererYPos((anim as CardAnimationController3D).cardRenderer.transform.localPosition.y);
+            if (!item.enabled)
+            {
+                continue;
+            }
+            if (flag)
+            {
+                item.enabled = false;
+            }
+            else
+            {
+                flag = true;
+            }
         }
     }
     public void SetInfo(CardInfo info)
@@ -147,29 +150,26 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             return;
         }
-        if (Anim is WizardCardAnimationController anim4)
+        PlayableCard playableCard = PlayableCard;
+        bool occupiesSlot = playableCard != null && playableCard.OnBoard && playableCard.Slot.Card == playableCard;
+        WizardBattlePortraitSlot portraitSlot = occupiesSlot ? Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(playableCard.Slot) : null;
+        if (occupiesSlot && Anim is WizardCardAnimationController anim && anim.WizardPortrait != null)
         {
-            if (PlayableCard != null && PlayableCard.OnBoard && anim4.WizardPortrait != null)
+            if (portraitSlot != null && portraitSlot.WizardPortrait == anim.WizardPortrait)
             {
-                Destroy(anim4.WizardPortrait.gameObject);
-                anim4.WizardPortrait = null;
+                WizardBattlePortraitSlotPatches.ReleasePortrait(portraitSlot);
             }
-        }
-        CardAnimationController anim = SetAnim(type, x =>
-        {
-            if (x is WizardCardAnimationController new4)
+            else
             {
-                if (PlayableCard != null && PlayableCard.OnBoard && new4.WizardPortrait == null && Singleton<WizardPortraitSlotManager>.Instance != null)
-                {
-                    WizardBattlePortraitSlot portraitSlot = Singleton<WizardPortraitSlotManager>.Instance.GetPortraitSlotForCardSlot(PlayableCard.Slot);
-                    GameObject prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
-                    if (prefab == null || portraitSlot.glitched)
-                    {
-                        prefab = ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_Glitched");
-                    }
-                    portraitSlot.InstantiateWizardPortrait(PlayableCard, prefab);
-                    new4.WizardPortrait.PlaySpawnAnimation(immediate: true);
-                }
+                WizardBattlePortraitSlotPatches.DestroyPortrait(anim.WizardPortrait);
+            }
+            anim.WizardPortrait = null;
+        }
+        SetAnim(type, x =>
+        {
+            if (portraitSlot != null && x is WizardCardAnimationController anim && anim.WizardPortrait == null)
+            {
+                WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(portraitSlot, playableCard, info);
             }
         });
     }
@@ -462,7 +462,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
                 Destroy(anim.gameObject);
                 DiskRenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
-                layer.conduitParent.GetComponent<DiskCardConduitIcon>().card = PlayableCard;
+                if (layer.conduitParent.TryGetComponent(out DiskCardConduitIcon conduitIcon))
+                {
+                    conduitIcon.card = PlayableCard;
+                }
                 for (int i = 0; i < layer.transform.childCount; i++)
                 {
                     Transform child = layer.transform.GetChild(i);
