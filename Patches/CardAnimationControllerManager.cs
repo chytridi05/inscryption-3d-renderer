@@ -5,6 +5,7 @@ namespace DiskCardGame.Patches;
 public class CardAnimationControllerManager : ManagedBehaviour
 {
     internal List<CardAnimationController> anims = new();
+    private bool paperEffectsNeedRebind;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -52,7 +53,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             foreach (CardAnimationController item in anims)
             {
-                if (!item.enabled)
+                if (!item.enabled && item.cardRenderer != Anim.cardRenderer)
                 {
                     item.SetCardRendererFlipped(value);
                 }
@@ -78,12 +79,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         get
         {
             CardAnimationController3D anim = Anim as CardAnimationController3D ?? GetAnim<CardAnimationController3D>(true);
-            float yPos = anim != null ? anim.intendedRendererYPos : 0f;
-            if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-            {
-                yPos -= GIANT_RENDERER_POSITION.y;
-            }
-            return yPos;
+            return anim != null ? anim.intendedRendererYPos - GetGiantRendererYOffset(anim) : 0f;
         }
         set
         {
@@ -91,18 +87,17 @@ public class CardAnimationControllerManager : ManagedBehaviour
             {
                 if (!item.enabled && item is CardAnimationController3D item2)
                 {
-                    float yPos = value;
-                    if (item2 is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
-                    {
-                        yPos += GIANT_RENDERER_POSITION.y;
-                    }
-                    item2.SetRendererYPos(yPos);
+                    item2.SetRendererYPos(value + GetGiantRendererYOffset(item2));
                 }
             }
         }
     }
     private void Awake()
     {
+        if (anims.Count != 0)
+        {
+            return;
+        }
         foreach (CardAnimationController item in GetComponents<CardAnimationController>())
         {
             if (!anims.Contains(item))
@@ -129,6 +124,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     public void SetInfo(CardInfo info)
     {
+        Awake();
         Type type = null;
         bool giant = info.HasTrait(Trait.Giant) && PlayableCard != null;
         switch (info.temple)
@@ -150,26 +146,69 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             return;
         }
-        PlayableCard playableCard = PlayableCard;
-        bool occupiesSlot = playableCard != null && playableCard.OnBoard && playableCard.Slot.Card == playableCard;
-        WizardBattlePortraitSlot portraitSlot = occupiesSlot ? Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(playableCard.Slot) : null;
-        if (occupiesSlot && Anim is WizardCardAnimationController anim && anim.WizardPortrait != null)
+        WizardBattlePortraitSlot portraitSlot = null;
+        if (PlayableCard is PlayableCard playableCard && playableCard.OnBoard && playableCard.Slot.Card == playableCard)
         {
-            if (portraitSlot != null && portraitSlot.WizardPortrait == anim.WizardPortrait)
+            portraitSlot = Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(playableCard.Slot);
+            if (Anim is WizardCardAnimationController anim && anim.WizardPortrait != null)
             {
-                WizardBattlePortraitSlotPatches.ReleasePortrait(portraitSlot);
+                if (portraitSlot != null && portraitSlot.WizardPortrait == anim.WizardPortrait)
+                {
+                    WizardBattlePortraitSlotPatches.ReleasePortrait(portraitSlot);
+                }
+                else
+                {
+                    WizardBattlePortraitSlotPatches.DestroyPortrait(anim.WizardPortrait);
+                }
+                anim.WizardPortrait = null;
             }
-            else
+        }
+        if (Anim is PaperCardAnimationController && StatsLayer is RenderLiveStatsLayer layer)
+        {
+            CardInfo prev = Card.Info;
+            if (info.temple != CardTemple.Nature || !info.appearanceBehaviour.Contains(layer.Giant ? CardAppearanceBehaviour.Appearance.GiantAnimatedPortrait : CardAppearanceBehaviour.Appearance.AnimatedPortrait) || prev?.AnimatedPortrait != info.AnimatedPortrait)
             {
-                WizardBattlePortraitSlotPatches.DestroyPortrait(anim.WizardPortrait);
+                AddPaperStatsLayer<PaperRenderStatsLayer>(layer, layer.enabled);
+                layer.enabled = false;
+                layer.PreserveMaterialOnDestroy = true;
+                foreach (SetMaterialTiling tiling in layer.GetComponentsInChildren<SetMaterialTiling>(true))
+                {
+                    if (tiling.MaterialIndex == 0)
+                    {
+                        tiling.AdjustOffset(Vector2.zero);
+                    }
+                }
+                Type appearanceType = layer.Giant ? typeof(GiantAnimatedPortrait) : typeof(AnimatedPortrait);
+                AnimatedPortrait appearance = GetComponents<AnimatedPortrait>().FirstOrDefault(item => item.GetType() == appearanceType);
+                if (appearance != null)
+                {
+                    DestroyImmediate(appearance);
+                }
+                CardRenderInfo renderInfo = Card.RenderInfo;
+                if (prev != null && renderInfo.prefabPortrait == prev.AnimatedPortrait)
+                {
+                    renderInfo.prefabPortrait = null;
+                    renderInfo.hidePortrait = false;
+                }
+                if (layer.Giant)
+                {
+                    if (renderInfo.baseTextureOverride == ResourceBank.Get<Texture>("Art/Cards/card_empty_giant"))
+                    {
+                        renderInfo.baseTextureOverride = null;
+                    }
+                    if (renderInfo.defaultAbilitiesOffset == new Vector2(0f, -0.034f))
+                    {
+                        renderInfo.defaultAbilitiesOffset = Vector2.zero;
+                    }
+                }
+                DestroyImmediate(layer);
             }
-            anim.WizardPortrait = null;
         }
         SetAnim(type, x =>
         {
             if (portraitSlot != null && x is WizardCardAnimationController anim && anim.WizardPortrait == null)
             {
-                WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(portraitSlot, playableCard, info);
+                WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(portraitSlot, PlayableCard, info);
             }
         });
     }
@@ -198,6 +237,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
+        float intendedRendererYPos = this.intendedRendererYPos + GetGiantRendererYOffset(@new);
         Vector3 localPosition = anim != null ? anim.cardRenderer.transform.localPosition : Vector3.zero;
         if (anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController)
         {
@@ -207,13 +247,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         @new.cardRenderer.transform.localScale = Vector3.one;
         if (@new is PaperCardAnimationController new1)
         {
-            RenderStatsLayer layer = GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>())
+            PaperRenderStatsLayer layer = GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>())
             {
-                if (item.Renderer == layer.Renderer)
-                {
-                    item.enabled = item == layer;
-                }
+                item.enabled = item == layer;
             }
             Card.abilityIcons = new1.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new1.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
@@ -227,6 +264,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 new1.cardRenderer.transform.localPosition += GIANT_RENDERER_POSITION;
                 new1.cardRenderer.transform.localScale = Vector3.Scale(new1.cardRenderer.transform.localScale, GIANT_RENDERER_SCALE);
                 GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card_Giant");
+            }
+            if (paperEffectsNeedRebind)
+            {
+                paperEffectsNeedRebind = false;
+                Animator animator = GetComponent<Animator>();
+                if (animator.isActiveAndEnabled)
+                {
+                    Transform model = new1.cardRenderer.transform;
+                    Vector3 position = model.localPosition;
+                    Quaternion rotation = model.localRotation;
+                    Vector3 scale = model.localScale;
+                    animator.Rebind();
+                    model.localPosition = position;
+                    model.localRotation = rotation;
+                    model.localScale = scale;
+                }
             }
             if (SelectableCard != null)
             {
@@ -317,18 +370,14 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is WizardCardAnimationController new4)
         {
-            RenderStatsLayer layer = GetComponentInChildren<CanvasRenderStatsLayer>(true);
-            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>())
+            PaperRenderStatsLayer layer = GetComponentInChildren<CanvasRenderStatsLayer>(true);
+            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>())
             {
-                if (item.Renderer == layer.Renderer)
-                {
-                    item.enabled = item == layer;
-                }
+                item.enabled = item == layer;
             }
             Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
-            GetComponentInChildren<CanvasRenderStatsLayer>(true).enabled = true;
             GetComponent<Animator>().runtimeAnimatorController = Resources.Load<RuntimeAnimatorController>("Animation/Cards/PaperCards/Card");
             GetComponent<Animator>().enabled = true;
             GetComponent<AudioKeyframeEvents>().enabled = true;
@@ -358,9 +407,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
         action += x =>
         {
             x.PlayFaceDownAnimation(x.FaceDown, true);
-            if (x is CardAnimationController3D)
+            if (x is CardAnimationController3D anim)
             {
-                x.cardRenderer.transform.localPosition = new(x.cardRenderer.transform.localPosition.x, intendedRendererYPos, x.cardRenderer.transform.localPosition.z);
+                anim.SetRendererYPos(intendedRendererYPos);
+                anim.cardRenderer.transform.localPosition = new(anim.cardRenderer.transform.localPosition.x, intendedRendererYPos, anim.cardRenderer.transform.localPosition.z);
             }
         };
         action.Invoke(@new);
@@ -376,7 +426,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return anim;
         }
         CardAnimationController @new = gameObject.AddComponent(type) as CardAnimationController;
-        if (@new is PaperCardAnimationController)
+        if (@new is PaperCardAnimationController new1)
         {
             if (anims.Exists(x => x is PaperCardAnimationController) || type != typeof(PaperCardAnimationController))
             {
@@ -389,7 +439,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// !anims.Exists(x => x is PaperCardAnimationController) && type == typeof(PaperCardAnimationController)
+            else if (PlayableCard != null && GetAnim<WizardCardAnimationController>(true) is WizardCardAnimationController wizard)
+            {
+                PaperCardAnimationController source = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard").GetComponent<PaperCardAnimationController>();
+                new1.cardRenderer = wizard.cardRenderer;
+                new1.sacrificeMarker = wizard.sacrificeMarker != null ? wizard.sacrificeMarker : GetOrAddPaperEffect(wizard.cardRenderer.transform, source.sacrificeMarker);
+                new1.sacrificeHoveringMarker = wizard.sacrificeHoveringMarker != null ? wizard.sacrificeHoveringMarker : GetOrAddPaperEffect(wizard.cardRenderer.transform, source.sacrificeHoveringMarker);
+                new1.damageMarks = GetOrAddPaperEffect(wizard.cardRenderer.transform, source.damageMarks);
+                new1.damageParticles = GetOrAddPaperEffect(new1.damageMarks.transform, source.damageParticles);
+                new1.deathParticles = GetOrAddPaperEffect(wizard.cardRenderer.transform, source.deathParticles);
+                new1.dustParticles = GetOrAddPaperEffect(wizard.cardRenderer.transform, source.dustParticles);
+                new1.bloodCostParticles = GetOrAddPaperEffect(wizard.cardRenderer.transform, source.bloodCostParticles);
+                new1.fishHookMarker = GetOrAddPaperEffect(wizard.cardRenderer.transform, source.fishHookMarker);
+                AddPaperStatsLayer<PaperRenderStatsLayer>(GetComponentInChildren<CanvasRenderStatsLayer>(true));
+                paperEffectsNeedRebind = true;
+            }
+            else
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard" : "Prefabs/Cards/PlayableCard").GetComponent<CardAnimationController>());
                 anim.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = false;
@@ -422,7 +487,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// !anims.Exists(x => x is GravestoneCardAnimationController) && type == typeof(GravestoneCardAnimationController)
+            else
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Grimora" : "Prefabs/Cards/PlayableCard_Grimora").GetComponent<CardAnimationController>());
                 anim.GetComponentInChildren<GravestoneRenderStatsLayer>(true).enabled = false;
@@ -451,7 +516,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// !anims.Exists(x => x is DiskCardAnimationController) && type == typeof(DiskCardAnimationController)
+            else
             {
                 anim = Instantiate(Resources.Load<GameObject>(PlayableCard == null ? "Prefabs/Cards/SelectableCard_Part3" : "Prefabs/Cards/PlayableCard_Part3").GetComponent<CardAnimationController>());
                 anim.GetComponentInChildren<DiskRenderStatsLayer>(true).enabled = false;
@@ -492,19 +557,12 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
             }
-            else /// !anims.Exists(x => x is WizardCardAnimationController) && type == typeof(WizardCardAnimationController)
+            else
             {
                 anim = AddAnim<PaperCardAnimationController>();
-                if (GetComponentInChildren<CanvasRenderStatsLayer>(true) == null)
+                if (GetComponentInChildren<CanvasRenderStatsLayer>(true) == null && anim.StatsLayer is PaperRenderStatsLayer layer)
                 {
-                    RenderStatsLayer layer1 = GetComponentInChildren<PaperRenderStatsLayer>(true);
-                    if (layer1 != null)
-                    {
-                        CanvasRenderStatsLayer layer2 = layer1.gameObject.AddComponent<CanvasRenderStatsLayer>();
-                        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(layer1), layer2);
-                        layer2.enabled = false;
-                        layer2.bendable = layer2.bendableCardRenderer != null;
-                    }
+                    AddPaperStatsLayer<CanvasRenderStatsLayer>(layer);
                 }
             }
         }
@@ -530,14 +588,59 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         anims.Add(@new);
         @new.enabled = !flag;
-        @new.SetCardRendererFlipped(flipped);
-        @new.FaceDown = Anim.FaceDown;
-        if (@new is CardAnimationController3D)
+        if (@new.cardRenderer != Anim.cardRenderer)
         {
-            (@new as CardAnimationController3D).SetRendererYPos(intendedRendererYPos);
+            @new.SetCardRendererFlipped(flipped);
+        }
+        @new.FaceDown = Anim.FaceDown;
+        if (@new is CardAnimationController3D new2)
+        {
+            new2.SetRendererYPos(intendedRendererYPos + GetGiantRendererYOffset(@new));
         }
         action?.Invoke(@new);
         return @new;
+    }
+    private static GameObject GetOrAddPaperEffect(Transform parent, GameObject source)
+    {
+        Transform existing = parent.Find(source.name);
+        if (existing != null)
+        {
+            return existing.gameObject;
+        }
+        GameObject effect = Instantiate(source, parent, false);
+        effect.name = source.name;
+        return effect;
+    }
+    private static T GetOrAddPaperEffect<T>(Transform parent, T source) where T : Component
+    {
+        Transform existing = parent.Find(source.name);
+        if (existing == null)
+        {
+            T effect = Instantiate(source, parent, false);
+            effect.gameObject.name = source.name;
+            return effect;
+        }
+        if (existing.TryGetComponent(out T compatible))
+        {
+            return compatible;
+        }
+
+        string fallbackName = source.name + "_3DRenderer";
+        Transform fallback = parent.Find(fallbackName);
+        if (fallback != null && fallback.TryGetComponent(out compatible))
+        {
+            return compatible;
+        }
+        T replacement = Instantiate(source, parent, false);
+        replacement.gameObject.name = fallbackName;
+        return replacement;
+    }
+    private static void AddPaperStatsLayer<T>(PaperRenderStatsLayer source, bool enabled = false) where T : PaperRenderStatsLayer
+    {
+        T layer = source.gameObject.AddComponent<T>();
+        layer.bendableCardRenderer = source.bendableCardRenderer;
+        layer.bendable = source.bendable;
+        layer.enabled = enabled;
     }
     public T GetAnim<T>(bool includeDerivedTypes = false) where T : CardAnimationController3D => GetAnim(typeof(T), includeDerivedTypes) as T;
     public CardAnimationController GetAnim(Type type, bool includeDerivedTypes = false)
@@ -547,6 +650,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
             return anims.FirstOrDefault(type.IsInstanceOfType);
         }
         return anims.SingleOrDefault(x => x.GetType() == type);
+    }
+    internal static float GetGiantRendererYOffset(CardAnimationController anim)
+    {
+        return anim is GiantCardAnimationController or GiantGravestoneCardAnimationController or GiantDiskCardAnimationController or GiantWizardCardAnimationController ? GIANT_RENDERER_POSITION.y : 0f;
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);

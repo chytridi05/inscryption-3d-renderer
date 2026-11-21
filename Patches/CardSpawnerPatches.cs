@@ -1,5 +1,4 @@
-﻿using GBC;
-using HarmonyLib;
+﻿using HarmonyLib;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -44,7 +43,7 @@ internal static class CardSpawnerPatches
             {
                 return;
             }
-            if (info.temple == CardTemple.Nature && anim is not PaperCardAnimationController)
+            if (info.temple == CardTemple.Nature && anim is not GiantCardAnimationController)
             {
                 Singleton<CardSpawner>.Instance.giantPlayableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/PlayableCard_Giant");
             }

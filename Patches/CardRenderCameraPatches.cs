@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -30,6 +31,15 @@ public static class CardRenderCameraPatches
         else if (layer is DiskRenderStatsLayer)
         {
             __instance = CardRenderCameras[2];
+        }
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardRenderCamera.ValidTextureAssignment))]
+    private static void ValidTextureAssignment(RenderStatsLayer layer, Texture tex, ref bool __result)
+    {
+        if (__result && layer is PaperRenderStatsLayer and not RenderLiveStatsLayer && !layer.enabled && layer.GetComponents<PaperRenderStatsLayer>().Any(candidate => candidate.enabled))
+        {
+            __result = false;
+            UnityEngine.Object.Destroy(tex);
         }
     }
     [HarmonyPostfix, HarmonyPatch("TryCreateCameraForLiveRender")]

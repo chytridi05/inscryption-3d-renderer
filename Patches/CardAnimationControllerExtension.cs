@@ -23,6 +23,29 @@ public static class CardAnimationControllerExtension
                 (__instance as WizardCardAnimationController ?? __instance.ValidateComponent<CardAnimationControllerManager>().AddAnim<WizardCardAnimationController>(true)).WizardPortrait = value;
             }
         }
+        public RenderStatsLayer StatsLayer
+        {
+            get
+            {
+                if (__instance is PaperCardAnimationController)
+                {
+                    return __instance.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+                }
+                else if (__instance is GravestoneCardAnimationController)
+                {
+                    return __instance.GetComponentInChildren<GravestoneRenderStatsLayer>(true);
+                }
+                else if (__instance is DiskCardAnimationController)
+                {
+                    return __instance.GetComponentInChildren<DiskRenderStatsLayer>(true);
+                }
+                else if (__instance is WizardCardAnimationController)
+                {
+                    return __instance.GetComponentInChildren<CanvasRenderStatsLayer>(true);
+                }
+                return __instance.GetComponentInChildren<RenderStatsLayer>(true);
+            }
+        }
     }
     public static void PlayGlitchOutAnimation(this CardAnimationController __instance)
     {
@@ -98,7 +121,7 @@ public static class CardAnimationControllerExtension
     {
         if (__instance.enabled)
         {
-            __instance.ValidateComponent<CardAnimationControllerManager>().intendedRendererYPos = yPos;
+            __instance.ValidateComponent<CardAnimationControllerManager>().intendedRendererYPos = yPos - CardAnimationControllerManager.GetGiantRendererYOffset(__instance);
         }
     }
     [HarmonyPrefix, HarmonyPriority(0), HarmonyPatch(typeof(PaperCardAnimationController), "PlayGlitchOutAnimation")]

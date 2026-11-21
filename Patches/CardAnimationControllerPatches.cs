@@ -248,12 +248,32 @@ internal static class CardAnimationControllerPatches
             {
                 anim.fishHookMarker.gameObject.SetActive(false);
             }
-            PaperRenderStatsLayer componentInChildren = __instance.GetComponentInChildren<PaperRenderStatsLayer>(true);
+            PaperRenderStatsLayer componentInChildren = __instance.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
             if (componentInChildren != null)
             {
                 componentInChildren.SetBendable(false);
             }
             anim.deathAnimationStarted = true;
+        }
+    }
+    [HarmonyTranspiler, HarmonyPatch(typeof(PaperCardAnimationController), nameof(PaperCardAnimationController.PlayDeathAnimation))]
+    private static IEnumerable<CodeInstruction> PlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
+    {
+        static bool IsPaperStatsLayer(PaperRenderStatsLayer layer) => layer is not CanvasRenderStatsLayer;
+        MethodInfo method = AccessTools.Method(typeof(Component), nameof(Component.GetComponentInChildren), Type.EmptyTypes, new[] { typeof(RenderStatsLayer) });
+        foreach (CodeInstruction item in instructions)
+        {
+            if (item.Calls(method))
+            {
+                yield return new CodeInstruction(OpCodes.Ldc_I4_1).MoveLabelsFrom(item).MoveBlocksFrom(item);
+                yield return new CodeInstruction(item.opcode, AccessTools.Method(typeof(Component), nameof(Component.GetComponentsInChildren), new[] { typeof(bool) }, new[] { typeof(PaperRenderStatsLayer) }));
+                yield return new CodeInstruction(OpCodes.Ldnull);
+                yield return new CodeInstruction(OpCodes.Ldftn, new Func<PaperRenderStatsLayer, bool>(IsPaperStatsLayer).Method);
+                yield return new CodeInstruction(OpCodes.Newobj, AccessTools.Constructor(typeof(Func<PaperRenderStatsLayer, bool>), new[] { typeof(object), typeof(IntPtr) }));
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Enumerable), nameof(Enumerable.FirstOrDefault), new[] { typeof(IEnumerable<PaperRenderStatsLayer>), typeof(Func<PaperRenderStatsLayer, bool>) }, new[] { typeof(PaperRenderStatsLayer) }));
+                continue;
+            }
+            yield return item;
         }
     }
     [HarmonyPostfix, HarmonyPatch("PlayPermaDeathAnimation")]
@@ -355,7 +375,7 @@ internal static class CardAnimationControllerPatches
         }
     }
     [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(GravestoneCardAnimationController), "<PlayDeathAnimation>b__10_0")]
-    private static IEnumerable<CodeInstruction> PlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> GravestonePlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
     {
         MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), "PlayableCard");
         MethodInfo method2 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), "value");

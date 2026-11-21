@@ -9,31 +9,27 @@ internal static class CardPatches
     private static void Anim(Card __instance, ref CardAnimationController __result)
     {
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
-        if (manager == null)
+        if (manager != null)
         {
-            return;
+            __result = manager.Anim;
         }
-        __result = manager.Anim;
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.StatsLayer), MethodType.Getter)]
     private static void StatsLayer(Card __instance, ref RenderStatsLayer __result)
     {
         CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
-        if (manager == null)
+        if (manager != null)
         {
-            return;
+            __result = manager.StatsLayer;
         }
-        __result = manager.StatsLayer;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(Card.SetInfo))]
     private static void SetInfo(Card __instance, CardInfo info)
     {
-        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
-        if (manager == null)
+        if (__instance.GetComponent<CardAnimationController3D>() is CardAnimationController3D anim && anim.cardRenderer != null)
         {
-            return;
+            __instance.ValidateComponent<CardAnimationControllerManager>().SetInfo(info);
         }
-        manager.SetInfo(info);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(Card.RenderCard))]
     private static void RenderCard(Card __instance)
