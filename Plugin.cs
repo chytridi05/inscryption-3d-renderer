@@ -230,14 +230,33 @@ public class Plugin : BaseUnityPlugin
     }
 #if DEBUG
     // Debug hotkeys on a 3D board
-    // Equals / Minus: add one damage to the opponent / player side of the scales.
-    // Hold numpad 1-9 to select the corresponding player slot, then press an action key.
-    // Q: flip face up or down. Y: play light negation (Right Ctrl: strong).
-    // F: attack the opposing slot (Right Ctrl: direct attack). G: play death.
-    // P: play sacrifice particles. E: play transformation. N: play jump. I: play hit.
-    // H: hover. J: shield. O: overclock. L: explosive. Semicolon: show latch.
-    // For H, J, O, L, and Semicolon, hold Right Ctrl to turn off or clear the effect.
-    // Comma / Period: enter / exit the board. Slash: toggle the sacrifice marker.
+    //
+    // Target selection           | Result
+    // ---------------------------+------------------------------------------------------
+    // Hover a board card or slot | Pick the card on either side of the board
+    // Hold top-row 1-9           | Pick the matching player slot, overriding mouse hover
+    //
+    // Card actions use the selected card. Scale actions work without a card.
+    // Key       | Action                             | With Left Shift
+    // ----------+------------------------------------+-----------------------------
+    // Equals    | Add 1 scale damage to the opponent |
+    // Minus     | Add 1 scale damage to the player   |
+    // Q         | Flip the card                      |
+    // Y         | Play light negation                | Play strong negation
+    // F         | Attack the opposing slot           | Play a direct attack
+    // G         | Play the death animation           |
+    // P         | Play sacrifice particles           |
+    // E         | Play the transformation animation  |
+    // N         | Play the jump animation            |
+    // I         | Play the hit animation             |
+    // H         | Start hovering                     | Stop hovering
+    // J         | Enable the shield                  | Disable the shield
+    // O         | Enable overclock                   | Disable overclock
+    // L         | Enable the explosive effect        | Disable the explosive effect
+    // Semicolon | Show the latch effect              | Clear the latch effect
+    // Comma     | Play the board entry animation     |
+    // Period    | Play the board exit animation      |
+    // Slash     | Toggle the sacrifice marker        |
     private void Update()
     {
         BoardManager3D boardManager = Singleton<BoardManager3D>.Instance;
@@ -257,58 +276,63 @@ public class Plugin : BaseUnityPlugin
                 StartCoroutine(lifeManager.ShowDamageSequence(1, 1, true));
             }
         }
+        if (!Input.anyKeyDown)
+        {
+            return;
+        }
         int slotIndex;
-        if (Input.GetKey(KeyCode.Keypad1))
+        if (Input.GetKey(KeyCode.Alpha1))
         {
             slotIndex = 0;
         }
-        else if (Input.GetKey(KeyCode.Keypad2))
+        else if (Input.GetKey(KeyCode.Alpha2))
         {
             slotIndex = 1;
         }
-        else if (Input.GetKey(KeyCode.Keypad3))
+        else if (Input.GetKey(KeyCode.Alpha3))
         {
             slotIndex = 2;
         }
-        else if (Input.GetKey(KeyCode.Keypad4))
+        else if (Input.GetKey(KeyCode.Alpha4))
         {
             slotIndex = 3;
         }
-        else if (Input.GetKey(KeyCode.Keypad5))
+        else if (Input.GetKey(KeyCode.Alpha5))
         {
             slotIndex = 4;
         }
-        else if (Input.GetKey(KeyCode.Keypad6))
+        else if (Input.GetKey(KeyCode.Alpha6))
         {
             slotIndex = 5;
         }
-        else if (Input.GetKey(KeyCode.Keypad7))
+        else if (Input.GetKey(KeyCode.Alpha7))
         {
             slotIndex = 6;
         }
-        else if (Input.GetKey(KeyCode.Keypad8))
+        else if (Input.GetKey(KeyCode.Alpha8))
         {
             slotIndex = 7;
         }
-        else if (Input.GetKey(KeyCode.Keypad9))
+        else if (Input.GetKey(KeyCode.Alpha9))
         {
             slotIndex = 8;
         }
         else
         {
-            return;
+            slotIndex = -1;
         }
         if (slotIndex >= boardManager.playerSlots.Count)
         {
             return;
         }
-        PlayableCard card = boardManager.playerSlots[slotIndex].Card;
+        CardSlot slot = slotIndex >= 0 ? boardManager.playerSlots[slotIndex] : GetHoveredDebugSlot(boardManager);
+        PlayableCard card = GetDebugSlotCard(slot);
         if (card == null)
         {
             return;
         }
         CardAnimationController anim = card.Anim;
-        bool alternate = Input.GetKey(KeyCode.RightControl);
+        bool alternate = Input.GetKey(KeyCode.LeftShift);
         if (Input.GetKeyDown(KeyCode.Q))
         {
             anim.SetFaceDown(!anim.FaceDown);
@@ -380,6 +404,152 @@ public class Plugin : BaseUnityPlugin
         {
             anim.SetMarkedForSacrifice(anim.sacrificeMarker != null && !anim.sacrificeMarker.activeSelf);
         }
+    }
+    private static CardSlot GetHoveredDebugSlot(BoardManager3D boardManager)
+    {
+        InteractionCursor cursor = Singleton<InteractionCursor>.Instance;
+        GamepadInputHandler gamepad = Singleton<GamepadInputHandler>.Instance;
+        Camera camera = Camera.main;
+        if (cursor == null || !cursor.isActiveAndEnabled || cursor.InteractionDisabled ||
+            (gamepad != null && gamepad.GamepadMode) || camera == null)
+        {
+            return null;
+        }
+
+        Ray ray = camera.ScreenPointToRay(Input.mousePosition);
+        float closestDistance = camera.farClipPlane;
+        CardSlot closestSlot = null;
+        if (Physics.Raycast(ray, out RaycastHit hit, closestDistance))
+        {
+            closestDistance = hit.distance;
+            closestSlot = GetDebugSlotFromHit(hit.transform);
+        }
+
+        PlayerHand hand = Singleton<PlayerHand>.Instance;
+        if (hand != null)
+        {
+            foreach (PlayableCard card in hand.CardsInHand)
+            {
+                if (TryPickDebugCardBox(ray, card, ref closestDistance))
+                {
+                    closestSlot = null;
+                }
+            }
+        }
+        TurnManager turnManager = Singleton<TurnManager>.Instance;
+        if (turnManager != null && turnManager.Opponent != null)
+        {
+            foreach (PlayableCard card in turnManager.Opponent.queuedCards)
+            {
+                if (card != null && !card.OnBoard && TryPickDebugCardBox(ray, card, ref closestDistance))
+                {
+                    closestSlot = null;
+                }
+            }
+        }
+
+        WizardPortraitSlotManager portraitManager = Singleton<WizardPortraitSlotManager>.Instance;
+        foreach (CardSlot slot in boardManager.AllSlots)
+        {
+            if (slot == null || !slot.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+            if (TryPickDebugBox(ray, slot.GetComponent<BoxCollider>(), ref closestDistance))
+            {
+                closestSlot = slot;
+            }
+
+            WizardBattlePortraitSlot portraitSlot = portraitManager != null ? portraitManager.GetPortraitSlotForCardSlot(slot) : null;
+            if (portraitSlot != null && TryPickDebugRenderers(ray, portraitSlot.queueCard, ref closestDistance))
+            {
+                closestSlot = null;
+            }
+
+            PlayableCard card = GetDebugSlotCard(slot);
+            if (card == null)
+            {
+                continue;
+            }
+            if (TryPickDebugCardBox(ray, card, ref closestDistance))
+            {
+                closestSlot = slot;
+            }
+
+            if (Patches.WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, card) &&
+                TryPickDebugRenderers(ray, portraitSlot.WizardPortrait, ref closestDistance))
+            {
+                closestSlot = slot;
+            }
+        }
+
+        return closestSlot != null && boardManager.AllSlots.Contains(closestSlot) ? closestSlot : null;
+    }
+
+    private static CardSlot GetDebugSlotFromHit(Transform hit)
+    {
+        PlayableCard card = hit.GetComponentInParent<PlayableCard>();
+        if (card != null)
+        {
+            return GetDebugSlotCard(card.Slot) == card ? card.Slot : null;
+        }
+        return hit.GetComponentInParent<CardSlot>();
+    }
+
+    private static PlayableCard GetDebugSlotCard(CardSlot slot)
+    {
+        PlayableCard card = slot != null ? slot.Card : null;
+        return card != null && card.gameObject.activeInHierarchy && !card.Dead && card.OnBoard && card.Slot == slot ? card : null;
+    }
+
+    private static bool TryPickDebugCardBox(Ray ray, Card card, ref float closestDistance)
+    {
+        return card != null && card.gameObject.activeInHierarchy && TryPickDebugBox(ray, card.GetComponent<BoxCollider>(), ref closestDistance);
+    }
+
+    private static bool TryPickDebugRenderers(Ray ray, Component component, ref float closestDistance)
+    {
+        if (component == null || !component.gameObject.activeInHierarchy)
+        {
+            return false;
+        }
+
+        bool hit = false;
+        foreach (Renderer renderer in component.GetComponentsInChildren<Renderer>())
+        {
+            if (renderer is MeshRenderer or SkinnedMeshRenderer && renderer.enabled && !renderer.forceRenderingOff &&
+                renderer.bounds.IntersectRay(ray, out float distance) && distance >= 0f && distance < closestDistance)
+            {
+                closestDistance = distance;
+                hit = true;
+            }
+        }
+        return hit;
+    }
+
+    private static bool TryPickDebugBox(Ray ray, BoxCollider box, ref float closestDistance)
+    {
+        if (box == null)
+        {
+            return false;
+        }
+
+        Transform transform = box.transform;
+        Ray localRay = new(transform.InverseTransformPoint(ray.origin), transform.InverseTransformVector(ray.direction));
+        if (!new Bounds(box.center, box.size).IntersectRay(localRay, out float localDistance))
+        {
+            return false;
+        }
+
+        Vector3 point = transform.TransformPoint(localRay.GetPoint(localDistance));
+        float distance = Vector3.Dot(point - ray.origin, ray.direction);
+        if (distance < 0f || distance >= closestDistance)
+        {
+            return false;
+        }
+
+        closestDistance = distance;
+        return true;
     }
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
     private static void NewRun(AscensionSaveData __instance)
