@@ -18,6 +18,7 @@ public class Plugin : BaseUnityPlugin
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.0.2";
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
+    private readonly Dictionary<Scene, List<RenderTexture>> snapshotTexturesByScene = new();
     public static new class Config
     {
         public static bool UsingPaperMergeAbilities;
@@ -43,6 +44,7 @@ public class Plugin : BaseUnityPlugin
         Config.UsingWizard3DPortraits = base.Config.Bind("Renderer", "Using Wizard 3D Portraits", true, "Toggle whether to render wizard 3d portraits on board.").Value;
         ApplyPatches();
         SceneManager.sceneLoaded += OnSceneLoaded;
+        SceneManager.sceneUnloaded += OnSceneUnloaded;
         Logger.LogInfo("Loaded " + NAME + " " + VERSION);
     }
     private static void ApplyPatches()
@@ -71,6 +73,8 @@ public class Plugin : BaseUnityPlugin
         CardRenderCameras = Enumerable.Repeat(Singleton<CardRenderCamera>.Instance, 4).ToArray();
         if (Singleton<CardRenderCamera>.Instance != null)
         {
+            List<RenderTexture> textures = new();
+            snapshotTexturesByScene.Add(scene, textures);
             Transform parent = Singleton<CardRenderCamera>.Instance.transform.parent;
             string name = Singleton<CardRenderCamera>.Instance.gameObject.name;
             bool flag1 = name.ToLowerInvariant().Contains("grimora");
@@ -131,6 +135,8 @@ public class Plugin : BaseUnityPlugin
                 }
                 RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
                 RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
+                textures.Add(renderTexture);
+                textures.Add(emissionRenderTexture);
                 foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))
                 {
                     if (camera.targetTexture == renderCamera.snapshotRenderTexture)
@@ -208,6 +214,18 @@ public class Plugin : BaseUnityPlugin
                 });
             }
             Logger.LogDebug("Instantiated wizard portrait slot manager");
+        }
+    }
+    private void OnSceneUnloaded(Scene scene)
+    {
+        if (snapshotTexturesByScene.TryGetValue(scene, out List<RenderTexture> snapshotTextures))
+        {
+            foreach (RenderTexture texture in snapshotTextures)
+            {
+                texture.Release();
+                Destroy(texture);
+            }
+            snapshotTexturesByScene.Remove(scene);
         }
     }
 #if DEBUG
