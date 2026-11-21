@@ -26,9 +26,17 @@ internal static class CardAbilityIconsPatches
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
                     {
-                        if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
+                        PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+                        foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
                         {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                            if (item != layer)
+                            {
+                                item.enabled = false;
+                            }
+                        }
+                        if (layer != null)
+                        {
+                            layer.enabled = true;
                         }
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.mergeIcons == null || instance.mergeIcons.Count == 0)
@@ -52,9 +60,17 @@ internal static class CardAbilityIconsPatches
                 {
                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
                     {
-                        if (x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).Any(x => !x.enabled))
+                        PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+                        foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
                         {
-                            x.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer).enabled = true;
+                            if (item != layer)
+                            {
+                                item.enabled = false;
+                            }
+                        }
+                        if (layer != null)
+                        {
+                            layer.enabled = true;
                         }
                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.totemIcons == null || instance.totemIcons.Count == 0)

@@ -248,9 +248,16 @@ public class CardAnimationControllerManager : ManagedBehaviour
         if (@new is PaperCardAnimationController new1)
         {
             PaperRenderStatsLayer layer = GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>())
+            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>(true))
             {
-                item.enabled = item == layer;
+                if (item != layer)
+                {
+                    item.enabled = false;
+                }
+            }
+            if (layer != null)
+            {
+                layer.enabled = true;
             }
             Card.abilityIcons = new1.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new1.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
@@ -296,7 +303,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             new2.cardRenderer.transform.localScale = Vector3.Scale(new2.cardRenderer.transform.localScale, GRAVESTONE_RENDERER_SCALE);
             RenderStatsLayer layer = GetComponentInChildren<GravestoneRenderStatsLayer>(true);
-            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>())
+            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>(true))
             {
                 if (item.Renderer == layer.Renderer)
                 {
@@ -329,7 +336,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             new3.cardRenderer.transform.localScale = Vector3.Scale(new3.cardRenderer.transform.localScale, DISK_RENDERER_SCALE);
             RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
-            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>())
+            foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>(true))
             {
                 if (item.Renderer == layer.Renderer)
                 {
@@ -371,9 +378,16 @@ public class CardAnimationControllerManager : ManagedBehaviour
         else if (@new is WizardCardAnimationController new4)
         {
             PaperRenderStatsLayer layer = GetComponentInChildren<CanvasRenderStatsLayer>(true);
-            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>())
+            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>(true))
             {
-                item.enabled = item == layer;
+                if (item != layer)
+                {
+                    item.enabled = false;
+                }
+            }
+            if (layer != null)
+            {
+                layer.enabled = true;
             }
             Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
