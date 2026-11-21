@@ -229,123 +229,156 @@ public class Plugin : BaseUnityPlugin
         }
     }
 #if DEBUG
-    // TODO: provide a complete hotkey list for debugging card animations
+    // Debug hotkeys on a 3D board
+    // Equals / Minus: add one damage to the opponent / player side of the scales.
+    // Hold numpad 1-9 to select the corresponding player slot, then press an action key.
+    // Q: flip face up or down. Y: play light negation (Right Ctrl: strong).
+    // F: attack the opposing slot (Right Ctrl: direct attack). G: play death.
+    // P: play sacrifice particles. E: play transformation. N: play jump. I: play hit.
+    // H: hover. J: shield. O: overclock. L: explosive. Semicolon: show latch.
+    // For H, J, O, L, and Semicolon, hold Right Ctrl to turn off or clear the effect.
+    // Comma / Period: enter / exit the board. Slash: toggle the sacrifice marker.
     private void Update()
     {
-        if (Singleton<BoardManager>.Instance != null)
+        BoardManager3D boardManager = Singleton<BoardManager3D>.Instance;
+        if (boardManager == null)
+        {
+            return;
+        }
+        LifeManager lifeManager = LifeManager.Instance;
+        if (lifeManager != null)
         {
             if (Input.GetKeyDown(KeyCode.Equals))
             {
-                StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, false));
+                StartCoroutine(lifeManager.ShowDamageSequence(1, 1, false));
             }
             else if (Input.GetKeyDown(KeyCode.Minus))
             {
-                StartCoroutine(LifeManager.Instance.ShowDamageSequence(1, 1, true));
+                StartCoroutine(lifeManager.ShowDamageSequence(1, 1, true));
             }
-            CardSlot slot = null;
-            if (Input.GetKey(KeyCode.Alpha1))
+        }
+        int slotIndex;
+        if (Input.GetKey(KeyCode.Keypad1))
+        {
+            slotIndex = 0;
+        }
+        else if (Input.GetKey(KeyCode.Keypad2))
+        {
+            slotIndex = 1;
+        }
+        else if (Input.GetKey(KeyCode.Keypad3))
+        {
+            slotIndex = 2;
+        }
+        else if (Input.GetKey(KeyCode.Keypad4))
+        {
+            slotIndex = 3;
+        }
+        else if (Input.GetKey(KeyCode.Keypad5))
+        {
+            slotIndex = 4;
+        }
+        else if (Input.GetKey(KeyCode.Keypad6))
+        {
+            slotIndex = 5;
+        }
+        else if (Input.GetKey(KeyCode.Keypad7))
+        {
+            slotIndex = 6;
+        }
+        else if (Input.GetKey(KeyCode.Keypad8))
+        {
+            slotIndex = 7;
+        }
+        else if (Input.GetKey(KeyCode.Keypad9))
+        {
+            slotIndex = 8;
+        }
+        else
+        {
+            return;
+        }
+        if (slotIndex >= boardManager.playerSlots.Count)
+        {
+            return;
+        }
+        PlayableCard card = boardManager.playerSlots[slotIndex].Card;
+        if (card == null)
+        {
+            return;
+        }
+        CardAnimationController anim = card.Anim;
+        bool alternate = Input.GetKey(KeyCode.RightControl);
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            anim.SetFaceDown(!anim.FaceDown);
+        }
+        else if (Input.GetKeyDown(KeyCode.Y))
+        {
+            anim.NegationEffect(alternate);
+        }
+        else if (Input.GetKeyDown(KeyCode.F))
+        {
+            anim.PlayAttackAnimation(alternate, card.Slot.opposingSlot);
+        }
+        else if (Input.GetKeyDown(KeyCode.G))
+        {
+            anim.PlayDeathAnimation();
+        }
+        else if (Input.GetKeyDown(KeyCode.P))
+        {
+            anim.PlaySacrificeParticles();
+        }
+        else if (Input.GetKeyDown(KeyCode.E))
+        {
+            anim.PlayTransformAnimation();
+        }
+        else if (Input.GetKeyDown(KeyCode.N))
+        {
+            anim.PlayJumpAnimation();
+        }
+        else if (Input.GetKeyDown(KeyCode.I))
+        {
+            anim.PlayHitAnimation();
+        }
+        else if (Input.GetKeyDown(KeyCode.H))
+        {
+            anim.SetHovering(!alternate);
+        }
+        else if (Input.GetKeyDown(KeyCode.J))
+        {
+            anim.SetShielded(!alternate);
+        }
+        else if (Input.GetKeyDown(KeyCode.O))
+        {
+            anim.SetOverclocked(!alternate);
+        }
+        else if (Input.GetKeyDown(KeyCode.L))
+        {
+            anim.SetExplosive(!alternate);
+        }
+        else if (Input.GetKeyDown(KeyCode.Semicolon))
+        {
+            if (alternate)
             {
-                slot = Singleton<BoardManager>.Instance.playerSlots[0];
-            }
-            else if (Input.GetKey(KeyCode.Alpha2))
-            {
-                slot = Singleton<BoardManager>.Instance.playerSlots[1];
-            }
-            else if (Input.GetKey(KeyCode.Alpha3))
-            {
-                slot = Singleton<BoardManager>.Instance.playerSlots[2];
-            }
-            else if (Input.GetKey(KeyCode.Alpha4))
-            {
-                slot = Singleton<BoardManager>.Instance.playerSlots[3];
+                StartCoroutine(anim.ClearLatchAbility());
             }
             else
             {
-                return;
+                anim.ShowLatchAbility();
             }
-            if (Input.GetKeyDown(KeyCode.Q))
-            {
-                slot.Card?.Anim.SetFaceDown(!slot.Card.Anim.FaceDown);
-            }
-            else if (Input.GetKeyDown(KeyCode.E))
-            {
-                //slot.Card?.Validate<PaperCardAnimationController>().PlayBloodCostParticles();
-            }
-            else if (Input.GetKeyDown(KeyCode.R))
-            {
-                //slot.Card?.Validate<PaperCardAnimationController>().SetMarkedForFishHook(true);
-            }
-            else if (Input.GetKeyDown(KeyCode.Z))
-            {
-                slot.Card?.Anim.NegationEffect(Input.GetKey(KeyCode.LeftShift));
-            }
-            else if (Input.GetKeyDown(KeyCode.X))
-            {
-                slot.Card?.Anim.PlayAttackAnimation(Input.GetKey(KeyCode.LeftShift), slot.Card.slot.opposingSlot);
-            }
-            else if (Input.GetKeyDown(KeyCode.C))
-            {
-                slot.Card?.Anim.PlayDeathAnimation();
-            }
-            else if (Input.GetKeyDown(KeyCode.V))
-            {
-                slot.Card?.Anim.PlaySacrificeParticles();
-            }
-            else if (Input.GetKeyDown(KeyCode.B))
-            {
-                slot.Card?.Anim.PlayTransformAnimation();
-            }
-            else if (Input.GetKeyDown(KeyCode.N))
-            {
-                slot.Card?.Anim.PlayJumpAnimation();
-            }
-            else if (Input.GetKeyDown(KeyCode.M))
-            {
-                slot.Card?.Anim.PlayHitAnimation();
-            }
-            else if (Input.GetKeyDown(KeyCode.G))
-            {
-                //slot.Card?.Anim.PlayGlitchOutAnimation();
-            }
-            else if (Input.GetKeyDown(KeyCode.H))
-            {
-                slot.Card?.Anim.SetHovering(!Input.GetKey(KeyCode.LeftShift));
-            }
-            else if (Input.GetKeyDown(KeyCode.J))
-            {
-                slot.Card?.Anim.SetShielded(!Input.GetKey(KeyCode.LeftShift));
-            }
-            else if (Input.GetKeyDown(KeyCode.K))
-            {
-                slot.Card?.Anim.SetOverclocked(!Input.GetKey(KeyCode.LeftShift));
-            }
-            else if (Input.GetKeyDown(KeyCode.L))
-            {
-                slot.Card?.Anim.SetExplosive(!Input.GetKey(KeyCode.LeftShift));
-            }
-            else if (Input.GetKeyDown(KeyCode.Semicolon))
-            {
-                if (!Input.GetKey(KeyCode.LeftShift))
-                {
-                    slot.Card?.Anim.ShowLatchAbility();
-                }
-                else
-                {
-                    slot.Card?.Anim.ClearLatchAbility();
-                }
-            }
-            else if (Input.GetKeyDown(KeyCode.Comma))
-            {
-                slot.Card?.Anim.EnterBoard(0.3f, new Vector3(1f, 4f, 3f));
-            }
-            else if (Input.GetKeyDown(KeyCode.Colon))
-            {
-                slot.Card?.Anim.ExitBoard(0.3f, new Vector3(-1f, -1f, 6f));
-            }
-            else if (Input.GetKeyDown(KeyCode.Slash))
-            {
-                slot.Card?.Anim.SetMarkedForSacrifice(slot.Card.Anim.sacrificeMarker != null && !slot.Card.Anim.sacrificeMarker.activeSelf);
-            }
+        }
+        else if (Input.GetKeyDown(KeyCode.Comma))
+        {
+            anim.EnterBoard(0.3f, new Vector3(1f, 4f, 3f));
+        }
+        else if (Input.GetKeyDown(KeyCode.Period))
+        {
+            anim.ExitBoard(0.3f, new Vector3(-1f, -1f, 6f));
+        }
+        else if (Input.GetKeyDown(KeyCode.Slash))
+        {
+            anim.SetMarkedForSacrifice(anim.sacrificeMarker != null && !anim.sacrificeMarker.activeSelf);
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(AscensionSaveData), nameof(AscensionSaveData.NewRun))]
