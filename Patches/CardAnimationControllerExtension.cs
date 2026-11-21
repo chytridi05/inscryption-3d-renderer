@@ -157,6 +157,9 @@ internal static class CardAnimationControllerExtensionPatches
         yield return AccessTools.Method(typeof(Part3CombatPhaseManager), nameof(Part3CombatPhaseManager.VisualizeAimSniperAbility));
         yield return AccessTools.Method(typeof(PlayerHand), nameof(PlayerHand.OnCardSelected));
         yield return AccessTools.Method(typeof(Sentry), nameof(Sentry.Awake));
+        yield return AccessTools.Method(AccessTools.Inner(typeof(CardSingleChoicesSequencer), "<>c__DisplayClass13_0"), "<CardSelectionSequence>b__2");
+        yield return AccessTools.Method(AccessTools.Inner(typeof(TelegrapherBossOpponent), "<>c__DisplayClass20_0"), "<SendCardSequence>b__5");
+        yield return AccessTools.Method(AccessTools.Inner(typeof(TelegrapherBossOpponent), "<>c__DisplayClass20_0"), "<SendCardSequence>b__6");
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(DiskDriveModSequencer), nameof(DiskDriveModSequencer.ModifyCardSequence)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Latch), nameof(Latch.OnPreDeathAnimation)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(LeshyGoodbyeBattleSequencer), nameof(LeshyGoodbyeBattleSequencer.EndSceneSequence)));
@@ -165,12 +168,24 @@ internal static class CardAnimationControllerExtensionPatches
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(PhotographerSnapshotManager), nameof(PhotographerSnapshotManager.ApplySlotState)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Sentry), nameof(Sentry.FireAtOpposingSlot)));
         yield return AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(Tutorial1BattleSequencer), nameof(Tutorial1BattleSequencer.WaitForViewChange)));
-        // TODO: complete all vanilla references to temple-unique methods here, as from PlayGlitchOutAnimation to SetHologramShown
     }
     [HarmonyTranspiler]
-    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
     {
         List<CodeInstruction> list = instructions.ToList();
+        if (__originalMethod.DeclaringType.DeclaringType == typeof(Latch))
+        {
+            MethodInfo resolveAnim = AccessTools.Method(typeof(CardAnimationControllerExtensionPatches), nameof(ResolveLatchAnim));
+            foreach (CodeInstruction instruction in list)
+            {
+                if (instruction.Is(OpCodes.Isinst, typeof(DiskCardAnimationController)))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = resolveAnim;
+                }
+            }
+            return list;
+        }
         for (int i = 0; i < list.Count; i++)
         {
             if ((list[i].opcode != OpCodes.Call && list[i].opcode != OpCodes.Callvirt) || list[i].operand is not MethodInfo method || method.IsStatic || !method.IsPublic ||
@@ -279,5 +294,9 @@ internal static class CardAnimationControllerExtensionPatches
             list[i].operand = replacement;
         }
         return list;
+    }
+    private static DiskCardAnimationController ResolveLatchAnim(CardAnimationController anim)
+    {
+        return anim as DiskCardAnimationController ?? anim.ValidateComponent<CardAnimationControllerManager>().AddAnim<DiskCardAnimationController>(true);
     }
 }
