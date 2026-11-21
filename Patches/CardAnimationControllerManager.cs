@@ -150,7 +150,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         if (PlayableCard is PlayableCard playableCard && playableCard.OnBoard && playableCard.Slot.Card == playableCard)
         {
             portraitSlot = Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(playableCard.Slot);
-            if (Anim is WizardCardAnimationController anim && anim.WizardPortrait != null)
+            if (Anim is WizardCardAnimationController anim && anim.WizardPortrait != null && (anim.GetType() != type || Card.Info?.name != info.name || !WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, playableCard)))
             {
                 if (portraitSlot != null && portraitSlot.WizardPortrait == anim.WizardPortrait)
                 {
@@ -206,9 +206,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         SetAnim(type, x =>
         {
-            if (portraitSlot != null && x is WizardCardAnimationController anim && anim.WizardPortrait == null)
+            if (portraitSlot != null && x is WizardCardAnimationController anim && anim.WizardPortrait == null && PlayableCard is PlayableCard card && !card.Dead)
             {
-                WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(portraitSlot, PlayableCard, info);
+                WizardBattlePortraitSlotPatches.SpawnPortraitImmediately(portraitSlot, card, info);
             }
         });
     }

@@ -11,7 +11,6 @@ namespace DiskCardGame.Patches;
 internal static class WizardBattlePortraitSlotPatches
 {
     private static readonly ConditionalWeakTable<WizardBattle3DPortrait, WizardCardAnimationController> portraitOwners = new();
-
     [HarmonyPostfix, HarmonyPatch("InstantiateWizardPortrait")]
     private static void TrackPortraitOwner(WizardBattlePortraitSlot __instance, PlayableCard card)
     {
@@ -20,7 +19,6 @@ internal static class WizardBattlePortraitSlotPatches
             portraitOwners.Add(__instance.WizardPortrait, anim);
         }
     }
-
     [HarmonyPostfix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayDeathAnimation))]
     private static void DropDyingPortraitReference(WizardBattle3DPortrait __instance)
     {
@@ -32,7 +30,6 @@ internal static class WizardBattlePortraitSlotPatches
         }
         ForgetPortraitOwner(__instance);
     }
-
     [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.ManagedUpdate))]
     private static void ReleaseOrphanedPortrait(WizardBattlePortraitSlot __instance)
     {
@@ -46,38 +43,32 @@ internal static class WizardBattlePortraitSlotPatches
             ReleasePortrait(__instance);
         }
     }
-
     [HarmonyPostfix, HarmonyPatch("SummonAnimation")]
     private static IEnumerator GuardSummon(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard card)
     {
         using (original as IDisposable)
         {
-            if (!IsCurrentOccupant(__instance, card) || card.Anim is not WizardCardAnimationController || __instance.WizardPortrait != null)
+            if (!IsCurrentOccupant(__instance, card) || card.Anim is not WizardCardAnimationController anim || __instance.WizardPortrait != null)
             {
                 yield break;
             }
-
-            CardInfo info = card.Info;
+            string cardName = card.Info.name;
             WizardBattle3DPortrait expectedPortrait = __instance.WizardPortrait;
-            while (IsCurrentOccupant(__instance, card) && !card.Dead && card.Info == info
-                && ReferenceEquals(__instance.WizardPortrait, expectedPortrait) && original.MoveNext())
+            while (IsCurrentOccupant(__instance, card) && !card.Dead && card.Anim == anim && card.Info.name == cardName && ReferenceEquals(__instance.WizardPortrait, expectedPortrait) && original.MoveNext())
             {
                 expectedPortrait = __instance.WizardPortrait;
                 yield return original.Current;
             }
         }
     }
-
     private static bool IsCurrentOccupant(WizardBattlePortraitSlot slot, PlayableCard card)
     {
         return slot != null && card != null && card.OnBoard && slot.CardSlot == card.Slot && slot.CardSlot.Card == card;
     }
-
     internal static bool HasPortraitFor(WizardBattlePortraitSlot slot, PlayableCard card)
     {
         return IsCurrentOccupant(slot, card) && slot.WizardPortrait != null && card.Anim is WizardCardAnimationController anim && anim.WizardPortrait == slot.WizardPortrait;
     }
-
     internal static void SpawnPortraitImmediately(WizardBattlePortraitSlot slot, PlayableCard card, CardInfo info)
     {
         GameObject prefab = slot.glitched ? null : ResourceBank.Get<GameObject>("Prefabs/FinaleMagnificus/Wizard3DPortrait_" + info.name);
@@ -92,7 +83,6 @@ internal static class WizardBattlePortraitSlotPatches
             slot.WizardPortrait.PlaySpawnAnimation(immediate: true);
         }
     }
-
     internal static WizardBattle3DPortrait UnbindPortrait(WizardBattlePortraitSlot slot)
     {
         WizardBattle3DPortrait portrait = slot.WizardPortrait;
@@ -105,7 +95,6 @@ internal static class WizardBattlePortraitSlotPatches
         slot.glowSlotParent.gameObject.SetActive(false);
         return portrait;
     }
-
     internal static void ReleasePortrait(WizardBattlePortraitSlot slot)
     {
         if (slot == null || slot.WizardPortrait == null)
@@ -118,7 +107,6 @@ internal static class WizardBattlePortraitSlotPatches
             DestroyPortrait(portrait);
         }
     }
-
     internal static void ReleaseDetachedPortrait(WizardBattle3DPortrait portrait)
     {
         if (portrait == null || !portraitOwners.TryGetValue(portrait, out _))
@@ -131,13 +119,11 @@ internal static class WizardBattlePortraitSlotPatches
             DestroyPortrait(portrait);
         }
     }
-
     internal static void DestroyPortrait(WizardBattle3DPortrait portrait)
     {
         ForgetPortraitOwner(portrait);
         portrait.CleanUpAndDestroy();
     }
-
     private static void ForgetPortraitOwner(WizardBattle3DPortrait portrait)
     {
         if (portraitOwners.TryGetValue(portrait, out WizardCardAnimationController owner) && owner != null && owner.WizardPortrait == portrait)
@@ -146,17 +132,35 @@ internal static class WizardBattlePortraitSlotPatches
         }
         portraitOwners.Remove(portrait);
     }
-
     private static void StopSummonParticles(WizardBattlePortraitSlot slot)
     {
         ParticleSystem.EmissionModule emission = slot.glowSlotParticles.emission;
         emission.rateOverTime = 0f;
     }
-
     [HarmonyPostfix, HarmonyPatch("RespondsToOtherCardResolve")]
-    private static void RespondsToOtherCardResolve(PlayableCard otherCard, ref bool __result)
+    private static void RespondsToOtherCardResolve(WizardBattlePortraitSlot __instance, PlayableCard otherCard, ref bool __result)
     {
-        __result &= otherCard.Anim is WizardCardAnimationController anim && anim.WizardPortrait == null;
+        __result = __result && (NeedsPortrait(otherCard) || HasQueuedFrameFor(__instance, otherCard));
+    }
+    [HarmonyPostfix, HarmonyPatch("OnOtherCardResolve")]
+    private static IEnumerator CloseQueueFrameWithoutSummon(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
+    {
+        if (otherCard.Dead || (IsCurrentOccupant(__instance, otherCard) && NeedsPortrait(otherCard)))
+        {
+            yield return original;
+        }
+        else if (HasQueuedFrameFor(__instance, otherCard))
+        {
+            __instance.queueCardAnim.Play("hidden", 0, 0f);
+        }
+    }
+    private static bool NeedsPortrait(PlayableCard card)
+    {
+        return card.Anim is WizardCardAnimationController anim && anim.WizardPortrait == null;
+    }
+    private static bool HasQueuedFrameFor(WizardBattlePortraitSlot slot, PlayableCard card)
+    {
+        return card.OpponentCard && card.OriginatedFromQueue && slot.CardSlot == card.Slot && slot.queueCardParent.gameObject.activeSelf && slot.queueCard.Info == card.Info;
     }
     [HarmonyPostfix, HarmonyPatch("RespondsToOtherCardDie")]
     private static void RespondsToOtherCardDie(WizardBattlePortraitSlot __instance, PlayableCard card, ref bool __result)
@@ -166,53 +170,48 @@ internal static class WizardBattlePortraitSlotPatches
     [HarmonyTranspiler, HarmonyPatch("OnOtherCardResolve", MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
-        MethodInfo playCard = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed)); // MagnificusDuelDisk.OnCardPlayed(): void
-        MethodInfo switchView = AccessTools.Method(typeof(ViewManager), nameof(ViewManager.SwitchToView)); // ViewManager.SwitchToView(View view, bool immediate = false, bool lockAfter = false): void
-        MethodInfo setViewLock = AccessTools.PropertySetter(typeof(ViewController), nameof(ViewController.LockState));
-        MethodInfo hasObject = AccessTools.Method(typeof(UnityEngine.Object), "op_Implicit");
-        MethodInfo getSaveFile = AccessTools.PropertyGetter(typeof(SaveManager), nameof(SaveManager.SaveFile));
-        MethodInfo isMagnificus = AccessTools.PropertyGetter(typeof(SaveFile), nameof(SaveFile.IsMagnificus));
+        MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
+        MethodInfo method2 = AccessTools.Method(typeof(ViewManager), nameof(ViewManager.SwitchToView));
+        MethodInfo method3 = AccessTools.PropertySetter(typeof(ViewController), nameof(ViewController.LockState));
         foreach (CodeInstruction instruction in instructions)
         {
-            bool playsDuelDisk = instruction.Calls(playCard);
-            if (!playsDuelDisk && !instruction.Calls(switchView) && !instruction.Calls(setViewLock))
+            if (instruction.Calls(method1))
             {
-                yield return instruction;
+                Label label1 = generator.DefineLabel();
+                Label label2 = generator.DefineLabel();
+                yield return new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(instruction);
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(UnityEngine.Object), "op_Implicit"));
+                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                for (int i = 0; i < ((MethodInfo)instruction.operand).GetParameters().Length + 1; i++)
+                {
+                    yield return new CodeInstruction(OpCodes.Pop);
+                }
+                yield return CodeInstruction.Call(typeof(WizardBattlePortraitSlotPatches), nameof(OnCardPlayed));
+                yield return new CodeInstruction(OpCodes.Br, label2);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label1 } };
+                yield return new CodeInstruction(instruction);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label2 } };
                 continue;
             }
-
-            Label callOriginal = generator.DefineLabel();
-            Label done = generator.DefineLabel();
-            if (playsDuelDisk)
+            else if (instruction.Calls(method2) || instruction.Calls(method3))
             {
-                yield return new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(instruction);
-                yield return new CodeInstruction(OpCodes.Call, hasObject);
+                Label label1 = generator.DefineLabel();
+                Label label2 = generator.DefineLabel();
+                yield return new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(SaveManager), nameof(SaveManager.SaveFile))).MoveLabelsFrom(instruction);
+                yield return new CodeInstruction(OpCodes.Callvirt, AccessTools.PropertyGetter(typeof(SaveFile), nameof(SaveFile.IsMagnificus)));
+                yield return new CodeInstruction(OpCodes.Brtrue, label1);
+                for (int i = 0; i < ((MethodInfo)instruction.operand).GetParameters().Length + 1; i++)
+                {
+                    yield return new CodeInstruction(OpCodes.Pop);
+                }
+                yield return new CodeInstruction(OpCodes.Br, label2);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label1 } };
+                yield return new CodeInstruction(instruction);
+                yield return new CodeInstruction(OpCodes.Nop) { labels = { label2 } };
+                continue;
             }
-            else
-            {
-                yield return new CodeInstruction(OpCodes.Call, getSaveFile).MoveLabelsFrom(instruction);
-                yield return new CodeInstruction(OpCodes.Callvirt, isMagnificus);
-            }
-            yield return new CodeInstruction(OpCodes.Brtrue, callOriginal);
-
-            int stackValues = ((MethodInfo)instruction.operand).GetParameters().Length + 1;
-            for (int i = 0; i < stackValues; i++)
-            {
-                yield return new CodeInstruction(OpCodes.Pop);
-            }
-            if (playsDuelDisk)
-            {
-                yield return CodeInstruction.Call(typeof(WizardBattlePortraitSlotPatches), nameof(PlayCardSound));
-            }
-            yield return new CodeInstruction(OpCodes.Br, done);
-            instruction.labels.Add(callOriginal);
             yield return instruction;
-            yield return new CodeInstruction(OpCodes.Nop) { labels = { done } };
         }
-    }
-    private static void PlayCardSound()
-    {
-        AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
     }
     [HarmonyTranspiler, HarmonyPatch("SummonAnimation", MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
@@ -223,7 +222,7 @@ internal static class WizardBattlePortraitSlotPatches
         for (int i = 0; i < list.Count; i++)
         {
             yield return list[i];
-            if (i > 0 && list[i].Calls(method) && list[i - 1].opcode != OpCodes.Ldstr) // ResourceBank.Get<GameObject>(string pathName): GameObject
+            if (i > 0 && list[i].Calls(method) && list[i - 1].opcode != OpCodes.Ldstr)
             {
                 Label loadedPrefab = generator.DefineLabel();
                 yield return new CodeInstruction(OpCodes.Dup);
@@ -235,5 +234,9 @@ internal static class WizardBattlePortraitSlotPatches
                 yield return new CodeInstruction(OpCodes.Nop) { labels = { loadedPrefab } };
             }
         }
+    }
+    private static void OnCardPlayed()
+    {
+        AudioController.Instance.PlaySound3D("dueldisk_card_played", MixerGroup.TableObjectsSFX, Singleton<BoardManager>.Instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Medium)).spatialBlend = 0.8f;
     }
 }

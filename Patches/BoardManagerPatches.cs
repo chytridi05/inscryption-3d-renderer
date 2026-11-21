@@ -32,6 +32,9 @@ internal static class BoardManagerPatches
         foreach (WizardBattlePortraitSlot slot in manager.playerSlots.Concat(manager.opponentSlots))
         {
             WizardBattlePortraitSlotPatches.ReleasePortrait(slot);
+            slot.statsPanelParent.gameObject.SetActive(false);
+            slot.queueCardParent.gameObject.SetActive(false);
+            slot.glowSlotParent.gameObject.SetActive(false);
         }
         manager.SetSlotsShown(shown: false);
     }

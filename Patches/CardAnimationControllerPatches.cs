@@ -15,7 +15,7 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch("PlayAttackAnimation", new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
     private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot)
     {
-        if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
+        if (__instance is WizardCardAnimationController anim && !WizardBattlePortraitPatches.CanAnimate(anim.WizardPortrait))
         {
             GameObject projectilePrefab = Resources.Load<GameObject>("Prefabs/FinaleMagnificus/Wizard3DProjectile");
             if (targetSlot == null || projectilePrefab == null)
@@ -298,7 +298,19 @@ internal static class CardAnimationControllerPatches
             // TODO: implement for wizard card animation controllers
         }
     }
-    // TODO: Add a card-model hit reaction in WizardCardAnimationController.PlayHitAnimation for surviving cards without a battle portrait.
+    [HarmonyPrefix, HarmonyPatch(typeof(WizardCardAnimationController), nameof(WizardCardAnimationController.PlayHitAnimation))]
+    private static bool WizardPlayHitAnimation(WizardCardAnimationController __instance)
+    {
+        if (WizardBattlePortraitPatches.CanAnimate(__instance.WizardPortrait))
+        {
+            return true;
+        }
+        if (__instance.PlayableCard != null && !__instance.PlayableCard.Dead && __instance.Anim != null && __instance.Anim.isActiveAndEnabled)
+        {
+            __instance.Anim.SetTrigger("take_hit");
+        }
+        return false;
+    }
     [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation"), HarmonyPriority(Priority.Low)]
     private static IEnumerable<CodeInstruction> DiskPlayHitAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {

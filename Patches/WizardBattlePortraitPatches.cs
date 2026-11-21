@@ -8,9 +8,17 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(WizardBattle3DPortrait))]
 internal static class WizardBattlePortraitPatches
 {
+    internal static bool CanAnimate(WizardBattle3DPortrait portrait)
+    {
+        return portrait != null && portrait.anim != null && portrait.anim.isActiveAndEnabled;
+    }
     [HarmonyPrefix, HarmonyPatch(nameof(WizardBattle3DPortrait.PlayAttackAnimation))]
     private static bool PlayAttackAnimation(WizardBattle3DPortrait __instance, Action impactCallback, bool attackPlayer, CardSlot target)
     {
+        if (__instance.anim != null && !CanAnimate(__instance))
+        {
+            return false;
+        }
         WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
         WizardBattlePortraitSlot slot = manager != null && target != null ? manager.GetPortraitSlotForCardSlot(target) : null;
         WizardBattle3DPortrait portrait = slot != null && WizardBattlePortraitSlotPatches.HasPortraitFor(slot, target.Card) ? slot.WizardPortrait : null;
