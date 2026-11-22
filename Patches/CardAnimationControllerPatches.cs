@@ -53,6 +53,11 @@ internal static class CardAnimationControllerPatches
             __instance.StartCoroutine(__instance.ClearLatchAbility());
         }
     }
+    [HarmonyPrefix, HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.SetCardRendererFlipped))]
+    private static bool GravestoneSetCardRendererFlipped(GravestoneCardAnimationController __instance)
+    {
+        return __instance.armAnim != null && __instance.damageMarks != null;
+    }
     [HarmonyPostfix, HarmonyPatch("SetCardRendererFlipped"), HarmonyPatch(typeof(DiskCardAnimationController), "SetCardRendererFlipped"), HarmonyPatch(typeof(GravestoneCardAnimationController), "SetCardRendererFlipped")]
     private static void SetCardRendererFlipped(CardAnimationController __instance, bool flipped)
     {
@@ -270,7 +275,7 @@ internal static class CardAnimationControllerPatches
                 yield return new CodeInstruction(OpCodes.Ldnull);
                 yield return new CodeInstruction(OpCodes.Ldftn, new Func<PaperRenderStatsLayer, bool>(IsPaperStatsLayer).Method);
                 yield return new CodeInstruction(OpCodes.Newobj, AccessTools.Constructor(typeof(Func<PaperRenderStatsLayer, bool>), new[] { typeof(object), typeof(IntPtr) }));
-                yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Enumerable), nameof(Enumerable.FirstOrDefault), new[] { typeof(IEnumerable<PaperRenderStatsLayer>), typeof(Func<PaperRenderStatsLayer, bool>) }, new[] { typeof(PaperRenderStatsLayer) }));
+                yield return new CodeInstruction(OpCodes.Call, ((Func<IEnumerable<PaperRenderStatsLayer>, Func<PaperRenderStatsLayer, bool>, PaperRenderStatsLayer>)Enumerable.FirstOrDefault<PaperRenderStatsLayer>).Method);
                 continue;
             }
             yield return item;

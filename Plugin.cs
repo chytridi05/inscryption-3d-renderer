@@ -213,6 +213,20 @@ public class Plugin : BaseUnityPlugin
                     Resources.Load<Mesh>("Art/Assets3D/AbilityIcons3d/Font_16"),
                 });
             }
+            if (Singleton<BoardManager3D>.Instance is not MagnificusBoardManager)
+            {
+                foreach (Renderer border in portraitSlots.slotBorderRenderers)
+                {
+                    border.forceRenderingOff = true;
+                }
+                foreach (WizardBattlePortraitSlot slot in portraitSlots.playerSlots.Concat(portraitSlots.opponentSlots))
+                {
+                    foreach (Renderer edge in slot.glowEdgeRenderers)
+                    {
+                        edge.forceRenderingOff = true;
+                    }
+                }
+            }
             Logger.LogDebug("Instantiated wizard portrait slot manager");
         }
     }

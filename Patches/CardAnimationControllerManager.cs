@@ -6,6 +6,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
 {
     internal List<CardAnimationController> anims = new();
     private bool paperEffectsNeedRebind;
+    private PaperRenderStatsLayer renderedPaperAbilityLayer;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -71,6 +72,10 @@ public class CardAnimationControllerManager : ManagedBehaviour
             foreach (CardAnimationController item in anims)
             {
                 item.FaceDown = value;
+            }
+            if (renderedPaperAbilityLayer != null)
+            {
+                UpdateAnim(Anim);
             }
         }
     }
@@ -418,6 +423,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
             item.enabled = false;
         }
         @new.enabled = true;
+        renderedPaperAbilityLayer = null;
+        UpdateAnim(@new);
         action += x =>
         {
             x.PlayFaceDownAnimation(x.FaceDown, true);
@@ -602,6 +609,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         anims.Add(@new);
         @new.enabled = !flag;
+        UpdateAnim(Anim);
         if (@new.cardRenderer != Anim.cardRenderer)
         {
             @new.SetCardRendererFlipped(flipped);
@@ -613,6 +621,52 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         action?.Invoke(@new);
         return @new;
+    }
+    internal void ShowPaperAbilityLayer(PaperRenderStatsLayer layer)
+    {
+        CardAnimationController anim = Anim;
+        if (layer.enabled && layer != renderedPaperAbilityLayer && anim is (GravestoneCardAnimationController or DiskCardAnimationController))
+        {
+            renderedPaperAbilityLayer = layer;
+            UpdateAnim(anim);
+        }
+    }
+    private void UpdateAnim(CardAnimationController anim)
+    {
+        foreach (CardAnimationController item in anims)
+        {
+            if (item is PaperCardAnimationController or WizardCardAnimationController)
+            {
+                bool forceRenderingOff = item.cardRenderer != anim.cardRenderer;
+                item.cardRenderer.forceRenderingOff = forceRenderingOff;
+                foreach (PaperRenderStatsLayer layer in item.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true))
+                {
+                    bool showIcons = forceRenderingOff && !anim.FaceDown && renderedPaperAbilityLayer != null &&
+                        renderedPaperAbilityLayer.enabled && renderedPaperAbilityLayer.gameObject == layer.gameObject;
+                    layer.GetComponent<Renderer>().forceRenderingOff = forceRenderingOff && !showIcons;
+                    if (layer.bendableCardRenderer != null)
+                    {
+                        Renderer bendable = layer.bendableCardRenderer;
+                        bendable.forceRenderingOff = forceRenderingOff && !showIcons;
+                        if (bendable.sharedMaterials.Length > 1)
+                        {
+                            MaterialPropertyBlock back = null;
+                            if (showIcons)
+                            {
+                                back = new();
+                                back.SetColor("_Color", Color.clear);
+                            }
+                            bendable.SetPropertyBlock(back, 1);
+                        }
+                    }
+                }
+            }
+            else if (item is GravestoneCardAnimationController)
+            {
+                bool forceRenderingOff = item.cardRenderer != anim.cardRenderer;
+                item.cardRenderer.forceRenderingOff = forceRenderingOff;
+            }
+        }
     }
     private static GameObject GetOrAddPaperEffect(Transform parent, GameObject source)
     {

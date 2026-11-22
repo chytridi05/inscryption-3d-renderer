@@ -9,17 +9,6 @@ namespace DiskCardGame.Patches;
 internal static class BoardManagerPatches
 {
     private static readonly Dictionary<PlayableCard, int> temporaryMoveCounts = new();
-
-    [HarmonyPostfix, HarmonyPatch(typeof(BoardManager3D), nameof(BoardManager3D.Initialize))]
-    private static IEnumerator Initialize(IEnumerator original, BoardManager3D __instance)
-    {
-        yield return original;
-        if (Singleton<WizardPortraitSlotManager>.Instance == null || __instance is MagnificusBoardManager)
-        {
-            yield break;
-        }
-        Singleton<WizardPortraitSlotManager>.Instance.SetSlotsShown(shown: true);
-    }
     [HarmonyPostfix, HarmonyPatch(typeof(BoardManager3D), nameof(BoardManager3D.CleanUp))]
     private static IEnumerator CleanUp(IEnumerator original, BoardManager3D __instance)
     {
@@ -53,7 +42,6 @@ internal static class BoardManagerPatches
         bool wasOnBoard = card.OnBoard && previousSlot.Card == card;
         using (original as IDisposable)
         {
-            // Vanilla assigns both references before returning the slot-assignment trigger.
             bool hasYield = original.MoveNext();
             if (card != null && slot != null && !card.Dead && card.OnBoard && card.Slot == slot && slot.Card == card)
             {
@@ -61,7 +49,6 @@ internal static class BoardManagerPatches
                 bool spawnImmediately = previousSlot != slot && (wasOnBoard || !resolveTriggers || temporaryMoveCounts.ContainsKey(card));
                 SynchronizeAssignedPortrait(destination, card, displacedCard, transitionDuration, spawnImmediately);
             }
-
             while (hasYield)
             {
                 yield return original.Current;
@@ -69,7 +56,6 @@ internal static class BoardManagerPatches
             }
         }
     }
-
     private static void SynchronizeAssignedPortrait(WizardBattlePortraitSlot destination, PlayableCard card, PlayableCard displacedCard, float transitionDuration, bool spawnImmediately)
     {
         WizardCardAnimationController anim = card.Anim as WizardCardAnimationController;
@@ -139,7 +125,6 @@ internal static class BoardManagerPatches
             destination.ShowStatsPanel();
         }
     }
-
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.MoveAllCardsClockwise))]
     private static IEnumerator MoveAllCardsClockwise(IEnumerator original, BoardManager __instance)
     {
@@ -159,7 +144,6 @@ internal static class BoardManagerPatches
             }
         }
     }
-
     [HarmonyPostfix, HarmonyPatch(typeof(StrafeSwap), "DoStrafe")]
     private static IEnumerator PreserveSwapPortrait(IEnumerator original, StrafeSwap __instance, CardSlot toLeft, CardSlot toRight)
     {
@@ -180,7 +164,6 @@ internal static class BoardManagerPatches
             }
         }
     }
-
     private static IEnumerator FollowTemporaryMoves(IEnumerator original, IEnumerable<PlayableCard> cards, bool slotsCleared = false)
     {
         List<(PlayableCard Card, WizardBattle3DPortrait Portrait)> moves = new();
@@ -195,7 +178,6 @@ internal static class BoardManagerPatches
                     moves.Add((card, anim.WizardPortrait));
                 }
             }
-
             if (slotsCleared)
             {
                 foreach ((PlayableCard _, WizardBattle3DPortrait portrait) in moves)
@@ -207,7 +189,6 @@ internal static class BoardManagerPatches
                     }
                 }
             }
-
             do
             {
                 yield return original.Current;
@@ -230,7 +211,6 @@ internal static class BoardManagerPatches
             }
         }
     }
-
     private static void SuspendPortrait(WizardBattlePortraitSlot slot)
     {
         WizardBattle3DPortrait portrait = WizardBattlePortraitSlotPatches.UnbindPortrait(slot);

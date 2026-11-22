@@ -15,8 +15,6 @@ internal static class CardAbilityIconsPatches
         FieldInfo field1 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromCardMerge));
         FieldInfo field2 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromTotem));
         FieldInfo field3 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromLatch));
-        FieldInfo field4 = AccessTools.Field(typeof(CardAbilityIcons), nameof(CardAbilityIcons.defaultIconGroups));
-        MethodInfo method = AccessTools.PropertyGetter(typeof(List<GameObject>), nameof(List<>.Count));
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
             if (info.temple != CardTemple.Nature && info.temple != CardTemple.Wizard && (flag &= Config.UsingPaperMergeAbilities))
@@ -58,21 +56,21 @@ internal static class CardAbilityIconsPatches
                 CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
-                    {
-                        PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-                        foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
-                        {
-                            if (item != layer)
-                            {
-                                item.enabled = false;
-                            }
-                        }
-                        if (layer != null)
-                        {
-                            layer.enabled = true;
-                        }
-                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
+                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
+                     {
+                         PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
+                         foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
+                         {
+                             if (item != layer)
+                             {
+                                 item.enabled = false;
+                             }
+                         }
+                         if (layer != null)
+                         {
+                             layer.enabled = true;
+                         }
+                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
                     if (instance.totemIcons == null || instance.totemIcons.Count == 0)
                     {
                         instance.totemIcons = abilityIcons.totemIcons;
@@ -112,15 +110,6 @@ internal static class CardAbilityIconsPatches
             }
             return flag;
         });
-        CodeInstruction code4 = CodeInstruction.CallClosure<Func<int, CardAbilityIcons, CardInfo, int>>((count, instance, info) =>
-        {
-            CardRenderCamera camera = instance.GetComponentInParent<CardRenderCamera>();
-            if (camera != null && camera != CardRenderCameras[(int)info.temple])
-            {
-                return 0;
-            }
-            return count;
-        });
         for (int i = 0; i < codes.Count; i++)
         {
             if (codes[i].LoadsField(field1))
@@ -153,17 +142,18 @@ internal static class CardAbilityIconsPatches
                 });
                 i += 3;
             }
-            else if (codes[i].LoadsField(field4) && i + 1 < codes.Count && codes[i + 1].Calls(method))
-            {
-                codes.InsertRange(i + 2, new[]
-                {
-                    new CodeInstruction(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Ldarg_1),
-                    new CodeInstruction(code4)
-                });
-                i += 4;
-            }
         }
         return codes;
+    }
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAbilityIcons.SetInteractionEnabled))]
+    private static void SetInteractionEnabled(CardAbilityIcons __instance, bool interactionEnabled)
+    {
+        foreach (AbilityIconInteractable icon in __instance.mergeIcons.Concat(__instance.totemIcons).Concat(__instance.emissiveTotemIcons))
+        {
+            if (!icon.transform.IsChildOf(__instance.transform))
+            {
+                icon.SetEnabled(interactionEnabled && icon.AbilityAssigned);
+            }
+        }
     }
 }
