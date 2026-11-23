@@ -40,9 +40,9 @@ public class CardAnimationControllerManager : ManagedBehaviour
         get
         {
             CardAnimationController anim = Anim;
-            if (anim is GravestoneCardAnimationController anim2)
+            if (anim is GravestoneCardAnimationController)
             {
-                return anim2.armAnim != null && Quaternion.Angle(anim2.armAnim.transform.localRotation, Quaternion.Euler(-90f, 0f, 0f)) > 90f;
+                return false;
             }
             else if (anim is DiskCardAnimationController)
             {
@@ -52,11 +52,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         set
         {
+            CardAnimationController anim = Anim;
+            bool flipMesh = value && anim is not GravestoneCardAnimationController;
             foreach (CardAnimationController item in anims)
             {
-                if (!item.enabled && item.cardRenderer != Anim.cardRenderer)
+                if (!item.enabled && item.cardRenderer != anim.cardRenderer)
                 {
-                    item.SetCardRendererFlipped(value);
+                    item.SetCardRendererFlipped(flipMesh);
                 }
             }
         }
@@ -643,6 +645,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 {
                     bool showIcons = forceRenderingOff && !anim.FaceDown && renderedPaperAbilityLayer != null &&
                         renderedPaperAbilityLayer.enabled && renderedPaperAbilityLayer.gameObject == layer.gameObject;
+                    if (showIcons)
+                    {
+                        Transform model = item.cardRenderer.transform;
+                        Vector3 position = model.localPosition;
+                        position.z = anim.cardRenderer.transform.localPosition.z - 0.01f;
+                        model.localPosition = position;
+                    }
                     layer.GetComponent<Renderer>().forceRenderingOff = forceRenderingOff && !showIcons;
                     if (layer.bendableCardRenderer != null)
                     {

@@ -27,6 +27,39 @@ internal static class BoardManagerPatches
         }
         manager.SetSlotsShown(shown: false);
     }
+    [HarmonyTranspiler, HarmonyPatch(nameof(BoardManager.AssignCardToSlot), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> AssignCardRotation(IEnumerable<CodeInstruction> instructions)
+    {
+        return instructions.MethodReplacer(AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.rotation)),
+            AccessTools.Method(typeof(BoardManagerPatches), nameof(GetCardSlotRotation)));
+    }
+
+    private static Quaternion GetCardSlotRotation(Transform target)
+    {
+        Quaternion rotation = target.rotation;
+        CardSlot slot = target.GetComponentInParent<CardSlot>();
+        if (slot != null && !slot.IsPlayerSlot && slot.Card != null && slot.Card.Anim is GravestoneCardAnimationController && slot.opposingSlot != null &&
+            Vector3.Dot(target.up, slot.opposingSlot.transform.GetChild(0).up) < 0f)
+        {
+            rotation *= Quaternion.Euler(0f, 0f, 180f);
+        }
+        return rotation;
+    }
+
+    [HarmonyTranspiler, HarmonyPatch(typeof(FishHookGrab), nameof(FishHookGrab.PullHook), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> PullHookRotation(IEnumerable<CodeInstruction> instructions)
+    {
+        return instructions.MethodReplacer(AccessTools.PropertySetter(typeof(Transform), nameof(Transform.eulerAngles)),
+            AccessTools.Method(typeof(BoardManagerPatches), nameof(SetHookedCardRotation)));
+    }
+
+    private static void SetHookedCardRotation(Transform target, Vector3 angles)
+    {
+        if (target.GetComponent<PlayableCard>()?.Anim is not GravestoneCardAnimationController)
+        {
+            target.eulerAngles = angles;
+        }
+    }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
     private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
     {

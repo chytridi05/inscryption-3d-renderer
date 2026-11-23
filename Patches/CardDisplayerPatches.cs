@@ -9,34 +9,6 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardDisplayer3D))]
 internal static class CardDisplayerPatches
 {
-     [HarmonyPostfix, HarmonyPatch(nameof(CardDisplayer3D.DisplayInfo))]
-    private static void DisplayInfo(CardDisplayer3D __instance, CardRenderInfo renderInfo)
-    {
-        CardRenderCamera camera = __instance.GetComponentInParent<CardRenderCamera>();
-        if (camera != null)
-        {
-            bool enabled = camera == CardRenderCameras[(int)renderInfo.baseInfo.temple];
-            __instance.BaseRenderer.enabled = enabled;
-            if (!enabled)
-            {
-                __instance.nameGraphicRenderer?.enabled = false;
-                __instance.portraitRenderer?.gameObject.SetActive(false);
-                __instance.emissivePortraitRenderer?.gameObject.SetActive(false);
-                __instance.DisplayNull();
-            }
-            if (camera == CardRenderCameras[(int)CardTemple.Nature] || camera == CardRenderCameras[(int)CardTemple.Wizard])
-            {
-                bool showOnlyAbilityIcons = !enabled && renderInfo.baseInfo.temple is (CardTemple.Undead or CardTemple.Tech);
-                CardAbilityIcons icons = __instance.GetComponentInChildren<CardAbilityIcons>(true);
-                foreach (Renderer renderer in __instance.GetComponentsInChildren<Renderer>(true))
-                {
-                    renderer.forceRenderingOff = showOnlyAbilityIcons &&
-                        (!renderer.transform.IsChildOf(icons.transform) ||
-                         (icons.boonIcon != null && renderer.transform.IsChildOf(icons.boonIcon.transform)));
-                }
-            }
-        }
-    }
     [HarmonyPrefix, HarmonyPatch(nameof(CardDisplayer3D.DisplayInfo)),
         HarmonyPatch(typeof(DiskScreenCardDisplayer), nameof(CardDisplayer3D.DisplayInfo)),
         HarmonyPatch(typeof(GravestoneCardDisplayer), nameof(CardDisplayer3D.DisplayInfo))]

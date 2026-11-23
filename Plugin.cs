@@ -424,21 +424,19 @@ public class Plugin : BaseUnityPlugin
         InteractionCursor cursor = Singleton<InteractionCursor>.Instance;
         GamepadInputHandler gamepad = Singleton<GamepadInputHandler>.Instance;
         Camera camera = Camera.main;
-        if (cursor == null || !cursor.isActiveAndEnabled || cursor.InteractionDisabled ||
-            (gamepad != null && gamepad.GamepadMode) || camera == null)
+        if (cursor == null || !cursor.isActiveAndEnabled || cursor.InteractionDisabled || (gamepad != null && gamepad.GamepadMode) || camera == null)
         {
             return null;
         }
-
         Ray ray = camera.ScreenPointToRay(Input.mousePosition);
         float closestDistance = camera.farClipPlane;
         CardSlot closestSlot = null;
         if (Physics.Raycast(ray, out RaycastHit hit, closestDistance))
         {
             closestDistance = hit.distance;
-            closestSlot = GetDebugSlotFromHit(hit.transform);
+            PlayableCard card = hit.transform.GetComponentInParent<PlayableCard>();
+            closestSlot = card != null ? GetDebugSlotCard(card.Slot) == card ? card.Slot : null : hit.transform.GetComponentInParent<CardSlot>();
         }
-
         PlayerHand hand = Singleton<PlayerHand>.Instance;
         if (hand != null)
         {
@@ -461,7 +459,6 @@ public class Plugin : BaseUnityPlugin
                 }
             }
         }
-
         WizardPortraitSlotManager portraitManager = Singleton<WizardPortraitSlotManager>.Instance;
         foreach (CardSlot slot in boardManager.AllSlots)
         {
@@ -473,13 +470,11 @@ public class Plugin : BaseUnityPlugin
             {
                 closestSlot = slot;
             }
-
             WizardBattlePortraitSlot portraitSlot = portraitManager != null ? portraitManager.GetPortraitSlotForCardSlot(slot) : null;
             if (portraitSlot != null && TryPickDebugRenderers(ray, portraitSlot.queueCard, ref closestDistance))
             {
                 closestSlot = null;
             }
-
             PlayableCard card = GetDebugSlotCard(slot);
             if (card == null)
             {
@@ -489,50 +484,32 @@ public class Plugin : BaseUnityPlugin
             {
                 closestSlot = slot;
             }
-
-            if (Patches.WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, card) &&
-                TryPickDebugRenderers(ray, portraitSlot.WizardPortrait, ref closestDistance))
+            if (Patches.WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, card) && TryPickDebugRenderers(ray, portraitSlot.WizardPortrait, ref closestDistance))
             {
                 closestSlot = slot;
             }
         }
-
         return closestSlot != null && boardManager.AllSlots.Contains(closestSlot) ? closestSlot : null;
     }
-
-    private static CardSlot GetDebugSlotFromHit(Transform hit)
-    {
-        PlayableCard card = hit.GetComponentInParent<PlayableCard>();
-        if (card != null)
-        {
-            return GetDebugSlotCard(card.Slot) == card ? card.Slot : null;
-        }
-        return hit.GetComponentInParent<CardSlot>();
-    }
-
     private static PlayableCard GetDebugSlotCard(CardSlot slot)
     {
         PlayableCard card = slot != null ? slot.Card : null;
         return card != null && card.gameObject.activeInHierarchy && !card.Dead && card.OnBoard && card.Slot == slot ? card : null;
     }
-
     private static bool TryPickDebugCardBox(Ray ray, Card card, ref float closestDistance)
     {
         return card != null && card.gameObject.activeInHierarchy && TryPickDebugBox(ray, card.GetComponent<BoxCollider>(), ref closestDistance);
     }
-
     private static bool TryPickDebugRenderers(Ray ray, Component component, ref float closestDistance)
     {
         if (component == null || !component.gameObject.activeInHierarchy)
         {
             return false;
         }
-
         bool hit = false;
         foreach (Renderer renderer in component.GetComponentsInChildren<Renderer>())
         {
-            if (renderer is MeshRenderer or SkinnedMeshRenderer && renderer.enabled && !renderer.forceRenderingOff &&
-                renderer.bounds.IntersectRay(ray, out float distance) && distance >= 0f && distance < closestDistance)
+            if (renderer is MeshRenderer or SkinnedMeshRenderer && renderer.enabled && !renderer.forceRenderingOff && renderer.bounds.IntersectRay(ray, out float distance) && distance >= 0f && distance < closestDistance)
             {
                 closestDistance = distance;
                 hit = true;
@@ -540,28 +517,24 @@ public class Plugin : BaseUnityPlugin
         }
         return hit;
     }
-
     private static bool TryPickDebugBox(Ray ray, BoxCollider box, ref float closestDistance)
     {
         if (box == null)
         {
             return false;
         }
-
         Transform transform = box.transform;
         Ray localRay = new(transform.InverseTransformPoint(ray.origin), transform.InverseTransformVector(ray.direction));
         if (!new Bounds(box.center, box.size).IntersectRay(localRay, out float localDistance))
         {
             return false;
         }
-
         Vector3 point = transform.TransformPoint(localRay.GetPoint(localDistance));
         float distance = Vector3.Dot(point - ray.origin, ray.direction);
         if (distance < 0f || distance >= closestDistance)
         {
             return false;
         }
-
         closestDistance = distance;
         return true;
     }
