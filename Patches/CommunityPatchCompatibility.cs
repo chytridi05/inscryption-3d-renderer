@@ -9,6 +9,10 @@ namespace DiskCardGame.Patches;
 internal static class CommunityPatchCompatibility
 {
     internal const string Guid = "community.inscryption.patch";
+    private static readonly Version nativeDiskFixVersion = new(2, 24, 2);
+
+    internal static bool NeedsLegacyDiskPatches => Chainloader.PluginInfos.TryGetValue(Guid, out var plugin)
+        && plugin.Metadata.Version < nativeDiskFixVersion;
 
     internal static MethodInfo FindMethod(string type, string method, params Type[] parameters)
     {
@@ -27,7 +31,9 @@ internal static class CommunityStatIconPatch
 {
     private static bool Prepare() => TargetMethod() != null;
 
-    private static MethodInfo TargetMethod() => CommunityPatchCompatibility.FindMethod("Part3StatIcons", "UpdateLiveRenderedCard", typeof(Card).MakeByRefType());
+    private static MethodInfo TargetMethod() => CommunityPatchCompatibility.NeedsLegacyDiskPatches
+        ? CommunityPatchCompatibility.FindMethod("Part3StatIcons", "UpdateLiveRenderedCard", typeof(Card).MakeByRefType())
+        : null;
 
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {

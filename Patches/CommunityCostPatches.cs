@@ -155,8 +155,12 @@ internal static class CommunityDiskCostPatch
 
     private static bool Prepare()
     {
+        if (TargetMethod() == null)
+        {
+            return false;
+        }
         MethodInfo method = CommunityPatchCompatibility.FindMethod("Part3CardCostRender", "GetCostContainers", typeof(RenderStatsLayer));
-        if (method?.ReturnType != typeof(List<GameObject>) || TargetMethod() == null)
+        if (method?.ReturnType != typeof(List<GameObject>))
         {
             return false;
         }
@@ -165,7 +169,9 @@ internal static class CommunityDiskCostPatch
         return true;
     }
 
-    private static MethodInfo TargetMethod() => CommunityPatchCompatibility.FindMethod("Part3CardCostRender", "DisplayAlternateCostSingle", typeof(Card));
+    private static MethodInfo TargetMethod() => CommunityPatchCompatibility.NeedsLegacyDiskPatches
+        ? CommunityPatchCompatibility.FindMethod("Part3CardCostRender", "DisplayAlternateCostSingle", typeof(Card))
+        : null;
 
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
     {
