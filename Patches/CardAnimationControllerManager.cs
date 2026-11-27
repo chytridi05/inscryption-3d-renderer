@@ -9,9 +9,11 @@ public class CardAnimationControllerManager : ManagedBehaviour
     private PaperRenderStatsLayer renderedPaperAbilityLayer;
     private PaperRenderStatsLayer borrowedAbilityLayer;
     private CardAbilityIcons borrowedAbilityIcons;
+    private Transform borrowedAbilityModel;
     private bool borrowingMergeIcons;
     private bool borrowingTotemIcons;
     private bool abilityInteractionEnabled = true;
+    private bool wizardCardHiddenBySlot;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
@@ -759,6 +761,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             }
             borrowedAbilityLayer = layer;
             borrowedAbilityIcons = icons;
+            borrowedAbilityModel = anim.cardRenderer.transform;
             EnablePaperStatsLayer(layer);
             InvalidatePaperSurface(layer);
         }
@@ -816,6 +819,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         borrowedAbilityLayer = null;
         borrowedAbilityIcons = null;
+        borrowedAbilityModel = null;
         if (renderedPaperAbilityLayer != null && activeAnim != null)
         {
             renderedPaperAbilityLayer = null;
@@ -869,24 +873,47 @@ public class CardAnimationControllerManager : ManagedBehaviour
     {
         return layer != null && anims.Any(anim => FindStatsLayer(anim) == layer);
     }
+    public override void ManagedLateUpdate()
+    {
+        CardAnimationController anim = activeAnim;
+        if (anim == null)
+        {
+            return;
+        }
+        if (renderedPaperAbilityLayer != null && borrowedAbilityModel != null && anim.cardRenderer != null)
+        {
+            FollowBorrowedAbilityModel(anim.cardRenderer.transform);
+        }
+        bool hideWizardCard = anim is WizardCardAnimationController wizard &&
+            WizardBattlePortraitSlotPatches.HasVisibleSlotStats(PlayableCard, wizard, wizardCardHiddenBySlot);
+        if (hideWizardCard != wizardCardHiddenBySlot)
+        {
+            wizardCardHiddenBySlot = hideWizardCard;
+            UpdateAnim(anim);
+        }
+    }
+    private void FollowBorrowedAbilityModel(Transform mainModel)
+    {
+        Vector3 position = transform.InverseTransformPoint(mainModel.position);
+        position.z -= 0.01f;
+        borrowedAbilityModel.position = transform.TransformPoint(position);
+    }
     private void UpdateAnim(CardAnimationController anim)
     {
+        bool hideWizardCard = wizardCardHiddenBySlot && anim is WizardCardAnimationController;
         foreach (CardAnimationController item in anims)
         {
             if (item is PaperCardAnimationController or WizardCardAnimationController)
             {
-                bool forceRenderingOff = item.cardRenderer != anim.cardRenderer;
+                bool forceRenderingOff = item.cardRenderer != anim.cardRenderer || hideWizardCard;
                 item.cardRenderer.forceRenderingOff = forceRenderingOff;
                 foreach (PaperRenderStatsLayer layer in item.cardRenderer.GetComponentsInChildren<PaperRenderStatsLayer>(true))
                 {
-                    bool showIcons = forceRenderingOff && !anim.FaceDown && renderedPaperAbilityLayer != null &&
+                    bool showIcons = forceRenderingOff && !hideWizardCard && !anim.FaceDown && renderedPaperAbilityLayer != null &&
                         renderedPaperAbilityLayer.enabled && renderedPaperAbilityLayer.gameObject == layer.gameObject;
-                    if (showIcons)
+                    if (showIcons && borrowedAbilityModel != null)
                     {
-                        Transform model = item.cardRenderer.transform;
-                        Vector3 position = model.localPosition;
-                        position.z = anim.cardRenderer.transform.localPosition.z - 0.01f;
-                        model.localPosition = position;
+                        FollowBorrowedAbilityModel(anim.cardRenderer.transform);
                     }
                     layer.GetComponent<Renderer>().forceRenderingOff = forceRenderingOff && !showIcons;
                     if (layer.bendableCardRenderer != null)

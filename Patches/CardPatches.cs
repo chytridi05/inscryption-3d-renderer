@@ -58,14 +58,11 @@ internal static class CardPatches
     private static void RefreshWizardPortraitPanel(PlayableCard __instance)
     {
         WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
-        if (manager == null || !__instance.OnBoard || __instance.Slot.IsPlayerSlot)
+        if (manager == null || !__instance.OnBoard)
         {
             return;
         }
         WizardBattlePortraitSlot slot = manager.GetPortraitSlotForCardSlot(__instance.Slot);
-        if (WizardBattlePortraitSlotPatches.HasPortraitFor(slot, __instance))
-        {
-            slot.ShowStatsPanel();
-        }
+        WizardBattlePortraitSlotPatches.ShowStatsPanelForCurrentCard(slot);
     }
 }

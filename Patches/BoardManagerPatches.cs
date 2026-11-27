@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using Pixelplacement;
 using System.Collections;
 using UnityEngine;
@@ -150,10 +150,7 @@ internal static class BoardManagerPatches
             }
         }
 
-        if (destination.WizardPortrait != null && !destination.CardSlot.IsPlayerSlot)
-        {
-            destination.ShowStatsPanel();
-        }
+        WizardBattlePortraitSlotPatches.ShowStatsPanelForCurrentCard(destination);
     }
     [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.MoveAllCardsClockwise))]
     private static IEnumerator MoveAllCardsClockwise(IEnumerator original, BoardManager __instance)

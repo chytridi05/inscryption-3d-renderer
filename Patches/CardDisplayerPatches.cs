@@ -45,6 +45,10 @@ internal static class CardDisplayerPatches
                 __instance.DisplayAbilityIcons(renderInfo, playableCard);
                 if (drawPaper)
                 {
+                    if (__instance.nameText != null)
+                    {
+                        __instance.nameText.text = string.Empty;
+                    }
                     visibleIcons = icons.mergeIcons.Concat(icons.totemIcons).Concat(icons.emissiveTotemIcons);
                 }
                 else if (icons.latchIcon != null)
@@ -54,8 +58,9 @@ internal static class CardDisplayerPatches
             }
         }
         List<(Renderer Renderer, bool Original, bool Applied)> changes = new();
-        Renderer background = __instance.BaseRenderer;
-        foreach (Renderer renderer in __instance.GetComponentsInChildren<Renderer>(true).Append(background).Distinct())
+        Renderer nameRenderer = __instance.nameText != null ? __instance.nameText.GetComponent<Renderer>() : null;
+        foreach (Renderer renderer in __instance.GetComponentsInChildren<Renderer>(true)
+            .Append(__instance.BaseRenderer).Append(nameRenderer).Append(__instance.nameGraphicRenderer).Distinct())
         {
             if (renderer == null)
             {

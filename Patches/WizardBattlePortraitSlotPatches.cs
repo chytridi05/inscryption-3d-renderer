@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -20,11 +20,15 @@ internal static class WizardBattlePortraitSlotPatches
         }
     }
     [HarmonyPostfix, HarmonyPatch(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.PlayDeathAnimation))]
-    private static void DropDyingPortraitReference(WizardBattle3DPortrait __instance)
+    private static void DropDyingPortraitReference(WizardBattle3DPortrait __instance, float shrinkDelay)
     {
         WizardBattlePortraitSlot slot = __instance.GetComponentInParent<WizardBattlePortraitSlot>();
         if (slot != null && slot.WizardPortrait == __instance)
         {
+            if (UsesBoardPortraitStats && slot.CardSlot != null && slot.CardSlot.IsPlayerSlot && slot.statsPanelParent.gameObject.activeSelf)
+            {
+                slot.HideStatsPanel(shrinkDelay);
+            }
             slot.WizardPortrait = null;
             StopSummonParticles(slot);
         }
@@ -68,6 +72,34 @@ internal static class WizardBattlePortraitSlotPatches
     internal static bool HasPortraitFor(WizardBattlePortraitSlot slot, PlayableCard card)
     {
         return IsCurrentOccupant(slot, card) && slot.WizardPortrait != null && card.Anim is WizardCardAnimationController anim && anim.WizardPortrait == slot.WizardPortrait;
+    }
+    private static bool IsOutsideMagnificus => Singleton<BoardManager3D>.Instance is BoardManager3D and not MagnificusBoardManager;
+    private static bool UsesBoardPortraitStats => IsOutsideMagnificus && Config.UsingWizard3DPortraits;
+
+    private static bool UseCardStats(CardSlot slot)
+    {
+        return IsOutsideMagnificus ? !Config.UsingWizard3DPortraits : slot.IsPlayerSlot;
+    }
+    internal static void ShowStatsPanelForCurrentCard(WizardBattlePortraitSlot slot)
+    {
+        if (slot != null && slot.CardSlot != null && !UseCardStats(slot.CardSlot) && HasPortraitFor(slot, slot.CardSlot.Card))
+        {
+            slot.ShowStatsPanel();
+        }
+    }
+    internal static bool HasVisibleSlotStats(PlayableCard card, WizardCardAnimationController anim, bool wasHidden)
+    {
+        if (!UsesBoardPortraitStats || card == null || !card.OnBoard || card.Slot.Card != card)
+        {
+            return false;
+        }
+        if (card.Dead && wasHidden)
+        {
+            return true;
+        }
+        WizardBattlePortraitSlot slot = Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(card.Slot);
+        return slot != null && slot.WizardPortrait != null && slot.WizardPortrait == anim.WizardPortrait
+            && slot.statsPanelParent.gameObject.activeSelf;
     }
     internal static void SpawnPortraitImmediately(WizardBattlePortraitSlot slot, PlayableCard card, CardInfo info)
     {
@@ -219,9 +251,17 @@ internal static class WizardBattlePortraitSlotPatches
         List<CodeInstruction> list = instructions.ToList();
         MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });
         MethodInfo hasObject = AccessTools.Method(typeof(UnityEngine.Object), "op_Implicit");
+        MethodInfo isPlayerSlot = AccessTools.PropertyGetter(typeof(CardSlot), nameof(CardSlot.IsPlayerSlot));
+        MethodInfo useCardStats = AccessTools.Method(typeof(WizardBattlePortraitSlotPatches), nameof(UseCardStats));
         for (int i = 0; i < list.Count; i++)
         {
-            yield return list[i];
+            CodeInstruction instruction = list[i];
+            if (instruction.Calls(isPlayerSlot))
+            {
+                instruction.opcode = OpCodes.Call;
+                instruction.operand = useCardStats;
+            }
+            yield return instruction;
             if (i > 0 && list[i].Calls(method) && list[i - 1].opcode != OpCodes.Ldstr)
             {
                 Label loadedPrefab = generator.DefineLabel();
