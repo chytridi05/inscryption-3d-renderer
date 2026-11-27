@@ -96,6 +96,27 @@ internal static class CommunityCanvasCostPatch
     private static bool Prefix(CardDisplayer __0, CardRenderInfo __1) => !Applies(__0, __1);
 }
 
+[HarmonyPatch]
+internal static class CommunityCostEmissionMaskPatch
+{
+    private static bool Prepare() => TargetMethods().Any();
+
+    private static IEnumerable<MethodBase> TargetMethods()
+    {
+        foreach (string name in new[] { "AddCostEmissionMaskOnAwake", "UpdateCostEmissionMask" })
+        {
+            MethodInfo method = CommunityPatchCompatibility.FindMethod("Part1CostEmissionMaskRender", name, typeof(CardDisplayer3D));
+            if (method != null)
+            {
+                yield return method;
+            }
+        }
+    }
+
+    // Gravestone has cost text instead of a cost sprite, and Disk has neither mask input.
+    private static bool Prefix(CardDisplayer3D __0) => SaveManager.SaveFile != null && __0.costRenderer != null && __0.emissivePortraitRenderer != null;
+}
+
 internal sealed class CostSpriteOwner : MonoBehaviour
 {
     private Sprite sprite;
