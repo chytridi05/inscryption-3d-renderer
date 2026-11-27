@@ -107,6 +107,8 @@ public static class CardRenderCameraPatches
             camera.SetRenderLayerMainTexture(layer, texture);
         }
     }
+    // Community Patch configures live stat icons on the camera passed to its prefix.
+    [HarmonyBefore("community.inscryption.patch")]
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard)), HarmonyPatch(nameof(CardRenderCamera.GetLiveRenderCamera)), HarmonyPatch(nameof(CardRenderCamera.StopLiveRenderCard)), HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender))]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
