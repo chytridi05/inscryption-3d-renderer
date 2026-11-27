@@ -36,7 +36,7 @@ public static class CardRenderCameraPatches
         }
         bool auxiliary = layer != mainLayer;
         bool queued = __originalMethod.Name == nameof(CardRenderCamera.QueueStatsLayerForRender);
-        if (auxiliary || queued)
+        if (auxiliary || queued || (layer is PaperRenderStatsLayer and not CanvasRenderStatsLayer && CommunityPaperCostPatch.AppliesInCurrentAct))
         {
             info = (CardRenderInfo)AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(info, null);
             renderRequests.Add(info, new RenderRequest
@@ -52,6 +52,11 @@ public static class CardRenderCameraPatches
     internal static RenderStatsLayer GetAuxiliaryRenderLayer(CardRenderInfo info)
     {
         return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && request.Auxiliary ? request.Layer : null;
+    }
+    internal static bool IsMainPaperRequest(CardRenderInfo info)
+    {
+        return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && !request.Auxiliary
+            && request.Layer is PaperRenderStatsLayer and not CanvasRenderStatsLayer;
     }
     internal static bool DrawsBorrowedPaperIcons(CardRenderInfo info, PaperRenderStatsLayer layer)
     {
