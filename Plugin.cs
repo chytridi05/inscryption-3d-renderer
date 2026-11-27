@@ -1,6 +1,7 @@
 global using static DiskCardGame.Plugin;
 
 using BepInEx;
+using DiskCardGame.Patches;
 using HarmonyLib;
 using System.Reflection;
 using UnityEngine;
@@ -18,7 +19,7 @@ public class Plugin : BaseUnityPlugin
     public const string NAME = "3DRenderer";
     public const string VERSION = "0.3.0";
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
-    private readonly Dictionary<Scene, List<RenderTexture>> snapshotTexturesByScene = new();
+    private readonly Dictionary<Scene, SceneSnapshotTextures> snapshotTexturesByScene = new();
     public static new class Config
     {
         public static bool UsingPaperMergeAbilities;
@@ -80,7 +81,7 @@ public class Plugin : BaseUnityPlugin
         CardRenderCameras = Enumerable.Repeat(Singleton<CardRenderCamera>.Instance, 4).ToArray();
         if (Singleton<CardRenderCamera>.Instance != null)
         {
-            List<RenderTexture> textures = new();
+            SceneSnapshotTextures textures = new();
             snapshotTexturesByScene.Add(scene, textures);
             Transform parent = Singleton<CardRenderCamera>.Instance.transform.parent;
             string name = Singleton<CardRenderCamera>.Instance.gameObject.name;
@@ -140,23 +141,7 @@ public class Plugin : BaseUnityPlugin
                     displayer.costTextures = CardRenderCameras[0].cardDisplayer.costTextures;
                     displayer.boneCostTextures = CardRenderCameras[0].cardDisplayer.boneCostTextures;
                 }
-                RenderTexture renderTexture = new(renderCamera.snapshotRenderTexture);
-                RenderTexture emissionRenderTexture = new(renderCamera.snapshotEmissionRenderTexture);
-                textures.Add(renderTexture);
-                textures.Add(emissionRenderTexture);
-                foreach (Camera camera in renderCamera.GetComponentsInChildren<Camera>(includeInactive: true))
-                {
-                    if (camera.targetTexture == renderCamera.snapshotRenderTexture)
-                    {
-                        camera.targetTexture = renderTexture;
-                    }
-                    else if (camera.targetTexture == renderCamera.snapshotEmissionRenderTexture)
-                    {
-                        camera.targetTexture = emissionRenderTexture;
-                    }
-                }
-                renderCamera.snapshotRenderTexture = renderTexture;
-                renderCamera.snapshotEmissionRenderTexture = emissionRenderTexture;
+                textures.Bind(renderCamera);
             }
             Logger.LogDebug("Instantiated card render cameras");
         }
@@ -239,13 +224,9 @@ public class Plugin : BaseUnityPlugin
     }
     private void OnSceneUnloaded(Scene scene)
     {
-        if (snapshotTexturesByScene.TryGetValue(scene, out List<RenderTexture> snapshotTextures))
+        if (snapshotTexturesByScene.TryGetValue(scene, out SceneSnapshotTextures snapshotTextures))
         {
-            foreach (RenderTexture texture in snapshotTextures)
-            {
-                texture.Release();
-                Destroy(texture);
-            }
+            snapshotTextures.Release(scene, Logger);
             snapshotTexturesByScene.Remove(scene);
         }
     }
