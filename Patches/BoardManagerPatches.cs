@@ -1,6 +1,8 @@
 using HarmonyLib;
 using Pixelplacement;
 using System.Collections;
+using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -57,33 +59,73 @@ internal static class BoardManagerPatches
             target.eulerAngles = angles;
         }
     }
-    [HarmonyPostfix, HarmonyPatch(nameof(BoardManager.AssignCardToSlot))]
-    private static IEnumerator AssignCardToSlot(IEnumerator original, PlayableCard card, CardSlot slot, float transitionDuration, bool resolveTriggers)
+    [HarmonyTranspiler, HarmonyPatch(nameof(BoardManager.AssignCardToSlot), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> SyncPortraitAtSlotAssignment(IEnumerable<CodeInstruction> instructions, ILGenerator generator, MethodBase __originalMethod)
     {
-        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
-        if (manager == null || slot == null || card == null)
+        List<CodeInstruction> code = instructions.ToList();
+        FieldInfo slot = AccessTools.Field(__originalMethod.DeclaringType, "slot");
+        FieldInfo duration = AccessTools.Field(__originalMethod.DeclaringType, "transitionDuration");
+        FieldInfo resolve = AccessTools.Field(__originalMethod.DeclaringType, "resolveTriggers");
+        MethodInfo setCard = AccessTools.PropertySetter(typeof(CardSlot), nameof(CardSlot.Card));
+        MethodInfo setSlot = AccessTools.PropertySetter(typeof(PlayableCard), nameof(PlayableCard.Slot));
+        int[] destinationWrites = Enumerable.Range(3, Math.Max(0, code.Count - 8))
+            .Where(i => slot != null && code[i].Calls(setCard) && code[i - 3].LoadsField(slot)
+                && code[i - 2].opcode == code[i + 1].opcode && Equals(code[i - 2].operand, code[i + 1].operand)
+                && code[i - 1].opcode == OpCodes.Ldfld && Equals(code[i - 1].operand, code[i + 2].operand)
+                && code[i + 3].opcode == OpCodes.Ldarg_0
+                && code[i + 4].LoadsField(slot) && code[i + 5].Calls(setSlot))
+            .ToArray();
+        int[] triggerChecks = Enumerable.Range(1, Math.Max(0, code.Count - 1))
+            .Where(i => resolve != null && code[i].LoadsField(resolve) && code[i - 1].opcode == OpCodes.Ldarg_0)
+            .ToArray();
+        if (slot?.FieldType != typeof(CardSlot) || duration?.FieldType != typeof(float)
+            || resolve?.FieldType != typeof(bool) || destinationWrites.Length != 1 || triggerChecks.Length != 1
+            || triggerChecks[0] <= destinationWrites[0] + 5)
         {
-            yield return original;
-            yield break;
+            Debug.LogWarning("3DRenderer: could not locate the paired slot assignments for Wizard portraits.");
+            return code;
         }
 
-        CardSlot previousSlot = card.Slot;
-        PlayableCard displacedCard = slot.Card;
-        bool wasOnBoard = card.OnBoard && previousSlot.Card == card;
-        using (original as IDisposable)
+        int destination = destinationWrites[0];
+        int beforeTriggers = triggerChecks[0] - 1;
+        LocalBuilder assignment = generator.DeclareLocal(typeof(SlotAssignment));
+        code.InsertRange(beforeTriggers, new[]
         {
-            bool hasYield = original.MoveNext();
-            if (card != null && slot != null && !card.Dead && card.OnBoard && card.Slot == slot && slot.Card == card)
-            {
-                WizardBattlePortraitSlot destination = manager.GetPortraitSlotForCardSlot(slot);
-                bool spawnImmediately = previousSlot != slot && (wasOnBoard || !resolveTriggers || temporaryMoveCounts.ContainsKey(card));
-                SynchronizeAssignedPortrait(destination, card, displacedCard, transitionDuration, spawnImmediately);
-            }
-            while (hasYield)
-            {
-                yield return original.Current;
-                hasYield = original.MoveNext();
-            }
+            new CodeInstruction(OpCodes.Ldloc, assignment).MoveLabelsFrom(code[beforeTriggers]),
+            new CodeInstruction(OpCodes.Ldarg_0),
+            new CodeInstruction(OpCodes.Ldfld, duration),
+            new CodeInstruction(OpCodes.Ldarg_0),
+            new CodeInstruction(OpCodes.Ldfld, resolve),
+            CodeInstruction.Call(typeof(BoardManagerPatches), nameof(SyncCommittedPortrait))
+        });
+        code[destination].opcode = OpCodes.Call;
+        code[destination].operand = AccessTools.Method(typeof(BoardManagerPatches), nameof(SetDestinationCard));
+        code.Insert(destination + 1, new CodeInstruction(OpCodes.Stloc, assignment));
+        return code;
+    }
+    private readonly struct SlotAssignment(PlayableCard card, CardSlot slot, CardSlot previous, PlayableCard displaced)
+    {
+        internal readonly PlayableCard Card = card;
+        internal readonly CardSlot Slot = slot;
+        internal readonly CardSlot Previous = previous;
+        internal readonly PlayableCard Displaced = displaced;
+    }
+    private static SlotAssignment SetDestinationCard(CardSlot slot, PlayableCard card)
+    {
+        SlotAssignment assignment = new(card, slot, card.Slot, slot.Card);
+        slot.Card = card;
+        return assignment;
+    }
+    private static void SyncCommittedPortrait(SlotAssignment assignment, float transitionDuration, bool resolveTriggers)
+    {
+        PlayableCard card = assignment.Card;
+        CardSlot slot = assignment.Slot;
+        WizardPortraitSlotManager manager = Singleton<WizardPortraitSlotManager>.Instance;
+        if (manager != null && card != null && slot != null && !card.Dead && card.Slot == slot && slot.Card == card)
+        {
+            WizardBattlePortraitSlot destination = manager.GetPortraitSlotForCardSlot(slot);
+            bool spawnImmediately = assignment.Previous != slot && (assignment.Previous != null || !resolveTriggers || temporaryMoveCounts.ContainsKey(card));
+            SynchronizeAssignedPortrait(destination, card, assignment.Displaced, transitionDuration, spawnImmediately);
         }
     }
     private static void SynchronizeAssignedPortrait(WizardBattlePortraitSlot destination, PlayableCard card, PlayableCard displacedCard, float transitionDuration, bool spawnImmediately)

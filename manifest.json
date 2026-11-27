@@ -1,6 +1,6 @@
 {
     "name": "Original Card Renderer",
-    "version_number": "0.0.2",
+    "version_number": "0.3.0",
     "website_url": "https://github.com/chytridi05/inscryption-3d-renderer",
     "dependencies":
     [
