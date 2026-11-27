@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace DiskCardGame.Patches;
@@ -19,6 +20,7 @@ internal sealed class CommunityCostReader
     private readonly FieldInfo definition;
     private readonly FieldInfo amount;
     private readonly MethodInfo customTexture;
+    private readonly ConditionalWeakTable<object, Dictionary<int, Texture2D>> customTextures = new();
 
     internal static CommunityCostReader Current => reader.Value;
     internal Func<string, Texture2D> GetTexture { get; }
@@ -77,6 +79,28 @@ internal sealed class CommunityCostReader
     internal Texture2D GetCustomTexture(object entry, CardInfo info, PlayableCard playableCard)
     {
         object cost = definition.GetValue(entry);
-        return cost == null ? null : (Texture2D)customTexture.Invoke(cost, new[] { amount.GetValue(entry), info, playableCard });
+        if (cost == null)
+        {
+            return null;
+        }
+
+        int value = (int)amount.GetValue(entry);
+        Dictionary<int, Texture2D> textures = customTextures.GetOrCreateValue(cost);
+        if (textures.TryGetValue(value, out Texture2D texture) && texture != null)
+        {
+            return texture;
+        }
+
+        // Like the Community Patch 3D displays, reuse the registered texture for each cost amount.
+        texture = (Texture2D)customTexture.Invoke(cost, new object[] { value, info, playableCard });
+        if (texture != null)
+        {
+            textures[value] = texture;
+        }
+        else
+        {
+            textures.Remove(value);
+        }
+        return texture;
     }
 }
