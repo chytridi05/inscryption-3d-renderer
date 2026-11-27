@@ -253,8 +253,13 @@ public class Plugin : BaseUnityPlugin
     // Slash     | Toggle the sacrifice marker        |
     private void Update()
     {
+        if (!Input.anyKeyDown)
+        {
+            return;
+        }
+
         BoardManager3D boardManager = Singleton<BoardManager3D>.Instance;
-        if (Singleton<BoardManager3D>.Instance != null)
+        if (boardManager != null)
         {
             LifeManager lifeManager = LifeManager.Instance;
             if (lifeManager != null)
@@ -267,10 +272,6 @@ public class Plugin : BaseUnityPlugin
                 {
                     StartCoroutine(lifeManager.ShowDamageSequence(1, 1, true));
                 }
-            }
-            if (!Input.anyKeyDown)
-            {
-                return;
             }
             int slotIndex;
             if (Input.GetKey(KeyCode.Alpha1))
