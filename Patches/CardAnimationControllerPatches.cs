@@ -12,7 +12,7 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardAnimationController))]
 internal static class CardAnimationControllerPatches
 {
-    [HarmonyPostfix, HarmonyPatch("PlayAttackAnimation", new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayAttackAnimation), new[] { typeof(bool), typeof(CardSlot), typeof(Action) })]
     private static void PlayAttackAnimation(CardAnimationController __instance, bool attackPlayer, CardSlot targetSlot)
     {
         if (__instance is WizardCardAnimationController anim && !WizardBattlePortraitPatches.CanAnimate(anim.WizardPortrait))
@@ -37,15 +37,15 @@ internal static class CardAnimationControllerPatches
             UnityEngine.Object.Destroy(source, 1f);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SetFaceDown")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetFaceDown))]
     private static void SetFaceDown(CardAnimationController __instance, bool faceDown, bool immediate = false)
     {
         if (__instance is CardAnimationController3D)
         {
-            __instance.ValidateComponent<CardAnimationControllerManager>().faceDown = faceDown;
+            __instance.GetComponent<CardAnimationControllerManager>()?.faceDown = faceDown;
         }
     }
-    [HarmonyPrefix, HarmonyPatch("ExitBoard")]
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController.ExitBoard))]
     private static void ExitBoard(CardAnimationController __instance, float tweenLength, Vector3 destinationOffset)
     {
         if (__instance is CardAnimationController3D and not DiskCardAnimationController)
@@ -58,47 +58,47 @@ internal static class CardAnimationControllerPatches
     {
         return __instance.armAnim != null && __instance.damageMarks != null;
     }
-    [HarmonyPostfix, HarmonyPatch("SetCardRendererFlipped"), HarmonyPatch(typeof(DiskCardAnimationController), "SetCardRendererFlipped"), HarmonyPatch(typeof(GravestoneCardAnimationController), "SetCardRendererFlipped")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetCardRendererFlipped)), HarmonyPatch(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.SetCardRendererFlipped)), HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.SetCardRendererFlipped))]
     private static void SetCardRendererFlipped(CardAnimationController __instance, bool flipped)
     {
         if (__instance is CardAnimationController3D && __instance.enabled)
         {
-            __instance.ValidateComponent<CardAnimationControllerManager>().flipped = flipped;
+            __instance.GetComponent<CardAnimationControllerManager>()?.flipped = flipped;
         }
     }
-    [HarmonyPostfix, HarmonyPatch("FakeFlipFacedown")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.FakeFlipFacedown))]
     private static void FakeFlipFacedown(CardAnimationController __instance, bool immediate = false)
     {
         if (__instance is CardAnimationController3D)
         {
-            __instance.ValidateComponent<CardAnimationControllerManager>().faceDown = true;
+            __instance.GetComponent<CardAnimationControllerManager>()?.faceDown = true;
         }
     }
-    [HarmonyPrefix, HarmonyPatch("SetMarkedForSacrifice")]
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController.SetMarkedForSacrifice))]
     private static void SetMarkedForSacrifice(CardAnimationController __instance, bool marked)
     {
         if (__instance is CardAnimationController3D && __instance.sacrificeMarker == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true, x =>
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true, x =>
             {
                 __instance.sacrificeMarker = x.sacrificeMarker;
             });
         }
     }
-    [HarmonyPrefix, HarmonyPatch("SetSacrificeHoverMarkerShown")]
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAnimationController.SetSacrificeHoverMarkerShown))]
     private static void SetSacrificeHoverMarkerShown(CardAnimationController __instance, bool shown)
     {
         if (__instance is CardAnimationController3D && __instance.sacrificeHoveringMarker == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true, x =>
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true, x =>
             {
                 __instance.sacrificeHoveringMarker = x.sacrificeHoveringMarker;
             });
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayRiffleSound")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayRiffleSound))]
     private static void PlayRiffleSound(CardAnimationController __instance)
     {
         if (__instance is WizardCardAnimationController)
@@ -106,7 +106,7 @@ internal static class CardAnimationControllerPatches
             AudioController.Instance.PlaySound3D("card", MixerGroup.CardPaperSFX, __instance.transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayQuickRiffleSound")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayQuickRiffleSound))]
     private static void PlayQuickRiffleSound(CardAnimationController __instance)
     {
         if (__instance is WizardCardAnimationController)
@@ -114,7 +114,7 @@ internal static class CardAnimationControllerPatches
             AudioController.Instance.PlaySound3D("cardquick", MixerGroup.CardPaperSFX, __instance.transform.position, 1f, 0f, null, null, new AudioParams.Randomization());
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlaySacrificeSound")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeSound))]
     private static void PlaySacrificeSound(CardAnimationController __instance)
     {
         if (__instance is not PaperCardAnimationController)
@@ -122,113 +122,113 @@ internal static class CardAnimationControllerPatches
             AudioController.Instance.PlaySound3D("sacrifice_default", MixerGroup.TableObjectsSFX, __instance.transform.position, 1f, 0f, new AudioParams.Pitch(AudioParams.Pitch.Variation.Small));
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SetHovering")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetHovering))]
     private static void SetHovering(CardAnimationController __instance, bool hovering)
     {
         if (__instance is not WizardCardAnimationController anim || anim.WizardPortrait != null)
         {
             return;
         }
-        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        manager.AddAnim<PaperCardAnimationController>(true).SetHovering(hovering);
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+        manager?.AddAnim<PaperCardAnimationController>(true)?.SetHovering(hovering);
     }
-    [HarmonyPostfix, HarmonyPatch("SetShielded")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetShielded))]
     private static void SetShielded(CardAnimationController __instance, bool shielded)
     {
         if (Config.UsingDiskShielded && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<DiskCardAnimationController>(true).SetShielded(shielded);
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<DiskCardAnimationController>(true)?.SetShielded(shielded);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SetOverclocked")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetOverclocked))]
     private static void SetOverclocked(CardAnimationController __instance, bool overclocked)
     {
         if (Config.UsingDiskOverclocked && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<DiskCardAnimationController>(true).SetOverclocked(overclocked);
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<DiskCardAnimationController>(true)?.SetOverclocked(overclocked);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SetExplosive")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.SetExplosive))]
     private static void SetExplosive(CardAnimationController __instance, bool explosive)
     {
         if (Config.UsingDiskExplosive && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<DiskCardAnimationController>(true).SetExplosive(explosive);
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<DiskCardAnimationController>(true)?.SetExplosive(explosive);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("ShowLatchAbility")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
     private static void ShowLatchAbility(CardAnimationController __instance)
     {
         if (Config.UsingDiskLatchAbility && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<DiskCardAnimationController>(true).ShowLatchAbility();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<DiskCardAnimationController>(true)?.ShowLatchAbility();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("ClearLatchAbility")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ClearLatchAbility))]
     private static IEnumerator ClearLatchAbility(IEnumerator original, CardAnimationController __instance)
     {
         yield return original;
         if (Config.UsingDiskLatchAbility && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            yield return manager.GetAnim<DiskCardAnimationController>(true)?.ClearLatchAbility();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            yield return manager?.GetAnim<DiskCardAnimationController>(true)?.ClearLatchAbility();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayLandOnBoardEffects")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayLandOnBoardEffects))]
     private static void PlayLandOnBoardEffects(CardAnimationController __instance)
     {
         if (Config.UsingPaperDustParticles && __instance is CardAnimationController3D and not PaperCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true).PlayLandOnBoardEffects();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true)?.PlayLandOnBoardEffects();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlaySacrificeParticles")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlaySacrificeParticles))]
     private static void PlaySacrificeParticles(CardAnimationController __instance)
     {
         if (Config.UsingPaperSacrificeParticles && __instance is CardAnimationController3D and not PaperCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true).PlaySacrificeParticles();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true)?.PlaySacrificeParticles();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayTransformAnimation")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayTransformAnimation))]
     private static void PlayTransformAnimation(CardAnimationController __instance)
     {
         if (__instance is GravestoneCardAnimationController)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
             // TODO: implement for gravestone card animation controllers
         }
         else if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true).PlayTransformAnimation();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true)?.PlayTransformAnimation();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayJumpAnimation")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayJumpAnimation))]
     private static void PlayJumpAnimation(CardAnimationController __instance)
     {
         if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true).PlayJumpAnimation();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true)?.PlayJumpAnimation();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayAttackInAirAnimation")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayAttackInAirAnimation))]
     private static void PlayAttackInAirAnimation(CardAnimationController __instance)
     {
         if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            manager.AddAnim<PaperCardAnimationController>(true).PlayAttackInAirAnimation();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            manager?.AddAnim<PaperCardAnimationController>(true)?.PlayAttackInAirAnimation();
         }
     }
-    [HarmonyPostfix, HarmonyPatch("FlipInAir")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.FlipInAir))]
     private static IEnumerator FlipInAir(IEnumerator original, CardAnimationController __instance)
     {
         yield return original;
@@ -239,15 +239,15 @@ internal static class CardAnimationControllerPatches
         }
         else if (__instance is WizardCardAnimationController anim && anim.WizardPortrait == null)
         {
-            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-            yield return manager.AddAnim<PaperCardAnimationController>(true).FlipInAir();
+            CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+            yield return manager?.AddAnim<PaperCardAnimationController>(true)?.FlipInAir();
         }
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(DiskCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(GravestoneCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(WizardCardAnimationController), "PlayDeathAnimation")]
+    [HarmonyPostfix, HarmonyPatch(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.PlayDeathAnimation)), HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.PlayDeathAnimation)), HarmonyPatch(typeof(WizardCardAnimationController), nameof(WizardCardAnimationController.PlayDeathAnimation))]
     private static void PlayDeathAnimation(CardAnimationController __instance, bool playSound = true)
     {
-        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>() ?? __instance.gameObject.AddComponent<CardAnimationControllerManager>();
-        if (manager.GetAnim<PaperCardAnimationController>(true) is PaperCardAnimationController anim)
+        CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
+        if (manager?.GetAnim<PaperCardAnimationController>(true) is PaperCardAnimationController anim)
         {
             if (anim.fishHookMarker != null)
             {
@@ -281,7 +281,7 @@ internal static class CardAnimationControllerPatches
             yield return item;
         }
     }
-    [HarmonyPostfix, HarmonyPatch("PlayPermaDeathAnimation")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayPermaDeathAnimation))]
     private static void PlayPermaDeathAnimation(CardAnimationController __instance, bool playSound = true)
     {
         if (__instance is not DiskCardAnimationController)
@@ -290,12 +290,12 @@ internal static class CardAnimationControllerPatches
             // TODO: implement for non-disk card animation controllers
         }
     }
-    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), "Awake")]
+    [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
     {
         return __instance != null && __instance.cardRenderer != null;
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), "NegationEffect")]
+    [HarmonyPostfix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.NegationEffect))]
     private static void NegationEffect(CardAnimationController __instance, bool strong)
     {
         if (__instance is WizardCardAnimationController)
@@ -316,7 +316,7 @@ internal static class CardAnimationControllerPatches
         }
         return false;
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), "PlayHitAnimation"), HarmonyPriority(Priority.Low)]
+    [HarmonyTranspiler, HarmonyPatch(typeof(DiskCardAnimationController), nameof(DiskCardAnimationController.PlayHitAnimation)), HarmonyPriority(Priority.Low)]
     private static IEnumerable<CodeInstruction> DiskPlayHitAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         List<CodeInstruction> list = instructions.ToList();
@@ -391,17 +391,17 @@ internal static class CardAnimationControllerPatches
             };
         }
     }
-    [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), "PlayDeathAnimation"), HarmonyPatch(typeof(GravestoneCardAnimationController), "<PlayDeathAnimation>b__10_0")]
+    [HarmonyTranspiler, HarmonyPatch(typeof(GravestoneCardAnimationController), nameof(GravestoneCardAnimationController.PlayDeathAnimation)), HarmonyPatch(typeof(GravestoneCardAnimationController), "<PlayDeathAnimation>b__10_0")]
     private static IEnumerable<CodeInstruction> GravestonePlayDeathAnimation(IEnumerable<CodeInstruction> instructions)
     {
-        MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), "PlayableCard");
+        MethodInfo method1 = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.PlayableCard));
         MethodInfo method2 = AccessTools.PropertyGetter(typeof(UnityEngine.Random), "value");
         foreach (CodeInstruction item in instructions)
         {
             yield return item;
             if (item.Calls(method1))
             {
-                item.operand = AccessTools.PropertyGetter(typeof(CardAnimationController), "Card");
+                item.operand = AccessTools.PropertyGetter(typeof(CardAnimationController), nameof(CardAnimationController.Card));
             }
             else if (item.Calls(method2))
             {
@@ -411,6 +411,3 @@ internal static class CardAnimationControllerPatches
         }
     }
 }
-
-
-

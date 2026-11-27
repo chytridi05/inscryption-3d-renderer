@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using System.Reflection;
 using System.Reflection.Emit;
 using UnityEngine;
@@ -16,81 +16,9 @@ internal static class CardAbilityIconsPatches
         FieldInfo field2 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromTotem));
         FieldInfo field3 = AccessTools.Field(typeof(CardModificationInfo), nameof(CardModificationInfo.fromLatch));
         CodeInstruction code1 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
-        {
-            if (info.temple != CardTemple.Nature && info.temple != CardTemple.Wizard && (flag &= Config.UsingPaperMergeAbilities))
-            {
-                CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
-                if (manager != null)
-                {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
-                    {
-                        PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-                        foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
-                        {
-                            if (item != layer)
-                            {
-                                item.enabled = false;
-                            }
-                        }
-                        if (layer != null)
-                        {
-                            layer.enabled = true;
-                        }
-                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
-                    if (instance.mergeIcons == null || instance.mergeIcons.Count == 0)
-                    {
-                        instance.mergeIcons = abilityIcons.mergeIcons;
-                    }
-                    if (instance.emissiveIconMat == null)
-                    {
-                        instance.emissiveIconMat = abilityIcons.emissiveIconMat;
-                    }
-                }
-            }
-            return flag;
-        });
+            flag && (Config.UsingPaperMergeAbilities || !UsesPaperModificationIcons(instance, info)));
         CodeInstruction code2 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
-        {
-            if (info.temple != CardTemple.Nature && info.temple != CardTemple.Wizard && (flag &= Config.UsingPaperTotemAbilities))
-            {
-                CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
-                if (manager != null)
-                {
-                     CardAbilityIcons abilityIcons = manager.AddAnim<PaperCardAnimationController>(true, x =>
-                     {
-                         PaperRenderStatsLayer layer = x.GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-                         foreach (PaperRenderStatsLayer item in x.GetComponentsInChildren<PaperRenderStatsLayer>(true))
-                         {
-                             if (item != layer)
-                             {
-                                 item.enabled = false;
-                             }
-                         }
-                         if (layer != null)
-                         {
-                             layer.enabled = true;
-                         }
-                     }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
-                    if (instance.totemIcons == null || instance.totemIcons.Count == 0)
-                    {
-                        instance.totemIcons = abilityIcons.totemIcons;
-                    }
-                    if (instance.emissiveTotemIcons == null || instance.emissiveTotemIcons.Count == 0)
-                    {
-                        instance.emissiveTotemIcons = abilityIcons.emissiveTotemIcons;
-                    }
-                    if (instance.emissiveIconMat == null)
-                    {
-                        instance.emissiveIconMat = abilityIcons.emissiveIconMat;
-                    }
-                    if (instance.totemIconMat == null)
-                    {
-                        instance.totemIconMat = abilityIcons.totemIconMat;
-                    }
-                }
-            }
-            return flag;
-        });
+            flag && (Config.UsingPaperTotemAbilities || !UsesPaperModificationIcons(instance, info)));
         CodeInstruction code3 = CodeInstruction.CallClosure<Func<bool, CardAbilityIcons, CardInfo, bool>>((flag, instance, info) =>
         {
             if (info.temple != CardTemple.Tech && (flag &= Config.UsingDiskLatchAbility))
@@ -98,13 +26,14 @@ internal static class CardAbilityIconsPatches
                 CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
                 if (manager != null)
                 {
-                    CardAbilityIcons abilityIcons = manager.AddAnim<DiskCardAnimationController>(true, x =>
+                    DiskCardAnimationController anim = manager.AddAnim<DiskCardAnimationController>(true);
+                    if (anim != null && anim.cardRenderer.TryGetComponent(out DiskRenderStatsLayer layer))
                     {
-                        x.cardRenderer.GetComponentInChildren<DiskRenderStatsLayer>(true).enabled = true;
-                    }).cardRenderer.GetComponentInChildren<CardAbilityIcons>();
-                    if (instance.latchIcon == null)
+                        layer.enabled = true;
+                    }
+                    if (anim != null && instance.latchIcon == null)
                     {
-                        instance.latchIcon = abilityIcons.latchIcon;
+                        instance.latchIcon = anim.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true)?.latchIcon;
                     }
                 }
             }
@@ -145,15 +74,100 @@ internal static class CardAbilityIconsPatches
         }
         return codes;
     }
+    private sealed class IconLists
+    {
+        private readonly List<AbilityIconInteractable> merge;
+        private readonly List<AbilityIconInteractable> totem;
+        private readonly List<AbilityIconInteractable> emissiveTotem;
+        private readonly Material emissiveMaterial;
+        private readonly Material totemMaterial;
+        private readonly CardAbilityIcons source;
+        internal readonly CardAnimationControllerManager Manager;
+
+        internal IconLists(CardAbilityIcons target, CardAbilityIcons source, CardAnimationControllerManager manager, bool useMerge, bool useTotem)
+        {
+            this.source = source;
+            Manager = manager;
+            merge = target.mergeIcons;
+            totem = target.totemIcons;
+            emissiveTotem = target.emissiveTotemIcons;
+            emissiveMaterial = target.emissiveIconMat;
+            totemMaterial = target.totemIconMat;
+            if (useMerge)
+            {
+                target.mergeIcons = source.mergeIcons;
+            }
+            if (useTotem)
+            {
+                target.totemIcons = source.totemIcons;
+                target.emissiveTotemIcons = source.emissiveTotemIcons;
+                target.totemIconMat ??= source.totemIconMat;
+            }
+            target.emissiveIconMat ??= source.emissiveIconMat;
+        }
+
+        internal void Restore(CardAbilityIcons target)
+        {
+            if (ReferenceEquals(target.mergeIcons, source.mergeIcons))
+            {
+                target.mergeIcons = merge;
+            }
+            if (ReferenceEquals(target.totemIcons, source.totemIcons))
+            {
+                target.totemIcons = totem;
+            }
+            if (ReferenceEquals(target.emissiveTotemIcons, source.emissiveTotemIcons))
+            {
+                target.emissiveTotemIcons = emissiveTotem;
+            }
+            if (ReferenceEquals(target.emissiveIconMat, source.emissiveIconMat))
+            {
+                target.emissiveIconMat = emissiveMaterial;
+            }
+            if (ReferenceEquals(target.totemIconMat, source.totemIconMat))
+            {
+                target.totemIconMat = totemMaterial;
+            }
+        }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(nameof(CardAbilityIcons.UpdateAbilityIcons))]
+    private static void PrepareBorrowedIcons(CardAbilityIcons __instance, CardInfo info, List<CardModificationInfo> mods, out IconLists __state)
+    {
+        __state = null;
+        CardAnimationControllerManager manager = __instance.GetComponentInParent<CardAnimationControllerManager>();
+        if (manager == null || manager.Card == null || manager.Card.AbilityIcons != __instance || !manager.UsesBorrowedPaperIcons || info == null)
+        {
+            return;
+        }
+        List<CardModificationInfo> allMods = info.Mods.Concat(mods ?? Enumerable.Empty<CardModificationInfo>()).ToList();
+        bool merge = Config.UsingPaperMergeAbilities && allMods.Any(mod => mod.fromCardMerge);
+        bool totem = Config.UsingPaperTotemAbilities && allMods.Any(mod => mod.fromTotem);
+        manager.SetBorrowedAbilityUsage(merge, totem);
+        if (manager.TryGetBorrowedAbilityIcons(out _, out CardAbilityIcons icons))
+        {
+            __state = new IconLists(__instance, icons, manager, merge, totem);
+        }
+    }
+
+    [HarmonyFinalizer, HarmonyPatch(nameof(CardAbilityIcons.UpdateAbilityIcons))]
+    private static void RestoreBorrowedIcons(CardAbilityIcons __instance, IconLists __state)
+    {
+        if (__state != null)
+        {
+            __state.Restore(__instance);
+            __state.Manager.ApplyBorrowedInteraction();
+        }
+    }
+
+    private static bool UsesPaperModificationIcons(CardAbilityIcons instance, CardInfo info)
+    {
+        CardAnimationControllerManager manager = instance.GetComponentInParent<CardAnimationControllerManager>();
+        return manager != null ? manager.UsesBorrowedPaperIcons : info != null && info.temple is not (CardTemple.Nature or CardTemple.Wizard);
+    }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAbilityIcons.SetInteractionEnabled))]
     private static void SetInteractionEnabled(CardAbilityIcons __instance, bool interactionEnabled)
     {
-        foreach (AbilityIconInteractable icon in __instance.mergeIcons.Concat(__instance.totemIcons).Concat(__instance.emissiveTotemIcons))
-        {
-            if (!icon.transform.IsChildOf(__instance.transform))
-            {
-                icon.SetEnabled(interactionEnabled && icon.AbilityAssigned);
-            }
-        }
+        __instance.GetComponentInParent<CardAnimationControllerManager>()?.SetBorrowedInteraction(__instance, interactionEnabled);
     }
 }

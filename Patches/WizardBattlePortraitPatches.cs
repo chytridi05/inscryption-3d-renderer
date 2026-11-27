@@ -79,17 +79,17 @@ internal static class WizardBattlePortraitPatches
             }
         }
     }
-    [HarmonyTranspiler, HarmonyPatch("OnFireProjectileKeyframe")]
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattle3DPortrait.OnFireProjectileKeyframe))]
     private static IEnumerable<CodeInstruction> OnFireProjectileKeyframe(IEnumerable<CodeInstruction> instructions)
     {
-        FieldInfo field = AccessTools.Field(typeof(GameColors), "limeGreen");
+        FieldInfo field = AccessTools.Field(typeof(GameColors), nameof(GameColors.limeGreen));
         foreach (CodeInstruction item in instructions)
         {
             yield return item;
             if (item.LoadsField(field))
             {
                 yield return new CodeInstruction(OpCodes.Ldarg_0);
-                yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(WizardBattle3DPortrait), "gemType"));
+                yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(WizardBattle3DPortrait), nameof(WizardBattle3DPortrait.gemType)));
                 yield return CodeInstruction.CallClosure<Func<Color, GemType, Color>>((color, gemType) =>
                 {
                     return gemType == GemType.Green ? color : GameColors.Instance.lightGray;

@@ -33,7 +33,6 @@ internal static class BoardManagerPatches
         return instructions.MethodReplacer(AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.rotation)),
             AccessTools.Method(typeof(BoardManagerPatches), nameof(GetCardSlotRotation)));
     }
-
     private static Quaternion GetCardSlotRotation(Transform target)
     {
         Quaternion rotation = target.rotation;
@@ -45,14 +44,12 @@ internal static class BoardManagerPatches
         }
         return rotation;
     }
-
     [HarmonyTranspiler, HarmonyPatch(typeof(FishHookGrab), nameof(FishHookGrab.PullHook), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> PullHookRotation(IEnumerable<CodeInstruction> instructions)
     {
         return instructions.MethodReplacer(AccessTools.PropertySetter(typeof(Transform), nameof(Transform.eulerAngles)),
             AccessTools.Method(typeof(BoardManagerPatches), nameof(SetHookedCardRotation)));
     }
-
     private static void SetHookedCardRotation(Transform target, Vector3 angles)
     {
         if (target.GetComponent<PlayableCard>()?.Anim is not GravestoneCardAnimationController)
@@ -177,7 +174,7 @@ internal static class BoardManagerPatches
             }
         }
     }
-    [HarmonyPostfix, HarmonyPatch(typeof(StrafeSwap), "DoStrafe")]
+    [HarmonyPostfix, HarmonyPatch(typeof(StrafeSwap), nameof(StrafeSwap.DoStrafe))]
     private static IEnumerator PreserveSwapPortrait(IEnumerator original, StrafeSwap __instance, CardSlot toLeft, CardSlot toRight)
     {
         if (Singleton<WizardPortraitSlotManager>.Instance == null)

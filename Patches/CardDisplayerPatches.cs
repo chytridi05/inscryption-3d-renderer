@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using UnityEngine;
+using System.Runtime.CompilerServices;
 
 namespace DiskCardGame.Patches;
 
@@ -9,41 +10,66 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardDisplayer3D))]
 internal static class CardDisplayerPatches
 {
+    private static readonly ConditionalWeakTable<CardDisplayer3D, List<(Renderer Renderer, bool Original, bool Applied)>> visibilityOverrides = new();
     [HarmonyPrefix, HarmonyPatch(nameof(CardDisplayer3D.DisplayInfo)),
         HarmonyPatch(typeof(DiskScreenCardDisplayer), nameof(CardDisplayer3D.DisplayInfo)),
         HarmonyPatch(typeof(GravestoneCardDisplayer), nameof(CardDisplayer3D.DisplayInfo))]
     private static bool DisplayInfo(CardDisplayer3D __instance, CardRenderInfo renderInfo, PlayableCard playableCard)
     {
         RenderStatsLayer layer = CardRenderCameraPatches.GetAuxiliaryRenderLayer(renderInfo);
-        bool auxiliary = layer != null;
-        Renderer background = __instance.BaseRenderer;
-        if (!auxiliary && (background == null || !background.forceRenderingOff))
+        if (visibilityOverrides.TryGetValue(__instance, out var previous))
+        {
+            foreach ((Renderer renderer, bool original, bool applied) in previous)
+            {
+                if (renderer != null && renderer.forceRenderingOff == applied)
+                {
+                    renderer.forceRenderingOff = original;
+                }
+            }
+            visibilityOverrides.Remove(__instance);
+        }
+        if (layer == null)
         {
             return true;
         }
 
-        background.forceRenderingOff = auxiliary;
         IEnumerable<AbilityIconInteractable> visibleIcons = Array.Empty<AbilityIconInteractable>();
-        if (auxiliary)
         {
             CardAbilityIcons icons = __instance.GetComponentInChildren<CardAbilityIcons>(true);
-            __instance.info = renderInfo.baseInfo;
-            icons.OffsetDefaultIconsPosition(renderInfo.defaultAbilitiesOffset);
-            __instance.DisplayAbilityIcons(renderInfo, playableCard);
-            if (layer is PaperRenderStatsLayer)
+            bool drawPaper = layer is PaperRenderStatsLayer paper && CardRenderCameraPatches.DrawsBorrowedPaperIcons(renderInfo, paper);
+            bool drawLatch = layer is DiskRenderStatsLayer;
+            if (icons != null && (drawPaper || drawLatch))
             {
-                visibleIcons = icons.mergeIcons.Concat(icons.totemIcons).Concat(icons.emissiveTotemIcons);
-            }
-            else if (layer is DiskRenderStatsLayer && icons.latchIcon != null)
-            {
-                visibleIcons = new[] { icons.latchIcon };
+                __instance.info = renderInfo.baseInfo;
+                icons.OffsetDefaultIconsPosition(renderInfo.defaultAbilitiesOffset);
+                __instance.DisplayAbilityIcons(renderInfo, playableCard);
+                if (drawPaper)
+                {
+                    visibleIcons = icons.mergeIcons.Concat(icons.totemIcons).Concat(icons.emissiveTotemIcons);
+                }
+                else if (icons.latchIcon != null)
+                {
+                    visibleIcons = new[] { icons.latchIcon };
+                }
             }
         }
-        foreach (Renderer renderer in __instance.GetComponentsInChildren<Renderer>(true))
+        List<(Renderer Renderer, bool Original, bool Applied)> changes = new();
+        Renderer background = __instance.BaseRenderer;
+        foreach (Renderer renderer in __instance.GetComponentsInChildren<Renderer>(true).Append(background).Distinct())
         {
-            renderer.forceRenderingOff = auxiliary && !visibleIcons.Any(icon => renderer.transform.IsChildOf(icon.transform));
+            if (renderer == null)
+            {
+                continue;
+            }
+            bool hidden = !visibleIcons.Any(icon => icon != null && renderer.transform.IsChildOf(icon.transform));
+            if (renderer.forceRenderingOff != hidden)
+            {
+                changes.Add((renderer, renderer.forceRenderingOff, hidden));
+                renderer.forceRenderingOff = hidden;
+            }
         }
-        return !auxiliary;
+        visibilityOverrides.Add(__instance, changes);
+        return false;
     }
     [HarmonyPrefix, HarmonyPatch(nameof(CardDisplayer3D.GetEmissivePortrait))]
     private static bool GetEmissivePortrait(Sprite mainPortrait)

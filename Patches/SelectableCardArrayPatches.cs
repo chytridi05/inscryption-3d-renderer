@@ -9,23 +9,10 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(SelectableCardArray))]
 internal static class SelectableCardArrayPatches
 {
-    [HarmonyPrefix, HarmonyPatch(nameof(SelectableCardArray.CreateAndPlaceCard))]
-    private static void CreateAndPlaceCard(SelectableCardArray __instance, CardInfo info)
+    [HarmonyTranspiler, HarmonyPatch(nameof(SelectableCardArray.CreateAndPlaceCard))]
+    private static IEnumerable<CodeInstruction> CreateAndPlaceCard(IEnumerable<CodeInstruction> instructions, System.Reflection.MethodBase __originalMethod)
     {
-        switch (info.temple)
-        {
-            case CardTemple.Nature:
-                __instance.selectableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/SelectableCard");
-                return;
-            case CardTemple.Undead:
-                __instance.selectableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Grimora");
-                return;
-            case CardTemple.Tech:
-                __instance.selectableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/SelectableCard_Part3");
-                return;
-            case CardTemple.Wizard:
-                __instance.selectableCardPrefab = Resources.Load<GameObject>("Prefabs/Cards/SelectableCard");
-                return;
-        }
+        var prefab = AccessTools.Field(typeof(SelectableCardArray), nameof(SelectableCardArray.selectableCardPrefab));
+        return CardModelSelection.SelectAtInstantiation(instructions, item => item.LoadsField(prefab), false, 1, __originalMethod);
     }
 }

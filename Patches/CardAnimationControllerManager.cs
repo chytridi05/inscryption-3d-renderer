@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace DiskCardGame.Patches;
 
@@ -7,33 +7,122 @@ public class CardAnimationControllerManager : ManagedBehaviour
     internal List<CardAnimationController> anims = new();
     private bool paperEffectsNeedRebind;
     private PaperRenderStatsLayer renderedPaperAbilityLayer;
+    private PaperRenderStatsLayer borrowedAbilityLayer;
+    private CardAbilityIcons borrowedAbilityIcons;
+    private bool borrowingMergeIcons;
+    private bool borrowingTotemIcons;
+    private bool abilityInteractionEnabled = true;
     public Card Card => GetComponent<Card>();
     public PlayableCard PlayableCard => GetComponent<PlayableCard>();
     public SelectableCard SelectableCard => GetComponent<SelectableCard>();
-    public CardAnimationController Anim => anims.Single(x => x.enabled);
-    public RenderStatsLayer StatsLayer
+    internal uint RenderBindingRevision { get; private set; }
+    private readonly Dictionary<GameObject, uint> paperSurfaceRevisions = new();
+    internal uint GetSurfaceRevision(RenderStatsLayer layer)
     {
-        get
+        return layer is PaperRenderStatsLayer && paperSurfaceRevisions.TryGetValue(layer.gameObject, out uint revision) ? revision : 0;
+    }
+    private CardAnimationController activeAnim;
+    private RenderStatsLayer activeLayer;
+    private bool bindingSuspended;
+    public CardAnimationController Anim => activeAnim;
+    public RenderStatsLayer StatsLayer => FindStatsLayer(activeAnim);
+
+    internal static CardAnimationControllerManager GetOrCreate(Card card, CardInfo info)
+    {
+        CardAnimationControllerManager manager = card.GetComponent<CardAnimationControllerManager>();
+        if (manager != null)
         {
-            CardAnimationController anim = Anim;
-            if (anim is PaperCardAnimationController)
-            {
-                return GetComponentsInChildren<PaperRenderStatsLayer>(includeInactive: true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-            }
-            else if (anim is GravestoneCardAnimationController)
-            {
-                return GetComponentInChildren<GravestoneRenderStatsLayer>(includeInactive: true);
-            }
-            else if (anim is DiskCardAnimationController)
-            {
-                return GetComponentInChildren<DiskRenderStatsLayer>(includeInactive: true);
-            }
-            else if (anim is WizardCardAnimationController)
-            {
-                return GetComponentInChildren<CanvasRenderStatsLayer>(includeInactive: true);
-            }
-            return GetComponentInChildren<RenderStatsLayer>(includeInactive: true);
+            return manager;
         }
+        CardAnimationController anim = card.GetComponents<CardAnimationController>().FirstOrDefault(item => item.enabled);
+        if (!CardModelSelection.TryResolve(info, card is PlayableCard, out _, out _)
+            || anim == null || !CardModelSelection.IsKnownController(anim.GetType())
+            || FindStatsLayer(anim) == null || !HasSupportedLayout(card))
+        {
+            return null;
+        }
+        return card.gameObject.AddComponent<CardAnimationControllerManager>();
+    }
+
+    internal bool TryGetMainRenderBinding(out CardAnimationController anim, out RenderStatsLayer layer)
+    {
+        anim = activeAnim;
+        layer = null;
+        if (bindingSuspended || anim == null || !anim.enabled)
+        {
+            return false;
+        }
+        layer = FindStatsLayer(anim);
+        if (!ReferenceEquals(activeLayer, layer))
+        {
+            activeLayer = layer;
+            InvalidateRenderBinding();
+        }
+        return layer != null && layer.enabled;
+    }
+
+    private static RenderStatsLayer FindStatsLayer(CardAnimationController anim)
+    {
+        if (anim == null || anim.cardRenderer == null)
+        {
+            return null;
+        }
+
+        Type type = anim switch
+        {
+            WizardCardAnimationController => typeof(CanvasRenderStatsLayer),
+            DiskCardAnimationController => typeof(DiskRenderStatsLayer),
+            GravestoneCardAnimationController => typeof(GravestoneRenderStatsLayer),
+            PaperCardAnimationController => typeof(PaperRenderStatsLayer),
+            _ => null
+        };
+        return type == null ? null : anim.GetComponentsInChildren<RenderStatsLayer>(true).FirstOrDefault(layer =>
+            (layer.GetType() == type || type == typeof(PaperRenderStatsLayer) && layer.GetType() == typeof(RenderLiveStatsLayer))
+            && layer.Renderer != null);
+    }
+
+    private static bool HasSupportedLayout(Card card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+        CardAnimationController[] controllers = card.GetComponentsInChildren<CardAnimationController>(true);
+        RenderStatsLayer[] layers = card.GetComponentsInChildren<RenderStatsLayer>(true);
+        return controllers.Count(anim => anim.enabled) == 1
+            && !controllers.GroupBy(anim => anim.GetType()).Any(group => group.Count() > 1)
+            && layers.Length <= 4
+            && !layers.GroupBy(layer => layer.GetType()).Any(group => group.Count() > 1)
+            && !layers.Where(layer => layer.enabled && layer.Renderer != null).GroupBy(layer => layer.Renderer).Any(group => group.Count() > 1);
+    }
+
+    private bool CanChangeBinding()
+    {
+        if (bindingSuspended)
+        {
+            return false;
+        }
+        if (!TryGetMainRenderBinding(out _, out _) || !HasSupportedLayout(Card))
+        {
+            bindingSuspended = true;
+            ClearBorrowedAbilityIcons();
+            InvalidateRenderBinding();
+            return false;
+        }
+        return true;
+    }
+
+    private static bool IsNativePaperLayer(RenderStatsLayer layer)
+    {
+        Type type = layer.GetType();
+        return type == typeof(PaperRenderStatsLayer) || type == typeof(CanvasRenderStatsLayer) || type == typeof(RenderLiveStatsLayer);
+    }
+
+    private bool CanEnableStatsLayer(RenderStatsLayer layer)
+    {
+        return layer != null && !GetComponentsInChildren<RenderStatsLayer>(true).Any(other =>
+            other != layer && other.enabled && other.Renderer == layer.Renderer &&
+            !(other.gameObject == layer.gameObject && IsNativePaperLayer(other) && IsNativePaperLayer(layer)));
     }
     internal bool flipped
     {
@@ -79,6 +168,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
             {
                 UpdateAnim(Anim);
             }
+            ApplyBorrowedInteraction();
         }
     }
     internal float intendedRendererYPos
@@ -105,59 +195,31 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             return;
         }
-        foreach (CardAnimationController item in GetComponents<CardAnimationController>())
-        {
-            if (!anims.Contains(item))
-            {
-                anims.Add(item);
-            }
-        }
-        bool flag = false;
-        foreach (CardAnimationController item in anims)
-        {
-            if (!item.enabled)
-            {
-                continue;
-            }
-            if (flag)
-            {
-                item.enabled = false;
-            }
-            else
-            {
-                flag = true;
-            }
-        }
+        anims.AddRange(GetComponents<CardAnimationController>().Where(item => CardModelSelection.IsKnownController(item.GetType())));
+        activeAnim = anims.FirstOrDefault(item => item.enabled);
+        activeLayer = FindStatsLayer(activeAnim);
     }
     public void SetInfo(CardInfo info)
     {
         Awake();
-        Type type = null;
-        bool giant = info.HasTrait(Trait.Giant) && PlayableCard != null;
-        switch (info.temple)
-        {
-            case CardTemple.Nature:
-                type = giant ? typeof(GiantCardAnimationController) : typeof(PaperCardAnimationController);
-                break;
-            case CardTemple.Undead:
-                type = giant ? typeof(GiantGravestoneCardAnimationController) : typeof(GravestoneCardAnimationController);
-                break;
-            case CardTemple.Tech:
-                type = giant ? typeof(GiantDiskCardAnimationController) : typeof(DiskCardAnimationController);
-                break;
-            case CardTemple.Wizard:
-                type = giant ? typeof(GiantWizardCardAnimationController) : typeof(WizardCardAnimationController);
-                break;
-        }
-        if (type == null)
+        if (!CanChangeBinding())
         {
             return;
+        }
+        CardAnimationController target = activeAnim;
+        if (CardModelSelection.TryResolve(info, PlayableCard != null, out Type type, out _))
+        {
+            CardAnimationController prepared = AddAnim(type);
+            if (CanEnableStatsLayer(FindStatsLayer(prepared)))
+            {
+                target = prepared;
+            }
         }
         WizardBattlePortraitSlot portraitSlot = null;
         if (PlayableCard is PlayableCard playableCard && playableCard.OnBoard && playableCard.Slot.Card == playableCard)
         {
             portraitSlot = Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(playableCard.Slot);
-            if (Anim is WizardCardAnimationController anim && anim.WizardPortrait != null && (anim.GetType() != type || Card.Info?.name != info.name || !WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, playableCard)))
+            if (Anim is WizardCardAnimationController anim && anim.WizardPortrait != null && (anim != target || Card.Info?.name != info.name || !WizardBattlePortraitSlotPatches.HasPortraitFor(portraitSlot, playableCard)))
             {
                 if (portraitSlot != null && portraitSlot.WizardPortrait == anim.WizardPortrait)
                 {
@@ -173,9 +235,12 @@ public class CardAnimationControllerManager : ManagedBehaviour
         if (Anim is PaperCardAnimationController && StatsLayer is RenderLiveStatsLayer layer)
         {
             CardInfo prev = Card.Info;
-            if (info.temple != CardTemple.Nature || !info.appearanceBehaviour.Contains(layer.Giant ? CardAppearanceBehaviour.Appearance.GiantAnimatedPortrait : CardAppearanceBehaviour.Appearance.AnimatedPortrait) || prev?.AnimatedPortrait != info.AnimatedPortrait)
+            if (target is not PaperCardAnimationController || !info.appearanceBehaviour.Contains(layer.Giant ? CardAppearanceBehaviour.Appearance.GiantAnimatedPortrait : CardAppearanceBehaviour.Appearance.AnimatedPortrait) || prev?.AnimatedPortrait != info.AnimatedPortrait)
             {
-                AddPaperStatsLayer<PaperRenderStatsLayer>(layer, layer.enabled);
+                GameObject paperSurface = layer.gameObject;
+                Renderer bendableRenderer = layer.bendableCardRenderer;
+                bool bendable = layer.bendable;
+                bool layerWasEnabled = layer.enabled;
                 layer.enabled = false;
                 layer.PreserveMaterialOnDestroy = true;
                 foreach (SetMaterialTiling tiling in layer.GetComponentsInChildren<SetMaterialTiling>(true))
@@ -209,9 +274,13 @@ public class CardAnimationControllerManager : ManagedBehaviour
                     }
                 }
                 DestroyImmediate(layer);
+                PaperRenderStatsLayer replacement = paperSurface.AddComponent<PaperRenderStatsLayer>();
+                replacement.bendableCardRenderer = bendableRenderer;
+                replacement.bendable = bendable;
+                replacement.enabled = layerWasEnabled;
             }
         }
-        SetAnim(type, x =>
+        ActivateAnim(target, x =>
         {
             if (portraitSlot != null && x is WizardCardAnimationController anim && anim.WizardPortrait == null && PlayableCard is PlayableCard card && !card.Dead)
             {
@@ -222,13 +291,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public T SetAnim<T>(Action<T> action = null, bool includeDerivedTypes = false) where T : CardAnimationController3D => SetAnim(typeof(T), x => action?.Invoke(x as T), includeDerivedTypes) as T;
     public CardAnimationController SetAnim(Type type, Action<CardAnimationController> action = null, bool includeDerivedTypes = false)
     {
-        CardAnimationController @new = AddAnim(type, null, includeDerivedTypes);
+        return ActivateAnim(AddAnim(type, null, includeDerivedTypes), action);
+    }
+
+    private CardAnimationController ActivateAnim(CardAnimationController target, Action<CardAnimationController> action)
+    {
+        if (!CanEnableStatsLayer(FindStatsLayer(target)))
+        {
+            return activeAnim;
+        }
+        CardAnimationController @new = target;
         if (@new.enabled == true)
         {
             action?.Invoke(@new);
             return @new;
         }
-        CardAnimationController anim = anims.SingleOrDefault(x => x.enabled);
+        CardAnimationController anim = activeAnim;
         if (anim is DiskCardAnimationController anim3)
         {
             RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
@@ -254,18 +332,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
         @new.cardRenderer.transform.localScale = Vector3.one;
         if (@new is PaperCardAnimationController new1)
         {
-            PaperRenderStatsLayer layer = GetComponentsInChildren<PaperRenderStatsLayer>(true).FirstOrDefault(x => x is not CanvasRenderStatsLayer);
-            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>(true))
-            {
-                if (item != layer)
-                {
-                    item.enabled = false;
-                }
-            }
-            if (layer != null)
-            {
-                layer.enabled = true;
-            }
+            PaperRenderStatsLayer layer = FindStatsLayer(@new) as PaperRenderStatsLayer;
+            EnablePaperStatsLayer(layer);
             Card.abilityIcons = new1.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new1.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
@@ -309,7 +377,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         else if (@new is GravestoneCardAnimationController new2)
         {
             new2.cardRenderer.transform.localScale = Vector3.Scale(new2.cardRenderer.transform.localScale, GRAVESTONE_RENDERER_SCALE);
-            RenderStatsLayer layer = GetComponentInChildren<GravestoneRenderStatsLayer>(true);
+            RenderStatsLayer layer = FindStatsLayer(@new);
             foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>(true))
             {
                 if (item.Renderer == layer.Renderer)
@@ -342,7 +410,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         else if (@new is DiskCardAnimationController new3)
         {
             new3.cardRenderer.transform.localScale = Vector3.Scale(new3.cardRenderer.transform.localScale, DISK_RENDERER_SCALE);
-            RenderStatsLayer layer = GetComponentInChildren<DiskRenderStatsLayer>(true);
+            RenderStatsLayer layer = FindStatsLayer(@new);
             foreach (RenderStatsLayer item in GetComponentsInChildren<RenderStatsLayer>(true))
             {
                 if (item.Renderer == layer.Renderer)
@@ -384,18 +452,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         else if (@new is WizardCardAnimationController new4)
         {
-            PaperRenderStatsLayer layer = GetComponentInChildren<CanvasRenderStatsLayer>(true);
-            foreach (PaperRenderStatsLayer item in GetComponentsInChildren<PaperRenderStatsLayer>(true))
-            {
-                if (item != layer)
-                {
-                    item.enabled = false;
-                }
-            }
-            if (layer != null)
-            {
-                layer.enabled = true;
-            }
+            PaperRenderStatsLayer layer = FindStatsLayer(@new) as PaperRenderStatsLayer;
+            EnablePaperStatsLayer(layer);
             Card.abilityIcons = new4.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true);
             Card.statIcons = new4.cardRenderer.GetComponentInChildren<CardStatIcons>(true);
             Card.defaultCardback = Resources.Load<Texture>("Art/Cards/card_back");
@@ -420,11 +478,15 @@ public class CardAnimationControllerManager : ManagedBehaviour
                 }
             }
         }
-        foreach (CardAnimationController item in anims)
+        if (activeAnim != null)
         {
-            item.enabled = false;
+            ClearBorrowedAbilityIcons();
+            activeAnim.enabled = false;
         }
+        activeAnim = @new;
         @new.enabled = true;
+        activeLayer = FindStatsLayer(@new);
+        InvalidateRenderBinding();
         renderedPaperAbilityLayer = null;
         UpdateAnim(@new);
         action += x =>
@@ -442,13 +504,22 @@ public class CardAnimationControllerManager : ManagedBehaviour
     public T AddAnim<T>(bool includeDerivedTypes = false, Action<T> action = null) where T : CardAnimationController3D => AddAnim(typeof(T), x => action?.Invoke(x as T), includeDerivedTypes) as T;
     public CardAnimationController AddAnim(Type type, Action<CardAnimationController> action = null, bool includeDerivedTypes = false)
     {
+        if (!CardModelSelection.IsKnownController(type) || !CanChangeBinding())
+        {
+            return null;
+        }
         CardAnimationController anim = GetAnim(type, includeDerivedTypes);
         if (anim != null)
         {
             action?.Invoke(anim);
             return anim;
         }
+        if (!CanPrepareBranch(type))
+        {
+            return null;
+        }
         CardAnimationController @new = gameObject.AddComponent(type) as CardAnimationController;
+        @new.enabled = false;
         if (@new is PaperCardAnimationController new1)
         {
             if (anims.Exists(x => x is PaperCardAnimationController) || type != typeof(PaperCardAnimationController))
@@ -593,24 +664,8 @@ public class CardAnimationControllerManager : ManagedBehaviour
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(anim), @new);
         }
-        bool flag = false;
-        foreach (CardAnimationController item in anims)
-        {
-            if (!item.enabled)
-            {
-                continue;
-            }
-            if (flag)
-            {
-                item.enabled = false;
-            }
-            else
-            {
-                flag = true;
-            }
-        }
         anims.Add(@new);
-        @new.enabled = !flag;
+        @new.enabled = false;
         UpdateAnim(Anim);
         if (@new.cardRenderer != Anim.cardRenderer)
         {
@@ -624,14 +679,195 @@ public class CardAnimationControllerManager : ManagedBehaviour
         action?.Invoke(@new);
         return @new;
     }
+    private bool CanPrepareBranch(Type type)
+    {
+        if (GetComponentsInChildren<CardAnimationController>(true).Any(anim => anim.GetType() == type))
+        {
+            return false;
+        }
+        Type model = typeof(PaperCardAnimationController).IsAssignableFrom(type) ? typeof(PaperCardAnimationController)
+            : typeof(WizardCardAnimationController).IsAssignableFrom(type) ? typeof(WizardCardAnimationController)
+            : typeof(GravestoneCardAnimationController).IsAssignableFrom(type) ? typeof(GravestoneCardAnimationController)
+            : typeof(DiskCardAnimationController);
+        if (GetAnim(model, true) != null)
+        {
+            return true;
+        }
+
+        RenderStatsLayer[] layers = GetComponentsInChildren<RenderStatsLayer>(true);
+        bool wizard = model == typeof(WizardCardAnimationController);
+        bool paper = model == typeof(PaperCardAnimationController);
+        bool needsPaper = paper || wizard && GetAnim<PaperCardAnimationController>(true) == null;
+        Type layerType = wizard ? typeof(CanvasRenderStatsLayer) : paper ? typeof(PaperRenderStatsLayer)
+            : model == typeof(GravestoneCardAnimationController) ? typeof(GravestoneRenderStatsLayer) : typeof(DiskRenderStatsLayer);
+        int additionalLayers = wizard && needsPaper ? 2 : 1;
+        if (layers.Length + additionalLayers > 4 || layers.Any(layer => layer.GetType() == layerType
+            || needsPaper && (layer.GetType() == typeof(PaperRenderStatsLayer) || layer.GetType() == typeof(RenderLiveStatsLayer))))
+        {
+            return false;
+        }
+        if (wizard && GetAnim<PaperCardAnimationController>(true) != null)
+        {
+            return true;
+        }
+
+        GameObject prefab = CardModelSelection.GetBranchPrefab(wizard ? typeof(PaperCardAnimationController) : model, PlayableCard != null);
+        return prefab != null && prefab.TryGetComponent(out CardAnimationController anim) && FindStatsLayer(anim) != null
+            && (!paper || GetAnim<WizardCardAnimationController>(true) == null || GetComponentInChildren<CanvasRenderStatsLayer>(true) != null);
+    }
     internal void ShowPaperAbilityLayer(PaperRenderStatsLayer layer)
     {
         CardAnimationController anim = Anim;
-        if (layer.enabled && layer != renderedPaperAbilityLayer && anim is (GravestoneCardAnimationController or DiskCardAnimationController))
+        if (layer.enabled && layer == borrowedAbilityLayer && layer != renderedPaperAbilityLayer && anim is (GravestoneCardAnimationController or DiskCardAnimationController))
         {
             renderedPaperAbilityLayer = layer;
             UpdateAnim(anim);
         }
+    }
+    internal bool UsesBorrowedPaperIcons => !bindingSuspended && activeAnim is (GravestoneCardAnimationController or DiskCardAnimationController);
+
+    internal void SetBorrowedAbilityUsage(bool merge, bool totem)
+    {
+        if ((!merge && !totem) || !UsesBorrowedPaperIcons || !CanChangeBinding())
+        {
+            ClearBorrowedAbilityIcons();
+            return;
+        }
+        if (borrowedAbilityLayer == null || !borrowedAbilityLayer.enabled || borrowedAbilityIcons == null)
+        {
+            ClearBorrowedAbilityIcons();
+            CardAnimationController anim = GetAnim<PaperCardAnimationController>(true);
+            PaperRenderStatsLayer layer = FindStatsLayer(anim) as PaperRenderStatsLayer;
+            if (layer == null || !layer.enabled)
+            {
+                WizardCardAnimationController wizard = GetAnim<WizardCardAnimationController>(true);
+                if (FindStatsLayer(wizard) is CanvasRenderStatsLayer { enabled: true } canvas)
+                {
+                    anim = wizard;
+                    layer = canvas;
+                }
+                else if (layer == null)
+                {
+                    anim = AddAnim<PaperCardAnimationController>(true);
+                    layer = FindStatsLayer(anim) as PaperRenderStatsLayer;
+                }
+            }
+            CardAbilityIcons icons = layer != null ? anim.cardRenderer.GetComponentInChildren<CardAbilityIcons>(true) : null;
+            if (icons == null || !CanEnableStatsLayer(layer))
+            {
+                return;
+            }
+            borrowedAbilityLayer = layer;
+            borrowedAbilityIcons = icons;
+            EnablePaperStatsLayer(layer);
+            InvalidatePaperSurface(layer);
+        }
+        borrowingMergeIcons = merge;
+        borrowingTotemIcons = totem;
+        ApplyBorrowedInteraction();
+    }
+
+    internal bool TryGetBorrowedAbilityIcons(out PaperRenderStatsLayer layer, out CardAbilityIcons icons)
+    {
+        layer = borrowedAbilityLayer;
+        icons = borrowedAbilityIcons;
+        return UsesBorrowedPaperIcons && layer != null && layer.enabled && icons != null;
+    }
+
+    internal void SetBorrowedInteraction(CardAbilityIcons icons, bool enabled)
+    {
+        if (Card != null && icons == Card.AbilityIcons)
+        {
+            abilityInteractionEnabled = enabled;
+            ApplyBorrowedInteraction();
+        }
+    }
+
+    internal void ApplyBorrowedInteraction()
+    {
+        if (borrowedAbilityIcons != null)
+        {
+            bool enabled = activeAnim != null && !activeAnim.FaceDown && abilityInteractionEnabled;
+            SetIconInteraction(borrowedAbilityIcons.mergeIcons, enabled && borrowingMergeIcons);
+            SetIconInteraction(borrowedAbilityIcons.totemIcons, enabled && borrowingTotemIcons);
+            SetIconInteraction(borrowedAbilityIcons.emissiveTotemIcons, enabled && borrowingTotemIcons);
+        }
+    }
+
+    private static void SetIconInteraction(IEnumerable<AbilityIconInteractable> icons, bool enabled)
+    {
+        foreach (AbilityIconInteractable icon in icons ?? Array.Empty<AbilityIconInteractable>())
+        {
+            if (icon != null)
+            {
+                icon.SetEnabled(enabled && icon.AbilityAssigned);
+            }
+        }
+    }
+
+    private void ClearBorrowedAbilityIcons()
+    {
+        borrowingMergeIcons = false;
+        borrowingTotemIcons = false;
+        ApplyBorrowedInteraction();
+        if (borrowedAbilityLayer != null)
+        {
+            InvalidatePaperSurface(borrowedAbilityLayer);
+        }
+        borrowedAbilityLayer = null;
+        borrowedAbilityIcons = null;
+        if (renderedPaperAbilityLayer != null && activeAnim != null)
+        {
+            renderedPaperAbilityLayer = null;
+            UpdateAnim(activeAnim);
+        }
+    }
+
+    internal void EnablePaperStatsLayer(PaperRenderStatsLayer layer)
+    {
+        if (layer == null)
+        {
+            return;
+        }
+        bool changed = !layer.enabled;
+        foreach (PaperRenderStatsLayer sibling in layer.GetComponents<PaperRenderStatsLayer>())
+        {
+            if (sibling != layer && sibling.enabled && IsNativePaperLayer(sibling))
+            {
+                sibling.enabled = false;
+                changed = true;
+            }
+        }
+        layer.enabled = true;
+        if (changed)
+        {
+            InvalidatePaperSurface(layer);
+        }
+    }
+    private void InvalidatePaperSurface(PaperRenderStatsLayer layer)
+    {
+        paperSurfaceRevisions[layer.gameObject] = GetSurfaceRevision(layer) + 1;
+    }
+    private void InvalidateRenderBinding()
+    {
+        RenderBindingRevision++;
+    }
+    internal void RenderAuxiliaryLayers(CardRenderInfo info)
+    {
+        if (CanChangeBinding())
+        {
+            foreach (RenderStatsLayer layer in anims.Select(FindStatsLayer).Distinct())
+            {
+                if (layer != null && layer.enabled && layer != activeLayer && layer.Renderer != activeLayer.Renderer)
+                {
+                    layer.RenderCard(info);
+                }
+            }
+        }
+    }
+    internal bool OwnsRenderLayer(RenderStatsLayer layer)
+    {
+        return layer != null && anims.Any(anim => FindStatsLayer(anim) == layer);
     }
     private void UpdateAnim(CardAnimationController anim)
     {
@@ -745,4 +981,3 @@ public class CardAnimationControllerManager : ManagedBehaviour
         "Top",
     };
 }
-

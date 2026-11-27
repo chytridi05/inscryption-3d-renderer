@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -11,27 +12,102 @@ namespace DiskCardGame.Patches;
 [HarmonyPatch(typeof(CardRenderCamera))]
 public static class CardRenderCameraPatches
 {
-    private static readonly ConditionalWeakTable<CardRenderInfo, RenderStatsLayer> auxiliaryRenders = new();
+    private sealed class RenderRequest
+    {
+        internal CardAnimationControllerManager Manager;
+        internal RenderStatsLayer Layer;
+        internal uint Revision;
+        internal uint SurfaceRevision;
+        internal bool Auxiliary;
+    }
+    private static readonly ConditionalWeakTable<CardRenderInfo, RenderRequest> renderRequests = new();
     [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender)), HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard))]
-    private static void MarkAuxiliaryRender(ref CardRenderInfo info, RenderStatsLayer layer)
+    private static void MarkRenderRequest(ref CardRenderInfo info, RenderStatsLayer layer, MethodBase __originalMethod)
     {
         if (info?.baseInfo == null || layer == null)
         {
             return;
         }
         Card card = layer.GetComponentInParent<Card>();
-        RenderStatsLayer mainLayer = card != null ? card.StatsLayer : null;
-        if (mainLayer != null && layer != mainLayer)
+        CardAnimationControllerManager manager = card != null ? card.GetComponent<CardAnimationControllerManager>() : null;
+        if (manager == null || !manager.TryGetMainRenderBinding(out _, out RenderStatsLayer mainLayer) || !manager.OwnsRenderLayer(layer))
+        {
+            return;
+        }
+        bool auxiliary = layer != mainLayer;
+        bool queued = __originalMethod.Name == nameof(CardRenderCamera.QueueStatsLayerForRender);
+        if (auxiliary || queued)
         {
             info = (CardRenderInfo)AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(info, null);
-            auxiliaryRenders.Add(info, layer);
+            renderRequests.Add(info, new RenderRequest
+            {
+                Manager = manager,
+                Layer = layer,
+                Revision = manager.RenderBindingRevision,
+                SurfaceRevision = manager.GetSurfaceRevision(layer),
+                Auxiliary = auxiliary
+            });
         }
     }
     internal static RenderStatsLayer GetAuxiliaryRenderLayer(CardRenderInfo info)
     {
-        return info != null && auxiliaryRenders.TryGetValue(info, out RenderStatsLayer layer) ? layer : null;
+        return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && request.Auxiliary ? request.Layer : null;
     }
-    [HarmonyPrefix, HarmonyPatch("LiveRenderCard"), HarmonyPatch("GetLiveRenderCamera"), HarmonyPatch("StopLiveRenderCard"), HarmonyPatch("QueueStatsLayerForRender")]
+    internal static bool DrawsBorrowedPaperIcons(CardRenderInfo info, PaperRenderStatsLayer layer)
+    {
+        return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && request.Manager != null
+            && request.Manager.TryGetBorrowedAbilityIcons(out PaperRenderStatsLayer borrowedLayer, out _) && layer == borrowedLayer;
+    }
+    [HarmonyTranspiler, HarmonyPatch(nameof(CardRenderCamera.UpdateTextureWhenReady), MethodType.Enumerator)]
+    private static IEnumerable<CodeInstruction> AssignCurrentSnapshots(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+    {
+        List<CodeInstruction> code = instructions.ToList();
+        FieldInfo info = AccessTools.Field(__originalMethod.DeclaringType, "info");
+        MethodInfo main = AccessTools.Method(typeof(CardRenderCamera), nameof(CardRenderCamera.SetRenderLayerMainTexture));
+        MethodInfo emission = AccessTools.Method(typeof(CardRenderCamera), nameof(CardRenderCamera.SetRenderLayerEmissionTexture));
+        if (info?.FieldType != typeof(CardRenderInfo) || code.Count(item => item.Calls(main)) != 1 || code.Count(item => item.Calls(emission)) != 1)
+        {
+            Debug.LogWarning("3DRenderer: could not locate both snapshot texture assignments.");
+            return code;
+        }
+        for (int index = code.Count - 1; index >= 0; index--)
+        {
+            CodeInstruction item = code[index];
+            bool assignMain = item.Calls(main);
+            if (assignMain || item.Calls(emission))
+            {
+                code.InsertRange(index, new[]
+                {
+                    new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(item),
+                    new CodeInstruction(OpCodes.Ldfld, info),
+                    new CodeInstruction(assignMain ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1)
+                });
+                item.opcode = OpCodes.Call;
+                item.operand = AccessTools.Method(typeof(CardRenderCameraPatches), nameof(AssignSnapshot));
+            }
+        }
+        return code;
+    }
+    private static void AssignSnapshot(CardRenderCamera camera, RenderStatsLayer layer, Texture texture, CardRenderInfo info, bool emission)
+    {
+        if (info != null && renderRequests.TryGetValue(info, out RenderRequest request)
+            && (request.Manager == null || layer == null || request.Layer != layer || !layer.enabled || !request.Manager.TryGetMainRenderBinding(out _, out _)
+                || request.Revision != request.Manager.RenderBindingRevision
+                || request.SurfaceRevision != request.Manager.GetSurfaceRevision(layer)))
+        {
+            UnityEngine.Object.Destroy(texture);
+            return;
+        }
+        if (emission)
+        {
+            camera.SetRenderLayerEmissionTexture(layer, texture);
+        }
+        else
+        {
+            camera.SetRenderLayerMainTexture(layer, texture);
+        }
+    }
+    [HarmonyPrefix, HarmonyPatch(nameof(CardRenderCamera.LiveRenderCard)), HarmonyPatch(nameof(CardRenderCamera.GetLiveRenderCamera)), HarmonyPatch(nameof(CardRenderCamera.StopLiveRenderCard)), HarmonyPatch(nameof(CardRenderCamera.QueueStatsLayerForRender))]
     private static void GetLiveRenderCamera(ref CardRenderCamera __instance, RenderStatsLayer layer)
     {
         if (CardRenderCameras == null)
@@ -55,12 +131,12 @@ public static class CardRenderCameraPatches
             __instance = CardRenderCameras[2];
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SetRenderLayerMainTexture")]
-    private static void SetRenderLayerMainTexture(RenderStatsLayer layer, Texture tex)
+    [HarmonyPostfix, HarmonyPatch(typeof(RenderStatsLayer), nameof(RenderStatsLayer.AssignCopiedRenderTexture))]
+    private static void AssignCopiedRenderTexture(RenderStatsLayer __instance, bool emission)
     {
-        if (tex != null && layer is PaperRenderStatsLayer paperLayer)
+        if (!emission && __instance is PaperRenderStatsLayer layer)
         {
-            paperLayer.GetComponentInParent<CardAnimationControllerManager>()?.ShowPaperAbilityLayer(paperLayer);
+            layer.GetComponentInParent<CardAnimationControllerManager>()?.ShowPaperAbilityLayer(layer);
         }
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardRenderCamera.ValidTextureAssignment))]
@@ -72,7 +148,7 @@ public static class CardRenderCameraPatches
             UnityEngine.Object.Destroy(tex);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("TryCreateCameraForLiveRender")]
+    [HarmonyPostfix, HarmonyPatch(nameof(CardRenderCamera.TryCreateCameraForLiveRender))]
     private static void TryCreateCameraForLiveRender(CardRenderCamera __instance)
     {
         if (CardRenderCameras == null)

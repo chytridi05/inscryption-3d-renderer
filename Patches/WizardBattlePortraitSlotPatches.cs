@@ -11,7 +11,7 @@ namespace DiskCardGame.Patches;
 internal static class WizardBattlePortraitSlotPatches
 {
     private static readonly ConditionalWeakTable<WizardBattle3DPortrait, WizardCardAnimationController> portraitOwners = new();
-    [HarmonyPostfix, HarmonyPatch("InstantiateWizardPortrait")]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.InstantiateWizardPortrait))]
     private static void TrackPortraitOwner(WizardBattlePortraitSlot __instance, PlayableCard card)
     {
         if (__instance.WizardPortrait != null && card.Anim is WizardCardAnimationController anim)
@@ -43,7 +43,7 @@ internal static class WizardBattlePortraitSlotPatches
             ReleasePortrait(__instance);
         }
     }
-    [HarmonyPostfix, HarmonyPatch("SummonAnimation")]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonAnimation))]
     private static IEnumerator GuardSummon(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard card)
     {
         using (original as IDisposable)
@@ -137,12 +137,12 @@ internal static class WizardBattlePortraitSlotPatches
         ParticleSystem.EmissionModule emission = slot.glowSlotParticles.emission;
         emission.rateOverTime = 0f;
     }
-    [HarmonyPostfix, HarmonyPatch("RespondsToOtherCardResolve")]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardResolve))]
     private static void RespondsToOtherCardResolve(WizardBattlePortraitSlot __instance, PlayableCard otherCard, ref bool __result)
     {
         __result = __result && (NeedsPortrait(otherCard) || HasQueuedFrameFor(__instance, otherCard));
     }
-    [HarmonyPostfix, HarmonyPatch("OnOtherCardResolve")]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve))]
     private static IEnumerator CloseQueueFrameWithoutSummon(IEnumerator original, WizardBattlePortraitSlot __instance, PlayableCard otherCard)
     {
         if (otherCard.Dead || (IsCurrentOccupant(__instance, otherCard) && NeedsPortrait(otherCard)))
@@ -162,12 +162,12 @@ internal static class WizardBattlePortraitSlotPatches
     {
         return card.OpponentCard && card.OriginatedFromQueue && slot.CardSlot == card.Slot && slot.queueCardParent.gameObject.activeSelf && slot.queueCard.Info == card.Info;
     }
-    [HarmonyPostfix, HarmonyPatch("RespondsToOtherCardDie")]
+    [HarmonyPostfix, HarmonyPatch(nameof(WizardBattlePortraitSlot.RespondsToOtherCardDie))]
     private static void RespondsToOtherCardDie(WizardBattlePortraitSlot __instance, PlayableCard card, ref bool __result)
     {
         __result = __result && card.Anim is WizardCardAnimationController anim && __instance.WizardPortrait == anim.WizardPortrait;
     }
-    [HarmonyTranspiler, HarmonyPatch("OnOtherCardResolve", MethodType.Enumerator)]
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.OnOtherCardResolve), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> OnOtherCardResolve(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         MethodInfo method1 = AccessTools.Method(typeof(MagnificusDuelDisk), nameof(MagnificusDuelDisk.OnCardPlayed));
@@ -213,11 +213,11 @@ internal static class WizardBattlePortraitSlotPatches
             yield return instruction;
         }
     }
-    [HarmonyTranspiler, HarmonyPatch("SummonAnimation", MethodType.Enumerator)]
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.SummonAnimation), MethodType.Enumerator)]
     private static IEnumerable<CodeInstruction> SummonAnimation(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
         List<CodeInstruction> list = instructions.ToList();
-        MethodInfo method = AccessTools.Method(typeof(ResourceBank), "Get", new[] { typeof(string) }, new[] { typeof(GameObject) });
+        MethodInfo method = AccessTools.Method(typeof(ResourceBank), nameof(ResourceBank.Get), new[] { typeof(string) }, new[] { typeof(GameObject) });
         MethodInfo hasObject = AccessTools.Method(typeof(UnityEngine.Object), "op_Implicit");
         for (int i = 0; i < list.Count; i++)
         {
