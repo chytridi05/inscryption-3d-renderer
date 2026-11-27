@@ -36,7 +36,10 @@ public static class CardRenderCameraPatches
         }
         bool auxiliary = layer != mainLayer;
         bool queued = __originalMethod.Name == nameof(CardRenderCamera.QueueStatsLayerForRender);
-        if (auxiliary || queued || (layer is PaperRenderStatsLayer and not CanvasRenderStatsLayer && CommunityPaperCostPatch.AppliesInCurrentAct))
+        bool tracksLiveCost = layer is CanvasRenderStatsLayer or GravestoneRenderStatsLayer
+            ? CommunityCostReader.Current != null
+            : layer is PaperRenderStatsLayer && CommunityPaperCostPatch.AppliesInCurrentAct;
+        if (auxiliary || queued || tracksLiveCost)
         {
             info = (CardRenderInfo)AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(info, null);
             renderRequests.Add(info, new RenderRequest
@@ -52,6 +55,11 @@ public static class CardRenderCameraPatches
     internal static RenderStatsLayer GetAuxiliaryRenderLayer(CardRenderInfo info)
     {
         return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && request.Auxiliary ? request.Layer : null;
+    }
+    internal static RenderStatsLayer GetMainRenderLayer(CardRenderInfo info, bool requireCurrent = true)
+    {
+        return info != null && renderRequests.TryGetValue(info, out RenderRequest request) && !request.Auxiliary
+            && (!requireCurrent || IsCurrentRequest(request, request.Layer)) ? request.Layer : null;
     }
     internal static bool IsMainPaperRequest(CardRenderInfo info)
     {
@@ -95,10 +103,7 @@ public static class CardRenderCameraPatches
     }
     private static void AssignSnapshot(CardRenderCamera camera, RenderStatsLayer layer, Texture texture, CardRenderInfo info, bool emission)
     {
-        if (info != null && renderRequests.TryGetValue(info, out RenderRequest request)
-            && (request.Manager == null || layer == null || request.Layer != layer || !layer.enabled || !request.Manager.TryGetMainRenderBinding(out _, out _)
-                || request.Revision != request.Manager.RenderBindingRevision
-                || request.SurfaceRevision != request.Manager.GetSurfaceRevision(layer)))
+        if (info != null && renderRequests.TryGetValue(info, out RenderRequest request) && !IsCurrentRequest(request, layer))
         {
             UnityEngine.Object.Destroy(texture);
             return;
@@ -111,6 +116,12 @@ public static class CardRenderCameraPatches
         {
             camera.SetRenderLayerMainTexture(layer, texture);
         }
+    }
+    private static bool IsCurrentRequest(RenderRequest request, RenderStatsLayer layer)
+    {
+        return request.Manager != null && layer != null && request.Layer == layer && layer.enabled
+            && request.Manager.TryGetMainRenderBinding(out _, out _) && request.Revision == request.Manager.RenderBindingRevision
+            && request.SurfaceRevision == request.Manager.GetSurfaceRevision(layer);
     }
     // Community Patch configures live stat icons on the camera passed to its prefix.
     [HarmonyBefore("community.inscryption.patch")]

@@ -53,14 +53,23 @@ internal static class CommunityPaperCostPatch
 
     private static void DisplayPaperCost(CardDisplayer displayer, CardRenderInfo info, PlayableCard playableCard)
     {
+        if (CommunityCanvasCostPatch.Applies(displayer, info))
+        {
+            Sprite sprite = null;
+            if (!info.hiddenCost && CardRenderCameraPatches.GetMainRenderLayer(info) != null)
+            {
+                sprite = CommunityCostSprite.Create(CommunityCostReader.Current, info.baseInfo, playableCard, true, out _);
+            }
+            CostSpriteOwner.Assign(displayer.costRenderer, sprite);
+            return;
+        }
+
         // Community Patch already draws the combined Paper sprite in Act 1.
         if (displayer is CardDisplayer3D && displayer.costRenderer != null && AppliesInCurrentAct
             && CardRenderCameraPatches.IsMainPaperRequest(info))
         {
             Sprite sprite = (Sprite)formatCost.Invoke(null, new[] { info.baseInfo, playableCard, oversizedDecal, 28 });
-            PaperCostSpriteOwner owner = displayer.GetComponent<PaperCostSpriteOwner>() ?? displayer.gameObject.AddComponent<PaperCostSpriteOwner>();
-            displayer.costRenderer.sprite = sprite;
-            owner.Replace(sprite);
+            CostSpriteOwner.Assign(displayer.costRenderer, sprite);
             return;
         }
 
@@ -68,11 +77,44 @@ internal static class CommunityPaperCostPatch
     }
 }
 
-internal sealed class PaperCostSpriteOwner : MonoBehaviour
+[HarmonyPatch]
+internal static class CommunityCanvasCostPatch
+{
+    private static bool Prepare() => TargetMethod() != null && CommunityCostReader.Current != null;
+
+    private static MethodInfo TargetMethod() => CommunityPatchCompatibility.FindMethod("CardCostRender", "CreateFullCostSprite",
+        typeof(CardDisplayer), typeof(CardRenderInfo), typeof(PlayableCard));
+
+    internal static bool Applies(CardDisplayer displayer, CardRenderInfo info)
+    {
+        return displayer is CardDisplayer3D && displayer.costRenderer != null
+            && CardRenderCameraPatches.GetMainRenderLayer(info, requireCurrent: false) is CanvasRenderStatsLayer
+            && CommunityCostReader.Current != null;
+    }
+
+    // The Community Patch postfix also runs for Canvas in Act 1.
+    private static bool Prefix(CardDisplayer __0, CardRenderInfo __1) => !Applies(__0, __1);
+}
+
+internal sealed class CostSpriteOwner : MonoBehaviour
 {
     private Sprite sprite;
 
-    internal void Replace(Sprite replacement)
+    internal static void Assign(SpriteRenderer renderer, Sprite replacement)
+    {
+        CostSpriteOwner owner = renderer.GetComponent<CostSpriteOwner>();
+        if (replacement != null && owner == null)
+        {
+            owner = renderer.gameObject.AddComponent<CostSpriteOwner>();
+        }
+        renderer.sprite = replacement;
+        if (owner != null)
+        {
+            owner.Replace(replacement);
+        }
+    }
+
+    private void Replace(Sprite replacement)
     {
         if (sprite != null && sprite != replacement)
         {
