@@ -217,6 +217,7 @@ public class Plugin : BaseUnityPlugin
                 }
                 foreach (WizardBattlePortraitSlot slot in portraitSlots.playerSlots.Concat(portraitSlots.opponentSlots))
                 {
+                    slot.gameObject.AddComponent<WizardSlotAbilityIcons>().Initialize(slot);
                     foreach (Renderer edge in slot.glowEdgeRenderers)
                     {
                         edge.forceRenderingOff = true;

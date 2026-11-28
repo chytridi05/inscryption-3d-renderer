@@ -87,6 +87,56 @@ internal static class WizardBattlePortraitSlotPatches
             slot.ShowStatsPanel();
         }
     }
+    [HarmonyTranspiler, HarmonyPatch(nameof(WizardBattlePortraitSlot.ShowStatsPanel))]
+    private static IEnumerable<CodeInstruction> RouteSlotAbilityDisplay(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+    {
+        List<CodeInstruction> code = instructions.ToList();
+        FieldInfo previousHealth = AccessTools.DeclaredField(typeof(WizardBattlePortraitSlot), "prevHealthValue");
+        MethodInfo abilities = AccessTools.PropertyGetter(typeof(CardInfo), nameof(CardInfo.Abilities));
+        int savedHealth = previousHealth == null ? -1 : code.FindIndex(instruction => instruction.StoresField(previousHealth));
+        int abilityLookup = abilities == null ? -1 : code.FindIndex(instruction => instruction.Calls(abilities));
+        CodeInstruction last = code.LastOrDefault();
+        if (savedHealth < 0 || abilityLookup <= savedHealth || last?.opcode != OpCodes.Ret
+            || code.FindLastIndex(instruction => instruction.StoresField(previousHealth)) != savedHealth)
+        {
+            Debug.LogWarning("3DRenderer: could not locate the Wizard slot ability display.");
+            return code;
+        }
+
+        Label done = generator.DefineLabel();
+        last.labels.Add(done);
+        code.InsertRange(savedHealth + 1, new[]
+        {
+            new CodeInstruction(OpCodes.Ldarg_0),
+            CodeInstruction.Call(typeof(WizardBattlePortraitSlotPatches), nameof(ShowManagedAbilities)),
+            new CodeInstruction(OpCodes.Brtrue, done)
+        });
+        return code;
+    }
+
+    private static bool ShowManagedAbilities(WizardBattlePortraitSlot slot)
+    {
+        if (!UsesBoardPortraitStats || !slot.TryGetComponent(out WizardSlotAbilityIcons icons))
+        {
+            return false;
+        }
+
+        icons.Refresh(slot.CardSlot.Card);
+        return true;
+    }
+
+    internal static void RefreshVisibleAbilities(PlayableCard card)
+    {
+        if (UsesBoardPortraitStats && !card.Dead && card.OnBoard)
+        {
+            WizardBattlePortraitSlot slot = Singleton<WizardPortraitSlotManager>.Instance?.GetPortraitSlotForCardSlot(card.Slot);
+            if (HasPortraitFor(slot, card) && slot.statsPanelParent.gameObject.activeSelf
+                && slot.TryGetComponent(out WizardSlotAbilityIcons icons))
+            {
+                icons.Refresh(card);
+            }
+        }
+    }
     internal static bool HasVisibleSlotStats(PlayableCard card, WizardCardAnimationController anim, bool wasHidden)
     {
         if (!UsesBoardPortraitStats || card == null || !card.OnBoard || card.Slot.Card != card)

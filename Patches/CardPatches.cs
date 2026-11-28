@@ -35,6 +35,10 @@ internal static class CardPatches
     private static void RenderCard(Card __instance)
     {
         __instance.GetComponent<CardAnimationControllerManager>()?.RenderAuxiliaryLayers(__instance.RenderInfo);
+        if (__instance is PlayableCard card)
+        {
+            WizardBattlePortraitSlotPatches.RefreshVisibleAbilities(card);
+        }
     }
     [HarmonyPrefix, HarmonyPatch(typeof(PlayableCard), nameof(PlayableCard.UnassignFromSlot))]
     private static void CapturePortraitSlot(PlayableCard __instance, out WizardBattlePortraitSlot __state)
