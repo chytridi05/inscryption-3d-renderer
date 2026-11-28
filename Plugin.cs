@@ -207,6 +207,10 @@ public class Plugin : BaseUnityPlugin
             }
             if (Singleton<BoardManager3D>.Instance is not MagnificusBoardManager)
             {
+                foreach (WizardBattlePortraitSlot slot in portraitSlots.playerSlots)
+                {
+                    slot.statsPanelParent.localRotation = Quaternion.AngleAxis(180f, Vector3.up) * slot.statsPanelParent.localRotation;
+                }
                 foreach (Renderer border in portraitSlots.slotBorderRenderers)
                 {
                     border.forceRenderingOff = true;
