@@ -17,7 +17,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string GUID = "chytridi05.inscryption.3drenderer";
     public const string NAME = "3DRenderer";
-    public const string VERSION = "0.3.1";
+    public const string VERSION = "0.3.2";
     public static CardRenderCamera[] CardRenderCameras { get; private set; }
     private readonly Dictionary<Scene, SceneSnapshotTextures> snapshotTexturesByScene = new();
     public static new class Config

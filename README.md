@@ -12,6 +12,12 @@
 
 The renderer targets Act 1, Act 3, and the Grimora and Magnificus finale scenes. Act 2's pixel rendering is outside this project's scope. Giant prefab variants are currently selected only for `PlayableCard` types.
 
+## 0.3.2
+
+- Face player-side Wizard slot stats and ability icons toward the player on non-Magnificus boards.
+- Update Wizard slot icons as cards gain, lose, or hide abilities in battle.
+- Use ability textures when 3D meshes are missing and skip icons with neither asset.
+
 ## 0.3.1
 
 - Routes card models, render cameras, and auxiliary icons by the card's temple.
