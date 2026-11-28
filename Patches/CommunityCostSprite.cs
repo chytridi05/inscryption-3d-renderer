@@ -41,7 +41,7 @@ internal static class CommunityCostSprite
             AddVanillaCost(rows, reader, "bone_cost_", costs.Bones, 15);
         }
         AddVanillaCost(rows, reader, "blood_cost_", costs.Blood, 13);
-        foreach (object entry in costs.Custom)
+        foreach (var entry in costs.Custom)
         {
             AddRow(rows, new[] { reader.GetCustomTexture(entry, info, playableCard) });
         }

@@ -882,7 +882,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
         }
         if (renderedPaperAbilityLayer != null && borrowedAbilityModel != null && anim.cardRenderer != null)
         {
-            FollowBorrowedAbilityModel(anim.cardRenderer.transform);
+            FollowBorrowedAbilityModel(anim);
         }
         bool hideWizardCard = anim is WizardCardAnimationController wizard &&
             WizardBattlePortraitSlotPatches.HasVisibleSlotStats(PlayableCard, wizard, wizardCardHiddenBySlot);
@@ -892,9 +892,14 @@ public class CardAnimationControllerManager : ManagedBehaviour
             UpdateAnim(anim);
         }
     }
-    private void FollowBorrowedAbilityModel(Transform mainModel)
+    private void FollowBorrowedAbilityModel(CardAnimationController anim)
     {
-        Vector3 position = transform.InverseTransformPoint(mainModel.position);
+        Vector3 position = transform.InverseTransformPoint(anim.cardRenderer.transform.position);
+        if (anim is GravestoneCardAnimationController)
+        {
+            // The native tombstone pivot sits above the mesh and the paper overlay's anchor.
+            position.y -= GRAVESTONE_PIVOT_HEIGHT;
+        }
         position.z -= 0.01f;
         borrowedAbilityModel.position = transform.TransformPoint(position);
     }
@@ -913,7 +918,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
                         renderedPaperAbilityLayer.enabled && renderedPaperAbilityLayer.gameObject == layer.gameObject;
                     if (showIcons && borrowedAbilityModel != null)
                     {
-                        FollowBorrowedAbilityModel(anim.cardRenderer.transform);
+                        FollowBorrowedAbilityModel(anim);
                     }
                     layer.GetComponent<Renderer>().forceRenderingOff = forceRenderingOff && !showIcons;
                     if (layer.bendableCardRenderer != null)
@@ -997,6 +1002,7 @@ public class CardAnimationControllerManager : ManagedBehaviour
     }
     private static readonly Vector3 GIANT_RENDERER_POSITION = new(-1.67f, -0.52f, 0f);
     private static readonly Vector3 GIANT_RENDERER_SCALE = new(4.4f, 2.1f, 1f);
+    private const float GRAVESTONE_PIVOT_HEIGHT = 0.36f;
     private static readonly Vector3 GRAVESTONE_RENDERER_SCALE = new(0.635f, 0.6350002f, 0.2000001f);
     private static readonly Vector3 DISK_RENDERER_SCALE = new(0.5263159f, 0.8000001f, 1f);
     private static readonly string[] DISK_SPECIFIC_RENDERERS = new[]

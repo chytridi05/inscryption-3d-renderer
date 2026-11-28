@@ -4,13 +4,19 @@
 
 - The mod aims to preserve native card models, animations, and normal gameplay across supported 3D scenes when used on its own.
 
-- InscryptionAPI and InscryptionCommunityPatch are optional. The renderer retains its compatibility hooks for the 2.24.1 API package. With Community Patch 2.24.2, it uses the upstream Disk fixes and reads display costs for Gravestone and Canvas through `GetDisplayCosts` when available.
+- InscryptionAPI and InscryptionCommunityPatch are optional. The renderer applies compatibility hooks when it detects the older Community Patch rendering code. Gravestone and Canvas read display costs through `GetDisplayCosts` when available.
 
 - Inspired by divisionbyz0rro's [Original Card Renderer](https://github.com/divisionbyz0rro/Infiniscryption/tree/main/DefaultRenderers), with automatic temple-based model selection, reusable model branches on each card, and native wizard portrait slots.
 
 ## Scope
 
 The renderer targets Act 1, Act 3, and the Grimora and Magnificus finale scenes. Act 2's pixel rendering is outside this project's scope. Giant prefab variants are currently selected only for `PlayableCard` types.
+
+## 0.3.3
+
+- Rotate player-side Wizard stats and ability icons around the slot center on non-Magnificus boards.
+- Align merge and totem icons with the Gravestone card model as it moves.
+- Improve cost, gem, and ability-icon rendering with optional InscryptionAPI and Community Patch installations.
 
 ## 0.3.2
 
