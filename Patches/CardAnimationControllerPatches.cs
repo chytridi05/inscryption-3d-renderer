@@ -284,11 +284,49 @@ internal static class CardAnimationControllerPatches
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.PlayPermaDeathAnimation))]
     private static void PlayPermaDeathAnimation(CardAnimationController __instance, bool playSound = true)
     {
+        if (__instance is PaperCardAnimationController or GravestoneCardAnimationController
+            || __instance is WizardCardAnimationController wizard && wizard.WizardPortrait == null)
+        {
+            AnimationClip clip = Resources.Load<AnimationClip>("Animation/Cards/DiskCards/diskcard_permadie");
+            if (clip != null && __instance.isActiveAndEnabled)
+            {
+                __instance.StartCoroutine(PlayPermaDeathWindup(__instance, clip, playSound));
+                return;
+            }
+        }
         if (__instance is not DiskCardAnimationController)
         {
             __instance.PlayDeathAnimation(playSound);
-            // TODO: implement for non-disk card animation controllers
         }
+    }
+    private static IEnumerator PlayPermaDeathWindup(CardAnimationController controller, AnimationClip clip, bool playSound)
+    {
+        const float holdStart = 50f / 60f;
+        const float holdEnd = 64f / 60f;
+        Transform card = controller.transform;
+        Vector3 origin = card.localPosition;
+        // Sample only the Disk root motion, isolated from the active model and its Animator.
+        GameObject sample = new("DiskPermadeathMotion");
+        sample.transform.SetParent(card, false);
+        float started = Time.time;
+        while (true)
+        {
+            float elapsed = Time.time - started;
+            clip.SampleAnimation(sample, Mathf.Min(elapsed, holdStart));
+            card.localPosition = origin + card.localRotation * Vector3.Scale(card.localScale, sample.transform.localPosition);
+            if (elapsed >= holdStart)
+            {
+                break;
+            }
+            yield return null;
+        }
+        UnityEngine.Object.Destroy(sample);
+        float remaining = holdEnd - (Time.time - started);
+        if (remaining > 0f)
+        {
+            yield return new WaitForSeconds(remaining);
+        }
+        controller.PlayDeathAnimation(playSound);
     }
     [HarmonyPrefix, HarmonyPatch(typeof(CardAnimationController3D), nameof(CardAnimationController3D.Awake))]
     private static bool Awake(CardAnimationController3D __instance)
