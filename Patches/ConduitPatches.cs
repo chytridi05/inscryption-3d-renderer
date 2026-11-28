@@ -24,6 +24,12 @@ internal static class ConduitPatches
         {
             if (layer.conduitParent.TryGetComponent(out DiskCardConduitIcon icon))
                 icon.card = __instance as PlayableCard;
+            // Hiding the disk shell also suppresses its Bottom/ConduitAttachment meshes.
+            if (visible)
+            {
+                foreach (var renderer in layer.conduitParent.GetComponentsInChildren<UnityEngine.Renderer>(true))
+                    renderer.forceRenderingOff = false;
+            }
             layer.conduitParent.SetActive(visible);
         }
     }
