@@ -1,6 +1,6 @@
 {
     "name": "ThreeDRenderer",
-    "version_number": "0.3.4",
+    "version_number": "0.3.5",
     "description": "Renders each Inscryption card in its temple's 3D model, with optional wizard portraits and InscryptionAPI integration.",
     "website_url": "https://github.com/chytridi05/inscryption-3d-renderer",
     "dependencies":
