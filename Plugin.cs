@@ -217,6 +217,10 @@ public class Plugin : BaseUnityPlugin
                 }
                 foreach (WizardBattlePortraitSlot slot in portraitSlots.playerSlots.Concat(portraitSlots.opponentSlots))
                 {
+                    ParticleSystem.MainModule smoke = slot.projectileSmoke.main;
+                    smoke.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                    ParticleSystem.MainModule dust = slot.projectileDust.main;
+                    dust.scalingMode = ParticleSystemScalingMode.Hierarchy;
                     slot.gameObject.AddComponent<WizardSlotAbilityIcons>().Initialize(slot);
                     foreach (Renderer edge in slot.glowEdgeRenderers)
                     {
