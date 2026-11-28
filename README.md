@@ -1,16 +1,20 @@
 # 3DRenderer
 
-- An Inscryption mod that displays cards using the 3D appearance associated with `CardInfo.temple`: paper cards for Nature, gravestones for Undead, disks for Tech, and wizard cards with 3D battle portraits for Wizard.
+Bring a mixed deck to Leshy’s table and you can tell which temple each card comes from at a glance. Nature cards are printed on paper, Undead cards are carved into gravestones, Tech cards appear on disks, and Wizard cards use Magnificus’s painted canvases. In battle, wizards with a 3D portrait also appear above their slots.
 
-- The mod aims to preserve native card models, animations, and normal gameplay across supported 3D scenes when used on its own.
+## What shows up on the table?
 
-- InscryptionAPI and InscryptionCommunityPatch are optional. The renderer applies compatibility hooks when it detects the older Community Patch rendering code. Gravestone and Canvas read display costs through `GetDisplayCosts` when available.
+- **Card choices and battles.** The model follows the card’s temple wherever you see it in a supported 3D scene. Giant playable cards use their giant model where one is available.
+- **Upgrades from other temples.** A gravestone or disk can display the sigil it gained from a merge or a totem. In battle, non-Tech cards can show a shield or a latch when gameplay grants them.
+- **Wizard combat.** Slot stats and sigils follow the battle portrait. Orange Mage casts from the gem in its left hand, and Blue Mage fires from its right.
 
-- Inspired by divisionbyz0rro's [Original Card Renderer](https://github.com/divisionbyz0rro/Infiniscryption/tree/main/DefaultRenderers), with automatic temple-based model selection, reusable model branches on each card, and native wizard portrait slots.
+## Where it works
 
-## Scope
+Play in Act 1, Act 3, or the Grimora and Magnificus finale scenes. Act 2 keeps its pixel art. InscryptionAPI and InscryptionCommunityPatch are optional. When available, their display-cost support lets gravestones and canvases show custom costs.
 
-The renderer targets Act 1, Act 3, and the Grimora and Magnificus finale scenes. Act 2's pixel rendering is outside this project's scope. Giant prefab variants are currently selected only for `PlayableCard` types.
+## About the project
+
+3DRenderer is an AI-generated mod. It uses Inscryption’s own card models and takes inspiration from divisionbyz0rro’s [Original Card Renderer](https://github.com/divisionbyz0rro/Infiniscryption/tree/main/DefaultRenderers).
 
 ## 0.3.3
 
