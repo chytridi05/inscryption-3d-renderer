@@ -156,7 +156,17 @@ internal static class CardAnimationControllerPatches
         if (Config.UsingDiskExplosive && __instance is CardAnimationController3D and not DiskCardAnimationController)
         {
             CardAnimationControllerManager manager = __instance.GetComponent<CardAnimationControllerManager>();
-            manager?.AddAnim<DiskCardAnimationController>(true)?.SetExplosive(explosive);
+            var disk = manager?.AddAnim<DiskCardAnimationController>(true);
+            if (disk == null || disk.fuseParent == null)
+                return;
+
+            // The fuse is a child of the hidden disk shell's Top mesh.
+            if (explosive)
+            {
+                foreach (var renderer in disk.fuseParent.GetComponentsInChildren<Renderer>(true))
+                    renderer.forceRenderingOff = false;
+            }
+            disk.SetExplosive(explosive);
         }
     }
     [HarmonyPostfix, HarmonyPatch(nameof(CardAnimationController.ShowLatchAbility))]
